@@ -1,0 +1,46 @@
+# Versão nova no package.json: cria a release. Sempre: refaz a lista do VCC e a página.
+name: Publicar
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: publicar
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.pagina.outputs.page_url }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Montar o pacote
+        run: node tools/pacote.js "$REPO" saida
+      - name: Criar a release, se a versão for nova
+        run: |
+          versao=$(jq -r .version saida/package.json)
+          if gh release view "$versao" -R "$REPO" > /dev/null 2>&1; then
+            echo "A versão $versao já foi publicada."
+          else
+            gh release create "$versao" -R "$REPO" --target "$GITHUB_SHA" --title "Forge Play $versao" --notes-file saida/notas.md saida/*.zip saida/*.unitypackage saida/package.json
+          fi
+      - name: Refazer a lista do VCC
+        run: |
+          mkdir versoes
+          for v in $(gh release list -R "$REPO" --exclude-drafts --limit 200 --json tagName --jq '.[].tagName'); do
+            gh release download "$v" -R "$REPO" -p package.json -O "versoes/$v.json"
+          done
+          node tools/lista.js "$REPO" versoes Website
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: Website
+      - id: pagina
+        uses: actions/deploy-pages@v4

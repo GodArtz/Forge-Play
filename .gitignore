@@ -1,0 +1,6 @@
+# Arquivos particulares nunca entram aqui.
+*.Local.cs
+*.Local.cs.meta
+saida/
+versoes/
+Website/index.json

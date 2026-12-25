@@ -1,0 +1,18 @@
+Gravações reais de uso livre, cortadas e com o volume igualado para o Forge Play.
+
+chuva fraca    Rain loopable, arquivo 4 (OpenGameArt)          CC0               https://opengameart.org/content/rain-loopable
+chuva forte    Rain loopable, arquivo 2 (OpenGameArt)          CC0               https://opengameart.org/content/rain-loopable
+neve           Lightly snowing, florianreichelt (Freesound)    CC0               https://freesound.org/s/453167/
+trovão 1       Big thunder clap, seth-m (Freesound)            CC0               https://freesound.org/s/458015/
+trovão 2       Thunder, Close, Fission9 (Freesound)            CC0               https://freesound.org/s/505113/
+trovão 3       Heavy Thunder Strike, BlueDelta (Freesound)     CC0               https://freesound.org/s/446753/
+trovão 4       Tonitrus, Mysid (Wikimedia Commons)             Domínio público   https://commons.wikimedia.org/wiki/File:Tonitrus.ogg
+
+Do BigSoundBank (https://bigsoundbank.com), todos CC0. Cortados, sem as partes com ruído, com o volume igualado e a volta emendada:
+
+vento                                                              Wind in tall grass (0908)
+noite                                                              Insect song 3 (3186)
+trovão 5                                                           Thunder 9 (3182)
+trovão 6                                                           Thunder (2718)
+
+Para trocar um som, não mexa aqui: ponha o seu arquivo em Assets/GodArtz/Sons do clima, com o mesmo nome.

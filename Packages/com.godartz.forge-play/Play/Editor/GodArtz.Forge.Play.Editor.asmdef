@@ -1,0 +1,8 @@
+{
+    "name": "GodArtz.Forge.Play.Editor",
+    "rootNamespace": "GodArtz.Forge.Play",
+    "references": [ "GodArtz.Forge.Core", "GodArtz.Forge.Play", "VRC.SDKBase", "VRC.SDK3A" ],
+    "includePlatforms": [ "Editor" ],
+    "autoReferenced": false,
+    "defineConstraints": [ "VRC_SDK_VRCSDK3" ]
+}

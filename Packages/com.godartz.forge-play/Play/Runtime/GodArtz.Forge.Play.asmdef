@@ -1,0 +1,10 @@
+{
+    "name": "GodArtz.Forge.Play",
+    "rootNamespace": "GodArtz.Forge.Play",
+    "references": [ "VRC.SDKBase", "VRC.SDK3A", "AudioLink" ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "autoReferenced": false,
+    "defineConstraints": [ "UNITY_EDITOR", "VRC_SDK_VRCSDK3" ],
+    "versionDefines": [ { "name": "com.vrchat.avatars", "expression": "3.10.0", "define": "FORGE_VRC_AVATARS" }, { "name": "com.llealloo.audiolink", "expression": "2.0.0", "define": "FORGE_AUDIOLINK" } ]
+}

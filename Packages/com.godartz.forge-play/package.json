@@ -1,0 +1,10 @@
+{
+  "name": "com.godartz.forge-play",
+  "displayName": "GodArtz Forge Play",
+  "version": "0.31.1",
+  "unity": "6000.0",
+  "description": "Testa avatares do VRChat no Play do Unity: menu radial, gestos, parâmetros, primeira pessoa, espelhos, estúdio de fotos e mais.",
+  "author": { "name": "GodArtz" },
+  "license": "SEE LICENSE IN LICENSE.md",
+  "vpmDependencies": { "com.vrchat.avatars": ">=3.11.0-beta.3" }
+}

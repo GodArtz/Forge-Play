@@ -1,0 +1,23 @@
+name: Problema
+description: Algo não funciona como deveria
+labels: [bug]
+body:
+  - type: textarea
+    id: oque
+    attributes: { label: O que aconteceu?, description: E o que você esperava que acontecesse. Pode arrastar imagens para cá. }
+    validations: { required: true }
+  - type: textarea
+    id: passos
+    attributes: { label: Como repetir, placeholder: "1. Clico em Testar\n2. ..." }
+    validations: { required: true }
+  - type: input
+    id: versao
+    attributes: { label: Versão do Forge Play, placeholder: 0.31.1 }
+    validations: { required: true }
+  - type: input
+    id: unity
+    attributes: { label: Versão do Unity e do SDK de avatares, placeholder: "6000.0.67f1, SDK 3.11.0-beta.3" }
+    validations: { required: true }
+  - type: textarea
+    id: console
+    attributes: { label: Erro do Console, description: Copie a mensagem vermelha. Apague o seu nome se ele aparecer em algum caminho de pasta., render: text }

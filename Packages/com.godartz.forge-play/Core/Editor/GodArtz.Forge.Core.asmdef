@@ -1,0 +1,7 @@
+{
+    "name": "GodArtz.Forge.Core",
+    "rootNamespace": "GodArtz.Forge",
+    "references": [],
+    "includePlatforms": [ "Editor" ],
+    "autoReferenced": false
+}
