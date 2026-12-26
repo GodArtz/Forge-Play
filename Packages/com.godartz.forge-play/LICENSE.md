@@ -10,7 +10,7 @@ Copyright (c) 2026 GodArtz. Todos os direitos reservados, exceto o que está per
 
 **Você não pode, sem autorização por escrito**
 - Vender ou alugar o Forge Play, inteiro ou em partes.
-- Republicar ou redistribuir o Forge Play, mudado ou não. Para indicar a alguém, mande o link da página oficial.
+- Republicar ou redistribuir o Forge Play, mudado ou não, fora do GitHub. Dentro do GitHub, são permitidos os forks e os demais usos previstos na seção D.5 dos [Termos de Serviço](https://docs.github.com/en/site-policy/github-terms/github-terms-of-service), inclusive para preparar pull requests. Para indicar a alguém, mande o link da página oficial.
 - Tirar o crédito ou dizer que foi você quem fez.
 
 **Sons**

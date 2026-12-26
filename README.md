@@ -89,6 +89,6 @@ Abra uma [issue](../../issues/new/choose). Diga a versão do Forge Play, do Unit
 
 ## Licença
 
-Grátis para usar, proibido revender ou republicar. Veja [LICENSE.md](LICENSE.md).
+Grátis para usar. Proibido revender. Proibido republicar fora do GitHub; forks no GitHub são permitidos. Veja [LICENSE.md](LICENSE.md).
 
 O Forge Play não é feito nem apoiado pela VRChat Inc.
