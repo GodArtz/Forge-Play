@@ -2,7 +2,29 @@
 
 Teste o seu avatar do VRChat dentro do Unity, andando com ele, antes de enviar.
 
-![Sala de teste do Forge Play](Website/img/entrada.jpg)
+[**Ver a página com tudo em movimento**](https://godartz.github.io/Forge-Play/)
+
+## Do estúdio vazio à thumbnail
+
+![Seis passos: estúdio vazio, avatar, pose, luz, cenário e thumbnail pronta](Website/img/g-estudio.jpg)
+
+Escolha a pose, a luz, o cenário e a moldura. A foto sai pronta, em até 3200 × 2400.
+
+## Um clique, uma foto pronta
+
+![Seis thumbnails feitas com as combinações prontas](Website/img/g-fotos.jpg)
+
+## O mesmo avatar em qualquer céu
+
+![O avatar no sol, na chuva neon, na neve e à noite](Website/img/g-clima.jpg)
+
+## Dentro do teste
+
+| | |
+|---|---|
+| ![Menu radial em frente ao espelho](Website/img/r-menu.jpg)<br>**Menu radial**, gestos e primeira pessoa | ![Câmera de fotos](Website/img/r-camera.jpg)<br>**Câmera** com foco, zoom, filtros e temporizador |
+| ![Espelho pessoal](Website/img/r-espelho.jpg)<br>**Espelho** pessoal e facial | ![Provador com resultado](Website/img/r-provador.jpg)<br>**Provador**, com seis testes do avatar |
+| ![Editor de thumbnail](Website/img/r-editor.jpg)<br>**Editor** de thumbnail com modelos | ![Cúpula das Estrelas](Website/img/r-cupula.jpg)<br>**Cúpula das Estrelas**, um quarto completo |
 
 ## Instalar
 
