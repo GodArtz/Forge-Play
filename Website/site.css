@@ -95,7 +95,8 @@ footer{color:var(--dim);font-size:14px;text-align:center;padding:30px 20px 50px}
   .links{display:none}
   header{grid-template-columns:minmax(0,1fr);min-height:0;padding-top:34px}
   .js .scene .pin,.scene.wide .pin{grid-template-columns:minmax(0,1fr);align-content:center;gap:26px;padding-top:0;padding-bottom:6vh}
-  .js .scene .stage{order:-1;justify-self:stretch;width:100%;max-height:none}
+  .js .scene .stage,.js .scene.wide .stage{order:-1;justify-self:start;max-height:none;width:min(100%,calc((100svh - 330px)*4/3))}
+  .js .scene.wide .stage{width:min(100%,calc((100svh - 330px)*16/9))}
   .feats article,.feats article:nth-of-type(even){grid-template-columns:minmax(0,1fr)}.feats article:nth-of-type(even)>img{order:0}
   .news li{grid-template-columns:minmax(0,1fr);gap:6px}
 }
