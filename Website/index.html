@@ -17,7 +17,7 @@
 <body>
 <nav>
   <a class="brand" href="#topo"><img src="img/logo.png" alt="" width="30" height="30">Forge Play</a>
-  <div class="links"><a href="#estudio">Estúdio</a><a href="#clima">Clima</a><a href="#tudo">O que faz</a><a href="#novidades">Novidades</a></div>
+  <div class="links"><a href="#teste">Teste</a><a href="#achar">O que ele acha</a><a href="#clima">Clima</a><a href="#estudio">Estúdio</a><a href="#novidades">Novidades</a></div>
   <a class="b red small" href="#instalar">Instalar</a>
 </nav>
 
@@ -25,24 +25,95 @@
 <header id="topo">
   <div class="words">
     <h1>Teste o seu avatar antes de enviar</h1>
-    <p>O Forge Play abre o seu avatar do VRChat dentro do Unity. Você anda com ele, usa o menu radial, muda o clima e sai com a thumbnail pronta.</p>
+    <p>O Forge Play abre o seu avatar do VRChat dentro do Unity. Você anda com ele, mexe na roupa, puxa a orelha e vê o que quebra, sem enviar nada.</p>
     <div class="row">
       <a class="b red" href="#instalar">Instalar grátis</a>
-      <a class="b" href="#estudio">Ver funcionando</a>
+      <a class="b" href="#teste">Ver funcionando</a>
     </div>
     <p class="hint">Unity 6 no Windows. Ao parar o teste, tudo volta como estava.</p>
   </div>
   <div class="fan" aria-hidden="true">
     <img src="img/t-aurora.webp" alt="" width="800" height="600">
     <img src="img/t-gatinho.webp" alt="" width="800" height="600">
-    <img src="img/e6.webp" alt="" width="1200" height="900">
+    <img src="img/a3.webp" alt="" width="1280" height="800">
   </div>
 </header>
+
+<section class="scene" id="teste" data-steps="7" aria-label="Teste do avatar, passo a passo">
+  <div class="pin">
+    <div class="tell">
+      <h2>Aperte Testar e role</h2>
+      <div class="steps">
+        <div><h3>Seu avatar entra em cena</h3><p>Escolha o avatar e aperte Testar. Ele acorda no centro da sala, com física, olhos e boca funcionando.</p></div>
+        <div><h3>Os gestos mudam o rosto</h3><p>Cada mão tem os sete gestos nas teclas de sempre. A expressão aparece na hora.</p></div>
+        <div><h3>O menu é o do avatar</h3><p>R abre o menu radial com os seus botões, submenus e controles giratórios.</p></div>
+        <div><h3>Troque a roupa</h3><p>Ligue e desligue peças e veja o conjunto inteiro, no corpo e em movimento.</p></div>
+        <div><h3>Mexa o corpo</h3><p>Ande, corra, pule, agache e deite. A roupa e a física acompanham.</p></div>
+        <div><h3>Puxe a orelha</h3><p>Agarre com o mouse os PhysBones que permitem, estique e solte. O contato também responde ao toque.</p></div>
+        <div><h3>Compare lado a lado</h3><p>Deixe uma cópia parada com a roupa antiga e vista a nova ao lado dela.</p></div>
+      </div>
+      <div class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    </div>
+    <div class="stage">
+      <img src="img/a1.webp" alt="Avatar parado na sala de teste" width="1280" height="800">
+      <img src="img/a2.webp" alt="" width="1280" height="800" data-in="circle">
+      <img src="img/a3.webp" alt="" width="1280" height="800" data-in="right">
+      <img src="img/a4.webp" alt="" width="1280" height="800" data-in="up">
+      <img src="img/a5.webp" alt="" width="1280" height="800" data-in="left">
+      <img src="img/a6.webp" alt="" width="1280" height="800" data-in="circle">
+      <img src="img/a7.webp" alt="Duas versões do avatar lado a lado, com roupas diferentes" width="1280" height="800" data-in="left">
+    </div>
+  </div>
+</section>
+
+<section class="finds" id="achar">
+  <div class="lead2"><h2>O que só aparece quando ele se mexe</h2><p>Avatar parado engana. Estes são os problemas que costumam ser descobertos depois do envio, e onde o Forge Play mostra cada um.</p></div>
+  <dl>
+    <div class="show"><dt>A roupa entra no corpo quando ele agacha</dt><dd>O Provador põe o avatar em oito poses extremas e aponta qual peça entrou, com a medida estimada em milímetros.</dd></div>
+    <div class="show"><dt>O cabelo tampa a visão</dt><dd>Em primeira pessoa, você vê o que quem usa o avatar vai ver.</dd></div>
+    <div class="show"><dt>O toggle só funciona para você</dt><dd>A cópia "como os outros veem" recebe só o que é sincronizado, com atraso, e avisa o que ficou de fora.</dd></div>
+    <div class="show"><dt>O branco estoura no sol</dt><dd>Doze combinações de céu, clima e luz, sem mexer na sua cena.</dd></div>
+    <div class="show"><dt>Um parâmetro muda sozinho</dt><dd>A lista mostra quem mudou cada valor, o histórico e quantos bits ele custa.</dd></div>
+    <div class="show"><dt>A animação quebra no meio</dt><dd>Pause, volte quadro a quadro e gire um osso por cima, sem alterar o arquivo.</dd></div>
+  </dl>
+</section>
+
+<section class="feats" id="tudo">
+  <h2>Ferramentas do teste</h2>
+  <article class="show"><img loading="lazy" src="img/f-provador.webp" alt="Provador com o resultado do teste de roupa" width="1600" height="900"><div><h3>Provador</h3><p>Seis testes do avatar: roupa em poses extremas, física, luz difícil, altura, visto de longe e primeira pessoa.</p></div></article>
+  <article class="show"><img loading="lazy" src="img/f-menu.webp" alt="Primeira pessoa em frente ao espelho, com o menu radial aberto" width="1600" height="900"><div><h3>Olhe pelos olhos dele</h3><p>Em primeira pessoa a sua cabeça some da vista, mas continua no espelho. Dá para usar o menu, olhar o corpo e conferir o que passa na frente da câmera.</p></div></article>
+  <article class="show"><img loading="lazy" src="img/f-espelho.webp" alt="Espelho pessoal aberto em frente ao avatar" width="1600" height="900"><div><h3>Espelho onde você quiser</h3><p>Um espelho pessoal que anda junto e um facial no canto da tela, para conferir as expressões enquanto se mexe.</p></div></article>
+  <article class="show"><img loading="lazy" src="img/f-camera.webp" alt="Câmera de fotos com o avatar no visor" width="1600" height="900"><div><h3>Câmera na mão</h3><p>Foco, zoom, filtros, grade e temporizador. A câmera também voa e fica parada no ar.</p></div></article>
+  <article class="show"><img loading="lazy" src="img/f-cupula.webp" alt="Avatar na Cúpula das Estrelas" width="1600" height="900"><div><h3>Cúpula das Estrelas</h3><p>Um quarto completo, com chuva nos vidros, telescópio e passarela, para ver o avatar num mundo de verdade.</p></div></article>
+</section>
+
+<section class="scene wide" id="clima" data-steps="5" aria-label="O mesmo avatar em cinco climas">
+  <div class="pin">
+    <div class="stage">
+      <img loading="lazy" src="img/c1.webp" alt="Avatar num dia de sol" width="1600" height="900">
+      <img loading="lazy" src="img/c2.webp" alt="" width="1600" height="900" data-in="slant">
+      <img loading="lazy" src="img/c3.webp" alt="" width="1600" height="900" data-in="slant">
+      <img loading="lazy" src="img/c4.webp" alt="" width="1600" height="900" data-in="slant">
+      <img loading="lazy" src="img/c5.webp" alt="" width="1600" height="900" data-in="slant">
+    </div>
+    <div class="tell">
+      <h2>O mesmo avatar em qualquer céu</h2>
+      <div class="steps">
+        <div><h3>Dia de sol</h3><p>Veja se as cores aguentam luz forte.</p></div>
+        <div><h3>Fim de tarde</h3><p>Sol baixo e contorno dourado.</p></div>
+        <div><h3>Chuva neon</h3><p>Noite molhada, magenta e ciano.</p></div>
+        <div><h3>Neve</h3><p>Luz clara, para achar o branco estourado.</p></div>
+        <div><h3>Noite de lua</h3><p>Quase sem luz. É aqui que o material some.</p></div>
+      </div>
+      <div class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+    </div>
+  </div>
+</section>
 
 <section class="scene" id="estudio" data-steps="6" aria-label="Estúdio, passo a passo">
   <div class="pin">
     <div class="tell">
-      <h2>Role para montar a foto</h2>
+      <h2>Aprovado no teste? Monte a foto</h2>
       <div class="steps">
         <div><h3>Estúdio vazio</h3><p>Um palco dentro do Unity, com câmera, painel e luz de verdade.</p></div>
         <div><h3>O avatar entra</h3><p>Uma cópia do seu avatar vai para o centro. O original não é tocado.</p></div>
@@ -70,6 +141,7 @@
   <div class="belt" data-way="-1">
     <img loading="lazy" src="img/t-heroi.webp" alt="Pouso de herói em vermelho" width="800" height="600">
     <img loading="lazy" src="img/t-amigas.webp" alt="Dupla com patinhas em rosa" width="800" height="600">
+    <img loading="lazy" src="img/t-gatinho.webp" alt="Patinhas de gato em rosa" width="800" height="600">
     <img loading="lazy" src="img/t-duelo.webp" alt="Duelo na chuva" width="800" height="600">
     <img loading="lazy" src="img/t-neon.webp" alt="Pose entre tubos de neon" width="800" height="600">
     <img loading="lazy" src="img/t-neve.webp" alt="Dupla formando um coração na neve" width="800" height="600">
@@ -83,38 +155,7 @@
   </div>
 </section>
 
-<section class="scene wide" id="clima" data-steps="5" aria-label="O mesmo avatar em cinco climas">
-  <div class="pin">
-    <div class="stage">
-      <img loading="lazy" src="img/c1.webp" alt="Avatar num dia de sol" width="1600" height="900">
-      <img loading="lazy" src="img/c2.webp" alt="" width="1600" height="900" data-in="slant">
-      <img loading="lazy" src="img/c3.webp" alt="" width="1600" height="900" data-in="slant">
-      <img loading="lazy" src="img/c4.webp" alt="" width="1600" height="900" data-in="slant">
-      <img loading="lazy" src="img/c5.webp" alt="" width="1600" height="900" data-in="slant">
-    </div>
-    <div class="tell">
-      <h2>O mesmo avatar em qualquer céu</h2>
-      <div class="steps">
-        <div><h3>Dia de sol</h3><p>Veja se as cores aguentam luz forte.</p></div>
-        <div><h3>Fim de tarde</h3><p>Sol baixo e contorno dourado.</p></div>
-        <div><h3>Chuva neon</h3><p>Noite molhada, magenta e ciano.</p></div>
-        <div><h3>Neve</h3><p>Luz clara, para achar o branco estourado.</p></div>
-        <div><h3>Noite de lua</h3><p>Quase sem luz. É aqui que o material some.</p></div>
-      </div>
-      <div class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
-    </div>
-  </div>
-</section>
-
-<section class="feats" id="tudo">
-  <h2>Dentro do teste</h2>
-  <article class="show"><img loading="lazy" src="img/f-menu.webp" alt="Menu radial aberto em frente ao espelho" width="1600" height="900"><div><h3>Ande e use o menu</h3><p>Primeira ou terceira pessoa, WASD, pulo e agachar. O menu radial abre com R e os gestos ficam nas teclas de sempre.</p></div></article>
-  <article class="show"><img loading="lazy" src="img/f-camera.webp" alt="Câmera de fotos com o avatar no visor" width="1600" height="900"><div><h3>Câmera na mão</h3><p>Foco, zoom, filtros, grade e temporizador. A câmera também voa e fica parada no ar.</p></div></article>
-  <article class="show"><img loading="lazy" src="img/f-espelho.webp" alt="Espelho pessoal aberto em frente ao avatar" width="1600" height="900"><div><h3>Espelho onde você quiser</h3><p>Um espelho pessoal que anda junto e um facial no canto da tela, para conferir as expressões enquanto se mexe.</p></div></article>
-  <article class="show"><img loading="lazy" src="img/f-provador.webp" alt="Provador com o resultado do teste de roupa" width="1600" height="900"><div><h3>Provador</h3><p>Seis testes do avatar: roupa em poses extremas, física, luz difícil, altura, visto de longe e primeira pessoa.</p></div></article>
-  <article class="show"><img loading="lazy" src="img/f-editor.webp" alt="Editor de thumbnail com modelos prontos" width="1600" height="900"><div><h3>Editor de thumbnail</h3><p>Troque moldura, texto, faixas e selos direto na foto. Guarde o seu modelo e use no próximo avatar.</p></div></article>
-  <article class="show"><img loading="lazy" src="img/f-cupula.webp" alt="Avatar na Cúpula das Estrelas" width="1600" height="900"><div><h3>Cúpula das Estrelas</h3><p>Um quarto completo, com chuva nos vidros, telescópio e passarela, para ver o avatar num mundo de verdade.</p></div></article>
-</section>
+<section class="feats solo"><article class="show"><img loading="lazy" src="img/f-editor.webp" alt="Editor de thumbnail com modelos prontos" width="1600" height="900"><div><h3>Editor de thumbnail</h3><p>Troque moldura, texto, faixas e selos direto na foto. Guarde o seu modelo e use no próximo avatar.</p></div></article></section>
 
 <section id="novidades" class="news">
   <h2>Novidades</h2>

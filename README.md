@@ -4,6 +4,20 @@ Teste o seu avatar do VRChat dentro do Unity, andando com ele, antes de enviar.
 
 [**Ver a página com tudo em movimento**](https://godartz.github.io/Forge-Play/)
 
+## Teste o avatar em movimento
+
+![Gestos, menu radial, troca de roupa, pulo, orelha puxada e duas roupas lado a lado](Website/img/g-teste.jpg)
+
+Ande, use o menu do próprio avatar, puxe os PhysBones com o mouse e compare roupas lado a lado.
+
+## O que ele ajuda a achar antes do envio
+
+- **Roupa que entra no corpo:** o Provador testa oito poses extremas e aponta a peça.
+- **Cabelo na frente da câmera:** olhe em primeira pessoa.
+- **Toggle que só funciona para você:** a cópia "como os outros veem" recebe só o que é sincronizado.
+- **Cor que estoura no sol:** troque o céu, o clima e a luz.
+- **Parâmetro que muda sozinho:** veja quem mudou cada valor e quantos bits ele custa.
+
 ## Do estúdio vazio à thumbnail
 
 ![Seis passos: estúdio vazio, avatar, pose, luz, cenário e thumbnail pronta](Website/img/g-estudio.jpg)
