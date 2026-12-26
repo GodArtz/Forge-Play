@@ -4,5 +4,6 @@
     "references": [ "GodArtz.Forge.Core", "GodArtz.Forge.Play", "VRC.SDKBase", "VRC.SDK3A" ],
     "includePlatforms": [ "Editor" ],
     "autoReferenced": false,
-    "defineConstraints": [ "VRC_SDK_VRCSDK3" ]
+    "defineConstraints": [ "VRC_SDK_VRCSDK3", "FORGE_VRC_AVATARS" ],
+    "versionDefines": [ { "name": "com.vrchat.avatars", "expression": "3.10.6", "define": "FORGE_VRC_AVATARS" } ]
 }

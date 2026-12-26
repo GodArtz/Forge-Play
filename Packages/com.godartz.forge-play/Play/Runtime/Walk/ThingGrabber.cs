@@ -22,8 +22,20 @@ namespace GodArtz.Forge.Play {
             Body.interpolation = RigidbodyInterpolation.Interpolate;
         }
 
+        /// <summary>O Unity 6 trocou o nome da velocidade do corpo; o 2022 só conhece o antigo.</summary>
+        public static void SetSpeed(Rigidbody body, Vector3 speed) {
+#if UNITY_6000_0_OR_NEWER
+            body.linearVelocity = speed;
+#else
+            body.velocity = speed;
+#endif
+        }
+
         public void Restore() {
-            if (!Body.isKinematic) Body.linearVelocity = Body.angularVelocity = Vector3.zero;
+            if (!Body.isKinematic) {
+                SetSpeed(Body, Vector3.zero);
+                Body.angularVelocity = Vector3.zero;
+            }
             Root.SetPositionAndRotation(_home, _turn);
             Body.position = _home;
             Body.rotation = _turn;
@@ -79,7 +91,7 @@ namespace GodArtz.Forge.Play {
             t.Body.position = t.Root.position;
             t.Body.interpolation = RigidbodyInterpolation.Interpolate;
             t.Body.isKinematic = !t.Falls;
-            if (t.Falls) t.Body.linearVelocity = keepSpeed ? Vector3.ClampMagnitude(_speed, MaxThrow) : Vector3.zero;
+            if (t.Falls) Thing.SetSpeed(t.Body, keepSpeed ? Vector3.ClampMagnitude(_speed, MaxThrow) : Vector3.zero);
         }
 
         public void Reach(float zoom) => _far = Mathf.Clamp(_far * (1f + zoom * 0.1f), 0.3f, 4f);

@@ -83,14 +83,14 @@ namespace GodArtz.Forge.Play {
             _frame.style.left = at.x - Size * 0.5f;
             _frame.style.top = at.y - Size * 0.5f;
             _mover.Draw(at, half);
-            _frame.style.scale = new Scale(Vector3.one * size);
+            _frame.style.scale = new Scale(Vector2.one * size);
             _frame.style.opacity = MenuSettings.Opacity;
         }
 
         private void Draw() {
             // Rápido no começo e suave no fim. Fechar percorre a mesma curva de volta.
             var left = 1f - _shown;
-            _radial.style.scale = new Scale(Vector3.one * (1f - left * left * left));
+            _radial.style.scale = new Scale(Vector2.one * (1f - left * left * left));
         }
 
         public void Dispose() => _radial.Bind(null);

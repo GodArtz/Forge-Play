@@ -30,7 +30,7 @@
       <a class="b red" href="#instalar">Instalar grátis</a>
       <a class="b" href="#teste">Ver funcionando</a>
     </div>
-    <p class="hint">Unity 6 no Windows. Ao parar o teste, tudo volta como estava.</p>
+    <p class="hint">Unity 2022 ou Unity 6, no Windows. Ao parar o teste, tudo volta como estava.</p>
   </div>
   <div class="fan" aria-hidden="true">
     <img src="img/t-aurora.webp" alt="" width="800" height="600">
@@ -160,17 +160,28 @@
 <section id="novidades" class="news">
   <h2>Novidades</h2>
   <ol>
+    <li class="show"><b>0.32.0</b><div><h3>Unity 2022 e Unity 6</h3><p>O Forge Play agora funciona nos dois. Escolha o seu em <a href="#instalar">Instalar</a>.</p></div></li>
     <li class="show"><b>0.31.1</b><div><h3>Agora pelo VCC</h3><p>Instala e atualiza pelo VCC, ou por .unitypackage.</p></div></li>
     <li class="show"><b>0.31.0</b><div><h3>Espelho e estúdio mais leves</h3><p>O tamanho escolhido no espelho reduz o peso de verdade, o estúdio ganhou um modo leve e o player pode ser desligado só para você.</p></div></li>
     <li class="show"><b>0.30.0</b><div><h3>Abre mais rápido</h3><p>Começo do teste mais curto, player só de vídeo por link e a Cúpula das Estrelas como quarto único.</p></div></li>
   </ol>
-  <div class="card scroll"><table><thead><tr><th>Versão</th><th>Baixar</th><th>Mudanças</th></tr></thead><tbody id="all"><tr><td colspan="3">Carregando…</td></tr></tbody></table></div>
+  <div class="card scroll"><table><thead><tr><th>Versão</th><th>Unity</th><th>Baixar</th><th>Mudanças</th></tr></thead><tbody id="all"><tr><td colspan="4">Carregando…</td></tr></tbody></table></div>
 </section>
 
 <section id="instalar" class="get">
   <div class="show">
     <h2>Instalar</h2>
     <p class="big">GodArtz Forge Play <span id="ver"></span></p>
+    <fieldset class="pick">
+      <legend>Qual Unity o seu projeto usa?</legend>
+      <label><input type="radio" name="unity" value="2022" checked><span><b>Unity 2022</b>2022.3.22f1, o do VCC normal</span></label>
+      <label><input type="radio" name="unity" value="6"><span><b>Unity 6</b>6000.0, o do VCC beta</span></label>
+    </fieldset>
+    <ul class="needs" aria-live="polite">
+      <li data-for="2022"><b>Unity 2022:</b> no VCC, em Manage Project, deixe o VRChat SDK - Avatars na versão 3.10.6 ou mais nova. Depois instale o Forge Play.</li>
+      <li data-for="6"><b>Unity 6:</b> no VCC beta, deixe o VRChat SDK - Avatars na versão 3.11.0-beta.3 ou mais nova. Depois instale o Forge Play.</li>
+      <li>O arquivo é o mesmo para os dois: ele se adapta ao seu Unity.</li>
+    </ul>
     <div class="row add">
       <input id="url" readonly aria-label="Endereço da lista para o VCC">
       <a class="b red" id="add" href="#">Adicionar ao VCC</a>
@@ -190,7 +201,8 @@
       <li>Escolha o avatar e clique em <b>Testar</b>.</li>
     </ol></div>
     <div class="card show"><h3>Antes de instalar</h3><ul>
-      <li>Unity 6 (6000.0) e SDK de avatares do VRChat 3.11.0-beta.3 ou mais novo.</li>
+      <li>Não sabe qual é o seu Unity? No VCC, a versão aparece ao lado do nome do projeto.</li>
+      <li>Com um SDK antigo o Forge Play fica desligado e avisa o que atualizar.</li>
       <li>Windows, com mouse e teclado. VR ainda não foi testado.</li>
       <li>AudioLink é opcional.</li>
       <li>Escolha um jeito só: VCC ou .unitypackage. Para trocar, apague antes <code>Assets/GodArtz/Forge</code>. As suas fotos ficam em outra pasta.</li>

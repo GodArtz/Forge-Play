@@ -28,6 +28,8 @@ Shader "Hidden/GodArtz/Forge/StudioFloor" {
         Pass {
             Tags { "LightMode" = "ForwardBase" }
             CGPROGRAM
+            // O quadro espera o shader ficar pronto; sem isto o piso aparece ciano na primeira vez.
+            #pragma editor_sync_compilation
             #pragma vertex vert
             #pragma fragment frag
             #pragma multi_compile_fwdbase
@@ -50,6 +52,8 @@ Shader "Hidden/GodArtz/Forge/StudioFloor" {
             Blend OneMinusDstColor One // perto do branco a luz soma menos, e o piso claro não estoura
             ZWrite Off
             CGPROGRAM
+            // O quadro espera o shader ficar pronto; sem isto o piso aparece ciano na primeira vez.
+            #pragma editor_sync_compilation
             #pragma vertex vert
             #pragma fragment frag
             #pragma multi_compile_fwdadd_fullshadows

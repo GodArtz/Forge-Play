@@ -22,6 +22,24 @@ namespace GodArtz.Forge {
 
         public static Texture2D Logo => AssetDatabase.LoadAssetAtPath<Texture2D>(Root + "/UI/GodArtzLogo.png");
 
+        /// <summary>Texto apagado dentro de um campo vazio. O Unity 2022 não tem isso pronto.</summary>
+        public static void Hint(TextField field, string text) {
+#if UNITY_6000_0_OR_NEWER
+            field.textEdition.placeholder = text;
+#else
+            var hint = new Label(text) { pickingMode = PickingMode.Ignore };
+            hint.style.position = Position.Absolute;
+            hint.style.left = 6;
+            hint.style.top = hint.style.bottom = 0;
+            hint.style.unityTextAlign = TextAnchor.MiddleLeft;
+            hint.style.opacity = 0.5f;
+            field.Add(hint);
+            void Refresh(string value) => hint.style.display = string.IsNullOrEmpty(value) ? DisplayStyle.Flex : DisplayStyle.None;
+            field.RegisterValueChangedCallback(e => Refresh(e.newValue));
+            Refresh(field.value);
+#endif
+        }
+
         public static void ApplyTo(VisualElement e) {
             var sheet = AssetDatabase.LoadAssetAtPath<StyleSheet>(Root + "/UI/Forge.uss");
             if (sheet != null) e.styleSheets.Add(sheet);

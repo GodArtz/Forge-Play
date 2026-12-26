@@ -67,8 +67,13 @@ A lista completa de teclas e funções está em **Ajuda**, na própria janela.
 
 ## Precisa de
 
-- Unity 6 (6000.0)
-- SDK de avatares do VRChat 3.11.0-beta.3 ou mais novo
+| Seu Unity | SDK de avatares do VRChat |
+| --- | --- |
+| Unity 2022 (2022.3.22f1) | 3.10.6 ou mais novo |
+| Unity 6 (6000.0) | 3.11.0-beta.3 ou mais novo |
+
+O arquivo é o mesmo para os dois.
+
 - Windows, com mouse e teclado. VR ainda não foi testado
 - AudioLink é opcional
 

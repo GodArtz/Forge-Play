@@ -42,6 +42,9 @@ namespace GodArtz.Forge.Play {
         private const float Lead = 0.06f, MaxLead = 0.3f, ArriveLimit = 20f, ColdLimit = 45f;
         private WebTube _web;
         private readonly float[] _heard = new float[WebSound.Rate];
+#if !UNITY_6000_0_OR_NEWER
+        private float[] _part;
+#endif
         private int _head = -1, _seen;
         // O anel por onde passa a cópia do som.
         private AudioClip _ring;
@@ -407,7 +410,14 @@ namespace GodArtz.Forge.Play {
             var at = _source.timeSamples;
             var ahead = _head < 0 ? 0 : (_head - at + WebSound.Rate) % WebSound.Rate;
             if (ahead < WebSound.Rate / 100 || ahead > MaxLead * WebSound.Rate) _head = (at + (int)(Lead * WebSound.Rate)) % WebSound.Rate;
+#if UNITY_6000_0_OR_NEWER
             _ring.SetData(new ReadOnlySpan<float>(_heard, 0, n), _head);
+#else
+            // No 2022 o pedaço tem de vir numa lista do tamanho exato.
+            if (_part == null || _part.Length != n) _part = new float[n];
+            Array.Copy(_heard, _part, n);
+            _ring.SetData(_part, _head);
+#endif
             _head = (_head + n / 2) % WebSound.Rate;
         }
 

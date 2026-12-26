@@ -303,12 +303,12 @@ namespace GodArtz.Forge.Play {
 
         private void SetHover(int i) {
             if (_hover == i) return;
-            if (_hover >= 0 && _hover < _items.Count) { _items[_hover].box.style.scale = new Scale(Vector3.one); Paint(_items[_hover], false); }
+            if (_hover >= 0 && _hover < _items.Count) { _items[_hover].box.style.scale = new Scale(Vector2.one); Paint(_items[_hover], false); }
             _hover = i;
             var c = i >= 0 && i < _items.Count ? _items[i].control : null;
             tooltip = c != null ? _menu.Problem(c) ?? MenuNavigator.Clean(c.name) + (_items[i].Local ? "\nNão incluído no avatar" : "") + (MenuNavigator.IsTextOnly(c) ? "\n(só texto, não muda nada)" : "") : "";
             if (i >= 0) {
-                _items[i].box.style.scale = new Scale(Vector3.one * 1.15f);
+                _items[i].box.style.scale = new Scale(Vector2.one * 1.15f);
                 Paint(_items[i], _items[i].Local && (_dimMask & (1 << i)) == 0);
                 _menu.Play(MenuSound.Hover);
             }

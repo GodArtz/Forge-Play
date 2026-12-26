@@ -43,7 +43,10 @@ namespace GodArtz.Forge.Play {
             _height = height;
             _width = width;
             // Tema vazio: as cores e letras vêm dos próprios elementos.
-            _theme = ScriptableObject.CreateInstance<ThemeStyleSheet>();
+            // No 2022 a folha recém-criada vem sem as tabelas internas e o painel falha ao desenhar; a cópia dela vem completa.
+            var blank = ScriptableObject.CreateInstance<ThemeStyleSheet>();
+            _theme = Object.Instantiate(blank);
+            Object.DestroyImmediate(blank);
             // O Unity reclama da falta de tema já na criação, antes de dar tempo de entregar um.
             var log = Debug.unityLogger.logEnabled;
             Debug.unityLogger.logEnabled = false;

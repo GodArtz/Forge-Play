@@ -12,6 +12,9 @@ $('copy').onclick = async () => {
   catch { $('url').select(); $('copy').textContent = 'Use Ctrl+C'; }
   setTimeout(() => $('copy').textContent = 'Copiar', 2000);
 };
+const pick = () => { const u = document.querySelector('.pick input:checked').value; document.querySelectorAll('.needs [data-for]').forEach(e => e.hidden = e.dataset.for !== u); };
+document.querySelectorAll('.pick input').forEach(e => e.onchange = pick);
+pick();
 fetch('index.json').then(r => { if (!r.ok) throw r.status; return r.json(); }).then(j => {
   const all = Object.values(j.packages['com.godartz.forge-play'].versions).sort((a, b) => b.version.localeCompare(a.version, 'en', { numeric: true }));
   const file = v => v.url.replace(/\.zip$/, '.unitypackage');
@@ -21,10 +24,11 @@ fetch('index.json').then(r => { if (!r.ok) throw r.status; return r.json(); }).t
     const tr = document.createElement('tr');
     const link = (text, to) => { const a = document.createElement('a'); a.textContent = text; a.href = to; const td = document.createElement('td'); td.append(a); return td; };
     const td = document.createElement('td'); td.textContent = v.version;
-    tr.append(td, link('.unitypackage', file(v)), link('Ver', `${repo}/releases/tag/${v.version}`));
+    const fits = document.createElement('td'); fits.textContent = parseInt(v.unity) >= 6000 ? 'Só Unity 6' : '2022 e 6';
+    tr.append(td, fits, link('.unitypackage', file(v)), link('Ver', `${repo}/releases/tag/${v.version}`));
     return tr;
   }));
-}).catch(() => { $('all').innerHTML = '<tr><td colspan="3">Não deu para ler a lista. Veja as versões no GitHub.</td></tr>'; });
+}).catch(() => { $('all').innerHTML = '<tr><td colspan="4">Não deu para ler a lista. Veja as versões no GitHub.</td></tr>'; });
 
 // Animação ao rolar: a posição da página decide quanto de cada imagem já apareceu.
 const calm = matchMedia('(prefers-reduced-motion: reduce)');

@@ -439,7 +439,7 @@ namespace GodArtz.Forge.Play {
             _centerX = _centerX < 0f ? center : Mathf.Lerp(_centerX, center, 1f - Mathf.Exp(-dt * 18f));
             _root.style.left = _centerX - Wide * 0.5f;
             _root.style.top = (_ui.Height - Tall) * 0.5f;
-            _root.style.scale = new Scale(Vector3.one * scale);
+            _root.style.scale = new Scale(Vector2.one * scale);
             // O conjunto todo gira como um celular na mão, e já chega com as letras em pé.
             _turned = Mathf.Min(1f, _turned + dt / Turning);
             var rest = 1f - _turned;
@@ -583,7 +583,7 @@ namespace GodArtz.Forge.Play {
             _mark.style.top = _shown.y + (1f - at.y) * _shown.height - 38f;
             // Chega maior e fecha no ponto, como uma mira.
             var fresh = Mathf.Clamp01((MarkFor - left) / 0.2f);
-            _mark.style.scale = new Scale(Vector3.one * (left > 0f ? Mathf.Lerp(1.35f, 1f, fresh) : 1f));
+            _mark.style.scale = new Scale(Vector2.one * (left > 0f ? Mathf.Lerp(1.35f, 1f, fresh) : 1f));
             _mark.style.opacity = left > 0f ? Mathf.Clamp01(left * 4f + (_openCard == 5 ? 0.55f : 0f)) : 0.55f;
         }
     }

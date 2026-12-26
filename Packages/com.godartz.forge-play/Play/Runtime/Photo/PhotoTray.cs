@@ -452,7 +452,7 @@ namespace GodArtz.Forge.Play {
                 var along = CardWidth * 0.5f + (i - at) * CardStep;
                 _cards[i].style.left = (_portrait ? StripDeep * 0.5f : along) - CardWidth * 0.5f;
                 _cards[i].style.top = (_portrait ? StripLong - along : StripDeep * 0.5f) - CardHeight * 0.5f;
-                _cards[i].style.scale = new Scale(Vector3.one * _cardSize[i]);
+                _cards[i].style.scale = new Scale(Vector2.one * _cardSize[i]);
             }
             if (_openCard < 0 || _items.Count == 0) return;
 
@@ -467,7 +467,7 @@ namespace GodArtz.Forge.Play {
                 if (!_folded) { left = Mathf.Max(left, view * 0.5f); right = Mathf.Max(right, view * 0.5f); }
             }
             // Em pé, a coluna com os tipos de emoji é mais alta que a tela: encolhe para caber.
-            _sub.style.scale = new Scale(Vector3.one * (_portrait ? Mathf.Min(1f, (Tall - 16f) / view) : 1f));
+            _sub.style.scale = new Scale(Vector2.one * (_portrait ? Mathf.Min(1f, (Tall - 16f) / view) : 1f));
             var s = Mathf.Lerp(0.75f, 1f, Ease(_subShown));
             var x = 8f - (scroll ? SubAt * CardStep : 0f);
             var start = -1f;
@@ -476,7 +476,7 @@ namespace GodArtz.Forge.Play {
                 if (it.still) start = x;
                 it.e.style.left = (_portrait ? (CardWidth + 8f) * 0.5f : mid) - w * 0.5f;
                 it.e.style.top = (_portrait ? view - mid : (CardHeight + 8f) * 0.5f) - h * 0.5f;
-                it.e.style.scale = new Scale(Vector3.one * s);
+                it.e.style.scale = new Scale(Vector2.one * s);
                 x += it.step;
             }
             if (_group == null || start < 0f) return;

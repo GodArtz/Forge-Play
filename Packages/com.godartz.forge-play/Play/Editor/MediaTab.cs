@@ -27,7 +27,7 @@ namespace GodArtz.Forge.Play {
             var add = Wrap(this);
             add.Add(_link = new TextField { tooltip = "Enter toca, ou deixa escolhido antes do teste" });
             _link.AddToClassList("forge-quick");
-            _link.textEdition.placeholder = "Colar o link de um vídeo";
+            ForgeTheme.Hint(_link, "Colar o link de um vídeo");
             _link.RegisterCallback<KeyDownEvent>(e => { if (e.keyCode == KeyCode.Return || e.keyCode == KeyCode.KeypadEnter) Use(true); }, TrickleDown.TrickleDown);
             add.Add(ForgeTheme.Button("Tocar", () => Use(true)));
             add.Add(ForgeTheme.Button("Pôr na fila", () => Use(false)));

@@ -3,5 +3,6 @@
     "rootNamespace": "GodArtz.Forge",
     "references": [],
     "includePlatforms": [ "Editor" ],
-    "autoReferenced": false
+    "autoReferenced": false,
+    "versionDefines": [ { "name": "com.vrchat.avatars", "expression": "3.10.6", "define": "FORGE_VRC_AVATARS" } ]
 }

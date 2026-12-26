@@ -9,6 +9,8 @@ Shader "Hidden/GodArtz/Forge/Floor" {
     SubShader {
         Tags { "RenderType" = "Opaque" "Queue" = "Geometry" }
         CGPROGRAM
+        // O quadro espera o shader ficar pronto; sem isto o piso aparece ciano na primeira vez.
+        #pragma editor_sync_compilation
         #pragma surface surf Standard fullforwardshadows
         #pragma target 3.0
         fixed4 _Color, _Line, _Glow;
