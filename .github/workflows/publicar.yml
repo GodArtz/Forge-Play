@@ -39,7 +39,8 @@ jobs:
           done
           node tools/lista.js "$REPO" versoes Website
       - name: Guardar a contagem de downloads
-        run: gh api "repos/$REPO/releases?per_page=100" --jq 'map({key: .tag_name, value: ([.assets[] | select(.name | test("\\.(zip|unitypackage)$")) | .download_count] | add // 0)}) | from_entries' > Website/downloads.json
+        run: |
+          gh api "repos/$REPO/releases?per_page=100" --jq 'map({key: .tag_name, value: ([.assets[] | select(.name | test("\\.(zip|unitypackage)$")) | .download_count] | add // 0)}) | from_entries' > Website/downloads.json || rm -f Website/downloads.json
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

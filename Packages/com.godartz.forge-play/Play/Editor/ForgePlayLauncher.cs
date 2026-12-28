@@ -19,8 +19,9 @@ namespace GodArtz.Forge.Play {
         static ForgePlayLauncher() {
             EditorApplication.playModeStateChanged += OnState;
             // Recompilar durante o Play destrói o teste no meio; melhor encerrar antes, devolvendo o avatar.
-            AssemblyReloadEvents.beforeAssemblyReload += () => { PlaySession.Current?.Stop(); FixedCopies.Clear(); TestLibrary.Unload(); WebTube.CloseAll(); YouTube.Unload(); };
+            AssemblyReloadEvents.beforeAssemblyReload += () => { PlaySession.Current?.Stop(); FixedCopies.Clear(); TestLibrary.Unload(); WebTube.CloseAll(); YouTube.Unload(); SoundLink.Unload(); };
             EditorApplication.quitting += WebTube.CloseAll;
+            EditorApplication.quitting += () => { PlaySession.Current?.Stop(); SoundLink.Unload(); };
             // O perfil antigo de teclas não existe mais: quem o usava passa para o do VRChat.
             PlayerPrefs.DeleteKey("GodArtz.Forge.Play.ClassicKeys");
             TestLibrary.Ask = () => EditorApplication.delayCall += AskForClips;

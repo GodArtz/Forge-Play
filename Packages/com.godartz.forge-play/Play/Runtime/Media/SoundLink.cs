@@ -137,7 +137,23 @@ namespace GodArtz.Forge.Play {
             _made.SetActive(false);
             Object.Destroy(_made);
         }
+
+        /// <summary>
+        /// Apaga a cópia guardada. Se ela ainda existir quando o Unity 6 fecha, o editor cai na limpeza final;
+        /// e depois de recompilar ninguém mais a acharia para apagar.
+        /// </summary>
+        public static void Unload() {
+            if (_texture != null) {
+                _texture.Release();
+                Object.DestroyImmediate(_texture);
+            }
+            if (_material != null) Object.DestroyImmediate(_material);
+            _texture = null;
+            _material = null;
+            _prefab = null;
+        }
 #else
+        public static void Unload() { }
         public static bool Installed => false;
         internal SoundLink(Transform parent) { }
         internal void Use(AudioSource source) { }

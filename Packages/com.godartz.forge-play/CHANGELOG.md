@@ -12,6 +12,7 @@ Visual novo em tudo, mapa mais claro e um andar mais fiel.
 - Andar usa os mesmos números do ClientSim, o simulador de mundos do VRChat: agachado e deitado mais lentos, parada na hora, impulso mantido no pulo e limites do olhar.
 - Menu radial: um sinal ao lado do ícone mostra o que abre outra página, e o controle giratório abre pequeno, em cima do item.
 - Ao andar e parar, a câmera em primeira pessoa não pula mais.
+- O Unity 6 não cai mais ao fechar depois de um teste em projetos com o AudioLink instalado. O Forge Play deixava uma cópia da textura dele na memória.
 
 ## 0.32.0
 
