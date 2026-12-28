@@ -21,6 +21,7 @@ namespace GodArtz.Forge.Play {
         private readonly RaycastHit[] _hits = new RaycastHit[16];
         private Vector3 _headAt;
         private bool _placed;
+        private float _share;
         private float _distance = 1.6f;
         private Vector2 _orbit;
         private const float ZoomTime = FaceDemo.Travel, FaceFov = 30f, BaseFov = 60f;
@@ -318,7 +319,11 @@ namespace GodArtz.Forge.Play {
             if (View == ViewMode.First) {
                 // Suaviza só o balanço da animação: a altura da postura vem direto, para a câmera sair junto com o corpo.
                 var motion = _session.Rig.Motion;
-                var posture = motion != null ? motion.HeadAt * motion.Weight : Vector3.zero;
+                var share = motion != null ? motion.Weight : 0f;
+                var posture = motion != null ? motion.HeadAt * share : Vector3.zero;
+                // Ao começar a andar ou parar, a altura troca de dono: o que sai da postura entra na parte suavizada, senão a câmera pula.
+                if (_placed && motion != null) _headAt -= motion.HeadAt * (share - _share);
+                _share = share;
                 var at = Quaternion.Inverse(turn) * ((_head != null ? _head.position : _body.Feet + Vector3.up * eye * _body.Upright) - _body.Feet) - posture;
                 _headAt = _placed ? Vector3.Lerp(_headAt, at, 1f - Mathf.Exp(-dt / Smooth)) : at;
                 _placed = true;
