@@ -27,7 +27,7 @@
 .forge-grow { flex-grow: 1; flex-shrink: 1; min-width: 0; }
 
 .forge-chip { background-color: #313137; border-radius: 10px; padding: 2px 9px; margin: 2px; font-size: 11px; }
-.forge-chip--on { background-color: #5A2423; color: #FFCDCB; }
+.forge-chip--on { background-color: #ECECEE; color: #17171A; }
 
 /* Colunas lado a lado; viram uma só na janela estreita. */
 .forge-columns { flex-direction: row; flex-grow: 1; min-height: 0; }
@@ -50,16 +50,20 @@
 
 .forge-section { -unity-font-style: bold; font-size: 12px; margin-top: 10px; margin-bottom: 3px; color: #FFFFFF; }
 .forge-tabs { border-bottom-width: 1px; border-bottom-color: #3C3C44; padding-bottom: 6px; margin-bottom: 6px; flex-shrink: 0; }
-/* Abas: ícone e nome, como na barra do estúdio. A escolhida tem um traço branco além da cor. */
+/* Abas: ícone e nome, como na barra do estúdio. A escolhida fica branca, com letra escura. */
 .forge-tab { flex-direction: row; align-items: center; padding: 4px 9px 4px 7px; }
 .forge-tab-icon { width: 18px; height: 18px; margin-right: 6px; flex-shrink: 0; }
 .forge .forge-tab-name { white-space: nowrap; }
-.forge-tab--on, .forge-tab--on:hover { background-color: #E53935; border-color: #E53935; border-bottom-color: #FFFFFF; border-bottom-width: 2px; color: #FFFFFF; }
+.forge-tab--on, .forge-tab--on:hover { background-color: #ECECEE; border-color: #ECECEE; color: #17171A; -unity-font-style: bold; }
+.forge-group { width: 100%; flex-shrink: 0; }
+.forge-group-row { flex-direction: row; flex-wrap: wrap; align-items: center; flex-shrink: 0; }
+.forge-group-title { font-size: 11px; color: #9A9AA3; margin: 4px 2px 1px 4px; }
 /* Na janela larga elas viram uma coluna ao lado do conteúdo. */
 .forge--wide .forge-main { flex-direction: row; }
 .forge--wide .forge-tabs { flex-direction: column; flex-wrap: nowrap; width: 142px; border-bottom-width: 0; border-right-width: 1px; border-right-color: #3C3C44; padding-right: 8px; margin-right: 12px; margin-bottom: 0; }
 .forge--wide .forge-tab { padding-top: 6px; padding-bottom: 6px; }
-.forge--wide .forge-tab--on, .forge--wide .forge-tab--on:hover { border-bottom-color: #E53935; border-bottom-width: 1px; border-left-color: #FFFFFF; border-left-width: 3px; }
+.forge--wide .forge-group { margin-bottom: 8px; }
+.forge--wide .forge-group-row { flex-direction: column; flex-wrap: nowrap; align-items: stretch; }
 .forge--wide .forge-view { flex-basis: 0; flex-shrink: 1; min-width: 0; }
 .forge-radial { height: 320px; flex-shrink: 0; }
 .forge--wide .forge-radial { height: 400px; }
@@ -75,11 +79,20 @@
 .forge .forge-test { white-space: nowrap; flex-shrink: 0; }
 .forge-test--on, .forge-test--on:hover { background-color: #FFD54F; border-color: #FFD54F; color: #221C08; -unity-font-style: bold; }
 
-/* Verde: escolhido ou funcionando. Sempre acompanhado de texto ou marca, nunca só a cor. */
-.forge-on, .forge-on:hover { background-color: #2E7D32; border-color: #66BB6A; color: #FFFFFF; -unity-font-style: bold; }
+/* Branco: escolhido ou ligado. Vermelho fica para a ação principal de cada tela. */
+.forge-on, .forge-on:hover { background-color: #ECECEE; border-color: #ECECEE; color: #17171A; -unity-font-style: bold; }
 .forge-state { border-radius: 10px; padding: 2px 9px; font-size: 11px; background-color: #313137; color: #C4C4CC; flex-shrink: 0; }
 .forge .forge-state { white-space: nowrap; }
-.forge-state--on { background-color: #2E7D32; color: #FFFFFF; -unity-font-style: bold; }
+.forge-state--on { background-color: #FFD54F; color: #221C08; -unity-font-style: bold; }
+
+/* Chave de ligar: o trilho é a caixa do Toggle, e a bolinha é a marca dele. */
+.forge-switch { flex-direction: row; align-items: center; margin: 3px 2px; flex-shrink: 0; }
+.forge-switch > .unity-base-field__label { flex-grow: 1; flex-shrink: 1; min-width: 0; }
+.forge-switch > .unity-toggle__input { flex-grow: 0; flex-shrink: 0; width: 34px; height: 18px; border-radius: 9px; background-color: #45454F; align-items: center; }
+.forge-switch > .unity-toggle__input > .unity-toggle__checkmark { width: 12px; height: 12px; border-width: 0; border-radius: 6px; margin: 0 0 0 3px; background-image: none; background-color: #C4C4CC; }
+.forge-switch:checked > .unity-toggle__input { background-color: #ECECEE; }
+.forge-switch:checked > .unity-toggle__input > .unity-toggle__checkmark { margin-left: 19px; background-color: #17171A; }
+.forge-fold > .unity-toggle { -unity-font-style: bold; margin-top: 6px; }
 
 /* Quem navega pelo teclado precisa ver onde está. */
 .forge-button:focus { border-color: #FFFFFF; }

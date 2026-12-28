@@ -49,26 +49,32 @@ namespace GodArtz.Forge.Play {
         /// <summary>Gesto pedido + 1; 0 = nenhum.</summary>
         public int leftGesture, rightGesture;
 
-        /// <summary>Tecla e função.</summary>
-        public const string PanelText = "painel principal: lugar, luz, sons";
-        public static string[][] Keys => new[] {
-            new[] { Quick.Main, PanelText },
-            new[] { "WASD", "andar" }, new[] { "Shift", "correr" },
-            new[] { "Espaço", "pular" }, new[] { "C / Z", "agachar / deitar" },
-            new[] { "R", "menu radial" }, new[] { "V", "microfone (mudo)" },
-            new[] { "F4", "espelho facial: trocar tamanho" }, new[] { "F5", "primeira / terceira pessoa" },
-            new[] { "M / N", "espelho pessoal / facial" }, new[] { "Tab (segurar)", "cursor ou girar câmera" },
-            new[] { "Shift + F1–F8", "gestos, o Shift de cada mão" }, new[] { "G", "modo mão (cursor solto)" },
-            new[] { "Clique", "puxar, tocar contato, sentar ou pegar" }, new[] { "Roda", "girar: distância da câmera" },
-            new[] { "Roda + mouse", "segurar: mãos; solte e já troque" },
-            new[] { "O", "1 toque: cópia que imita você" },
-            new[] { "O O", "2 toques: a cópia para onde está" }, new[] { "O O O", "3 toques: apagar todas as cópias" },
-            new[] { "O (segurar)", "criar outra cópia" }, new[] { "Menu na cópia", "em R, Expressions, Quick Actions" },
-            new[] { "P", "cópia mais próxima: parada / loop" }, new[] { "Shift + O", "cópia remota" }, new[] { "End", "AFK" },
-            new[] { "B", "ossos: mexer na pose" },
-            new[] { "Painéis", "mire e clique; a roda ajusta a barra" }, new[] { "Espelhos", "botões ao lado: modo e resolução" }, new[] { "Home", "voltar ao centro do mapa" },
-            new[] { "Câmera aberta", "direito anda, roda apertada voa" }, new[] { "Q / E", "voando: descer / subir" },
-            new[] { "H", "esconder os painéis" }, new[] { "Esc", "esta lista" }
+        public const string PanelText = "painel: lugar, luz, sons";
+        /// <summary>Tecla e função, por assunto.</summary>
+        public static (string title, string[][] keys)[] Groups => new[] {
+            ("Andar", new[] {
+                new[] { "WASD", "andar" }, new[] { "Shift", "correr" }, new[] { "Espaço", "pular" }, new[] { "C / Z", "agachar / deitar" },
+                new[] { "Home", "voltar à entrada do mapa" }, new[] { "End", "AFK" }
+            }),
+            ("Menus", new[] {
+                new[] { Quick.Main, PanelText }, new[] { "R", "menu radial" }, new[] { "Tab (segurar)", "cursor ou girar câmera" },
+                new[] { "Painéis", "mire e clique; a roda ajusta" }, new[] { "H", "esconder os painéis" }, new[] { "Esc", "esta lista" }
+            }),
+            ("Câmera e espelhos", new[] {
+                new[] { "F5", "primeira / terceira pessoa" }, new[] { "Roda", "distância da câmera" }, new[] { "M / N", "espelho pessoal / facial" },
+                new[] { "F4", "tamanho do espelho facial" }, new[] { "Espelhos", "botões ao lado: modo, resolução" }
+            }),
+            ("Mãos e gestos", new[] {
+                new[] { "Shift + F1–F8", "gestos, o Shift de cada mão" }, new[] { "Clique", "puxar, tocar, sentar, pegar" }, new[] { "G", "modo mão (cursor solto)" },
+                new[] { "Roda + mouse", "mover as mãos" }, new[] { "B", "ossos: mexer na pose" }, new[] { "V", "microfone (mudo)" }
+            }),
+            ("Cópias do avatar", new[] {
+                new[] { "O", "cópia que imita você" }, new[] { "O O", "a cópia para onde está" }, new[] { "O O O", "apagar todas as cópias" }, new[] { "O (segurar)", "criar outra cópia" },
+                new[] { "P", "mais próxima: parada / loop" }, new[] { "Shift + O", "cópia remota" }, new[] { "Menu na cópia", "R, Expressions, Quick Actions" }
+            }),
+            ("Com a câmera de fotos aberta", new[] {
+                new[] { "Botão direito", "anda com o avatar" }, new[] { "Roda apertada", "voa com a câmera" }, new[] { "Q / E", "voando: descer / subir" }
+            })
         };
 
         /// <summary>Troca o teclado por comandos próprios (testes automáticos).</summary>

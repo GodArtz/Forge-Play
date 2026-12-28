@@ -61,6 +61,7 @@ namespace GodArtz.Forge.Play {
             }
             var at = 30f;
             _all = _page.Button(root, ref at, "", "Os seis testes, um depois do outro, ou parar o que está em andamento", () => { if (Checks.Running >= 0) Checks.Stop(); else Checks.AskAll(); }, 806f, Side - 60f, 100f, 34f);
+            _page.Main();
             at = 30f;
             _page.Button(root, ref at, "Tirar o boneco", "O boneco é uma cópia do seu avatar. Os resultados continuam aqui", Checks.Remove, 922f, Side - 60f, 100f, 32f);
             _page.Last.why = () => Checks.HasDoll ? null : "O boneco aparece quando um teste começa";
@@ -148,7 +149,7 @@ namespace GodArtz.Forge.Play {
             for (var i = 0; i < _marks.Length; i++) {
                 var r = Checks[i];
                 WallPage.Set(_marks[i], busy == i ? "testando…" : Checks.Waits(i) ? "na fila" : r == null ? "ainda não testado" : r.verdict == Verdict.Info ? "sem resultado" : Say(r.verdict));
-                _marks[i].style.color = busy == i || Checks.Waits(i) || r == null ? WallPage.Dim : _open == i ? Color.white : Tone(r.verdict);
+                _marks[i].style.color = _open == i ? WallPage.Ink : busy == i || Checks.Waits(i) || r == null ? WallPage.Dim : Tone(r.verdict);
             }
             WallPage.Set(_all, busy >= 0 ? "Parar" : "Fazer os seis");
             WallPage.Set(_step, busy >= 0 ? Checks.Step : "");

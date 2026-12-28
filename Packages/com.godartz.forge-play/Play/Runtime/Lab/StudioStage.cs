@@ -14,11 +14,11 @@ namespace GodArtz.Forge.Play {
         public const float Width = 2f, LeftTurn = 0f;
         /// <summary>O alto de todas as telas, a distância da foto e o meio dela, do centro da plataforma.</summary>
         public const float Top = 0.3f + PhotoStage.Tall, Far = 2.92f, PhotoX = -0.7f;
-        public const float DrawerWide = 1.86f, DrawerTurn = 6f, RailWide = Rail * Unit;
-        public static readonly Vector3 DrawerAt = new Vector3(1.51f, 0f, 2.82f);
+        public const float DrawerWide = 1.86f, DrawerTurn = 0f, RailWide = Rail * Unit;
+        public static readonly Vector3 DrawerAt = new Vector3(1.56f, 0f, Far);
         // Com o espelho no lugar da foto, a gaveta dá lugar a ele.
         private static readonly Vector3 AsideAt = new Vector3(2.32f, 0f, 2.6f);
-        private const float AsideTurn = 22f, PageWidth = 980f, Rail = 260f, Short = 1112f, PageHeight = 1272f, Head = 86f, Unit = DrawerWide / PageWidth, Side = 40f, RowsAt = 380f;
+        private const float AsideTurn = 22f, PageWidth = 980f, Rail = 260f, Short = 1112f, PageHeight = 1272f, Head = 86f, Unit = DrawerWide / PageWidth, Side = 40f, RowsAt = 430f;
 
         private sealed class Subject {
             public string name, note;
@@ -48,7 +48,7 @@ namespace GodArtz.Forge.Play {
         private readonly WallRow[] _rows = new WallRow[5];
         private readonly VisualElement[] _samples = new VisualElement[Studio.TintNames.Length];
         private readonly VisualElement[] _shelves = new VisualElement[3];
-        private readonly VisualElement _easy, _full, _looks, _adjust;
+        private readonly VisualElement _easy, _full, _looks, _adjust, _fine;
         private readonly VisualElement[] _heads = new VisualElement[Subjects.Length];
         private readonly int[] _subs = new int[Subjects.Length];
         private readonly PhotoDesk _desk;
@@ -113,7 +113,7 @@ namespace GodArtz.Forge.Play {
             _page.Show(_stand.transform, "Página", new Rect(0f, 0f, PageWidth, PageHeight), Vector3.zero, new Vector2(DrawerWide, tall), true);
             // A barra acaba junto com a foto e começa mais embaixo: os atalhos do canto da tela não a tapam.
             const float low = Short * Unit;
-            _rail = Board(room, "Barra de assuntos", new Vector3(-2.235f, Top - tall + low * 0.5f, 2.89f), -6f, new Vector2(RailWide, low), _dark);
+            _rail = Board(room, "Barra de assuntos", new Vector3(-2.277f, Top - tall + low * 0.5f, Far), 0f, new Vector2(RailWide, low), _dark);
             _page.Show(_rail.transform, "Página", new Rect(PageWidth, 0f, Rail, Short), Vector3.zero, new Vector2(RailWide, low), true);
             // O painel do céu é o mesmo do laboratório: só as abas da gaveta ficam em cima dele.
             _head = Board(room, "Abas da gaveta", DrawerAt + Vector3.up * (Top - head * 0.5f), DrawerTurn, new Vector2(DrawerWide, head), _dark);
@@ -131,10 +131,13 @@ namespace GodArtz.Forge.Play {
                 for (var u = 0; u < n; u++) {
                     var j = u;
                     _page.Button(_heads[i], ref left, s.subs[u].name, s.subs[u].note, () => Go(k, j), 12f, (900f - 12f * (n - 1)) / n, 66f, 30f, () => _subs[k] == j);
+                    _page.Tab();
                     left -= 8f;
                 }
             }
             Entry(bar, Subjects.Length, "Espelho", Glyph.Mirror, "Põe o espelho no lugar da foto. Clique de novo para a foto voltar", walk.ToggleRoomMirror, () => walk.RoomMirrorOn);
+            // Longe do resto, para ninguém sair sem querer.
+            WallPage.Area(bar, 24f, Short - 98f - 14f, Rail - 48f, 2f, new Color(1f, 1f, 1f, 0.18f));
             Entry(bar, Subjects.Length + 1, "Sair", Glyph.Home, "Sair do estúdio, de volta ao centro do mapa", () => walk.GoTo(0), null);
 
             var body = WallPage.Area(_page.Root, 0f, Head, PageWidth, PageHeight - Head, Color.clear);
@@ -169,6 +172,7 @@ namespace GodArtz.Forge.Play {
                 var x = 30f;
                 Choice(_shelves[2], ref x, 664f, "Tirar o céu", "Volta ao fundo de cores do visual", () => Skies.Use(null), null, 220f);
                 Choice(_shelves[2], ref x, 664f, "Desfocar", "Alterna o céu entre nítido e desfocado. O avatar continua nítido", () => Studio.Look.blur = Studio.Look.blur > 0.3f ? 0f : 0.6f, () => Studio.Look.blur > 0.3f, 200f);
+                _page.Switch();
                 Choice(_shelves[2], ref x, 664f, "Girar 30°", "Vira o céu e a luz dele em volta do avatar", () => Studio.Look.imageTurn = Mathf.Repeat(Studio.Look.imageTurn + 210f, 360f) - 180f, null, 200f);
             }
             {
@@ -176,7 +180,9 @@ namespace GodArtz.Forge.Play {
                 Choice(root, ref x, 972f, "Aleatório", "Sorteia fundo, cores, lugar, efeitos e luzes. Cada clique faz outro", Studio.Shuffle, null, 240f, 34f);
                 Choice(root, ref x, 972f, "Voltar ao anterior", "Desfaz o último sorteio ou a última troca de visual", Studio.Back, null, 250f);
                 Choice(root, ref x, 972f, "Reagir à música", "Partículas, brilhos e cenário seguem a música, pelo AudioLink", walk.ToggleReact, () => Studio.React, 206f, 23f);
+                _page.Switch();
                 Choice(root, ref x, 972f, "Leve", "Mais fps para andar aqui: menos sombra e luz na tela. A foto ao vivo e a foto salva não mudam", () => Studio.Lean = !Studio.Lean, () => Studio.Lean, 160f);
+                _page.Switch();
             }
             {
                 var x = 30f;
@@ -264,7 +270,9 @@ namespace GodArtz.Forge.Play {
                 Choice(_tools[4], ref at, 110f, LightTabs[i], "Cor e força: " + Lab.LightNames[i], () => { _light = k; Open(4); }, () => _light == k, 180f);
             }
             Choice(_tools[4], ref at, 110f, "Ligada", "Ligar ou desligar esta luz", () => Lab.Light(_light).on = !Lab.Light(_light).on, () => Lab.Light(_light).on, 134f);
+            _page.Switch();
             Choice(_tools[4], ref at, 110f, "Sombra", "Esta luz faz sombra", () => Lab.Light(_light).shadow = !Lab.Light(_light).shadow, () => Lab.Light(_light).shadow, 134f);
+            _page.Switch();
 
             at = 0f;
             _spin = _page.Button(_tools[5], ref at, "", "A plataforma leva o avatar. Em terceira pessoa a câmera fica parada", Studio.ToggleSpin, 0f, 260f, 100f, 34f, () => Studio.Spinning);
@@ -276,7 +284,9 @@ namespace GodArtz.Forge.Play {
             }
             at = 0f;
             _page.Button(_tools[5], ref at, "Tirar foto", "Enquadra, conta um segundo e salva em Imagens > GodArtz Forge", walk.TakePhoto, 430f, 400f, 120f, 44f);
+            _page.Main();
 
+            _fine = WallPage.Titled(root, "Ajuste fino", 20f, RowsAt - 50f, PageWidth - 40f, 62f + _rows.Length * WallRow.Tall);
             for (var i = 0; i < _rows.Length; i++) _rows[i] = new WallRow(_page, root, Side, RowsAt + i * WallRow.Tall);
             Open(0);
             _photo = new PhotoStage(walk, avatar, parent, room, _dark);
@@ -311,8 +321,8 @@ namespace GodArtz.Forge.Play {
 
         private void Entry(VisualElement parent, int i, string name, Glyph icon, string hint, Action click, Func<bool> on) {
             var x = 10f;
-            const float step = Short / 10f;
-            _page.Tagged(parent, ref x, icon, name, hint, click, 8f + i * step, Rail - 20f, step - 14f, 32f, on);
+            const float step = 98f;
+            _page.Tagged(parent, ref x, icon, name, hint, click, i > Subjects.Length ? Short - step + 4f : 8f + i * step, Rail - 20f, step - 14f, 32f, on);
         }
 
         private void Click(int subject) {
@@ -403,7 +413,9 @@ namespace GodArtz.Forge.Play {
             }
             // Na foto a única barra fica junto do botão de girar.
             for (var i = 0; i < _rows.Length; i++) _rows[i].Use(i < all.Length ? all[i] : null);
+            _fine.style.height = 62f + Mathf.Min(all.Length, _rows.Length) * WallRow.Tall;
             _rows[0].At(_wasFull && tab == 5 ? 244f : RowsAt);
+            WallPage.Show(_fine, !_wasFull || tab != 5);
         }
 
         /// <summary>As telas somem para a vista ficar limpa, e fora do estúdio.</summary>

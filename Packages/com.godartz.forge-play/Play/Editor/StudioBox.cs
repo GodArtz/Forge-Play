@@ -34,7 +34,7 @@ namespace GodArtz.Forge.Play {
             _all.Add(_status = ForgeTheme.Text("", "forge-card-title"));
             var presets = Wrap(_all, null);
             var mix = Wrap(_all, null);
-            mix.Add(ForgeTheme.Button("Aleatório", Studio.Shuffle, true));
+            mix.Add(ForgeTheme.Button("Aleatório", Studio.Shuffle));
             var past = ForgeTheme.Button("Voltar ao anterior", Studio.Back);
             past.tooltip = "Desfaz o último sorteio ou a última troca de visual";
             mix.Add(past);

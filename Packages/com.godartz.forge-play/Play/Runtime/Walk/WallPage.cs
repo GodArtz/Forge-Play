@@ -10,7 +10,8 @@ namespace GodArtz.Forge.Play {
     /// Cada superfície mostra um pedaço da página, e o mesmo pedaço pode aparecer em vários lugares.
     /// </summary>
     internal sealed class WallPage : IDisposable {
-        public static readonly Color Red = new Color(0.9f, 0.22f, 0.21f), Dim = new Color(1f, 1f, 1f, 0.55f), Back = new Color(0.075f, 0.07f, 0.08f);
+        /// <summary>Vermelho: só a ação principal de cada tela. Branco com letra escura: o que está escolhido.</summary>
+        public static readonly Color Red = new Color(0.9f, 0.22f, 0.21f), Chosen = new Color(0.93f, 0.93f, 0.94f), Ink = new Color(0.08f, 0.08f, 0.09f), Block = new Color(1f, 1f, 1f, 0.045f), Dim = new Color(1f, 1f, 1f, 0.55f), Back = new Color(0.075f, 0.07f, 0.08f);
         private static readonly Color Cell = new Color(1f, 1f, 1f, 0.09f), Over = new Color(1f, 1f, 1f, 0.24f);
         private const float Reach = 25f;
 
@@ -28,11 +29,18 @@ namespace GodArtz.Forge.Play {
             public Action<float> wheel;
             /// <summary>Cor de repouso quando não é a comum.</summary>
             public Func<Color> rest;
-            /// <summary>Ligado ou escolhido: vermelho com um traço branco embaixo, para não depender só da cor.</summary>
+            /// <summary>Ligado ou escolhido: fundo branco com letra escura.</summary>
             public Func<bool> on;
+            /// <summary>A ação principal da tela, em vermelho.</summary>
+            public bool main;
+            /// <summary>Uma chave de ligar, no lugar da cor. Uma aba, só com o traço embaixo.</summary>
+            internal VisualElement track, knob;
+            internal bool tab, told;
+            /// <summary>Como desfazer a letra escura.</summary>
+            internal List<Action> dyed;
             /// <summary>Por que não dá para usar agora, ou null. Apagado, o clique só explica.</summary>
             public Func<string> why;
-            /// <summary>O traço de ligado.</summary>
+            /// <summary>O traço da aba aberta.</summary>
             internal VisualElement mark;
             /// <summary>O quanto a mira já acendeu o botão, e o clarão do clique que se apaga.</summary>
             internal float warm, flash;
@@ -183,7 +191,7 @@ namespace GodArtz.Forge.Play {
             return g;
         }
 
-        /// <param name="on">Pintado de vermelho quando verdadeiro.</param>
+        /// <param name="on">Pintado de branco quando verdadeiro.</param>
         public Label Button(VisualElement parent, ref float x, string text, string hint, Action click, float y, float width = 110f, float height = 98f, float size = 38f, Func<bool> on = null) =>
             Put(Lit(Frame(parent, ref x, hint, click, y, width, height, null), on), ScreenUi.Text(text, size, FontStyle.Bold), 0f, 0f, width, height);
 
@@ -201,19 +209,62 @@ namespace GodArtz.Forge.Play {
             return b;
         }
 
+        /// <summary>O último botão é a ação principal da tela.</summary>
+        public void Main() => Last.main = true;
+
+        /// <summary>O último botão é uma aba: texto com um traço embaixo quando aberta.</summary>
+        public void Tab() {
+            Last.tab = true;
+            Last.rest = () => Color.clear;
+        }
+
+        /// <summary>O último botão liga e desliga: ganha uma chave ao lado do nome, ou embaixo dele quando é estreito.</summary>
+        public void Switch() {
+            var s = Last;
+            var e = s.element;
+            float w = e.style.width.value.value, h = e.style.height.value.value;
+            Label name = null;
+            foreach (var c in e.Children()) if (c is Label l) name = l;
+            var under = w < 172f && h >= 70f;
+            float wide = under || w < 210f ? 44f : 54f, tall = wide * 0.56f, side = w < 210f ? 10f : 18f;
+            s.track = Area(e, under ? (w - wide) * 0.5f : w - wide - side, under ? h - tall - 9f : (h - tall) * 0.5f, wide, tall, Over);
+            ScreenUi.Round(s.track, tall * 0.5f);
+            s.knob = Area(s.track, 3f, 3f, tall - 6f, tall - 6f, Dim);
+            ScreenUi.Round(s.knob, tall * 0.5f - 3f);
+            if (name == null) return;
+            if (under) { name.style.height = h - tall - 12f; return; }
+            var left = Mathf.Max(name.style.left.value.value, side);
+            name.style.left = left;
+            name.style.width = w - left - wide - side - 8f;
+            name.style.unityTextAlign = TextAnchor.MiddleLeft;
+            name.style.whiteSpace = WhiteSpace.Normal;
+        }
+
+        /// <summary>Um bloco com título, para juntar o que é do mesmo assunto.</summary>
+        public static VisualElement Titled(VisualElement parent, string title, float x, float y, float width, float height) {
+            var b = Area(parent, x, y, width, height, Block);
+            ScreenUi.Round(b, 14f);
+            if (title != null) Line(b, title, 27f, 20f, 10f, width - 40f, 40f, FontStyle.Bold).style.color = Dim;
+            return b;
+        }
+
         /// <summary>Barra de arrastar. Devolve a parte preenchida; quem a criou ajusta a largura.</summary>
         public VisualElement Slide(VisualElement parent, float x, float y, float width, string hint, Action<float, bool> drag, Action<float> wheel = null) {
             // A área do clique é mais alta que o traço, para acertar de longe.
             var area = Area(parent, x, y, width, 52f, Color.clear);
-            var track = Area(area, 0f, 18f, width, 16f, Over);
-            ScreenUi.Round(track, 8f);
-            var fill = Area(track, 0f, 0f, 0f, 16f, Red);
-            ScreenUi.Round(fill, 8f);
+            var track = Area(area, 0f, 22f, width, 8f, Over);
+            ScreenUi.Round(track, 4f);
+            var fill = Area(track, 0f, 0f, 0f, 8f, Chosen);
+            ScreenUi.Round(fill, 4f);
+            var grip = Area(fill, 0f, -8f, 24f, 24f, Color.white);
+            grip.style.left = StyleKeyword.Auto;
+            grip.style.right = -12f;
+            ScreenUi.Round(grip, 12f);
             _spots.Add(new Spot { element = area, hint = hint, drag = drag, wheel = wheel });
             return fill;
         }
 
-        /// <summary>Um botão com imagem em cima e nome embaixo; vermelho quando em uso. Devolve o quadro da imagem.</summary>
+        /// <summary>Um botão com imagem em cima e nome embaixo; branco quando em uso. Devolve o quadro da imagem.</summary>
         public VisualElement Card(VisualElement parent, float x, float y, float width, float height, string name, string note, string hint, Action click, Func<bool> on, RenderTexture image) {
             const float edge = 10f;
             var foot = note == null ? 48f : 92f;
@@ -410,9 +461,11 @@ namespace GodArtz.Forge.Play {
             s.warm = Mathf.MoveTowards(s.warm, aim, dt * 9f);
             s.flash = Mathf.MoveTowards(s.flash, 0f, dt * 5f);
             if (s.warm != aim || s.flash > 0f) _busy = true;
-            var c = lit ? Red : s.rest != null ? s.rest() : Cell;
-            if (s.warm > 0f) c = Color.Lerp(c, c.a > 0.5f ? Color.Lerp(c, new Color(1f, 1f, 1f, c.a), 0.22f) : Over, s.warm);
-            if (s.flash > 0f) c = Color.Lerp(c, new Color(1f, 1f, 1f, Mathf.Max(0.6f, c.a)), s.flash * 0.5f);
+            var full = lit && !s.main && !s.tab && s.track == null;
+            var c = s.main ? Red : full ? Chosen : s.rest != null ? s.rest() : Cell;
+            // O que já é claro escurece um pouco na mira; o resto clareia.
+            if (s.warm > 0f) c = Color.Lerp(c, full ? new Color(0.76f, 0.76f, 0.78f) : c.a > 0.5f ? Color.Lerp(c, new Color(1f, 1f, 1f, c.a), 0.22f) : Over, s.warm);
+            if (s.flash > 0f) c = Color.Lerp(c, full ? new Color(0.6f, 0.6f, 0.62f) : new Color(1f, 1f, 1f, Mathf.Max(0.6f, c.a)), s.flash * 0.5f);
             // Só o que mudou é escrito: são centenas de controles por página.
             if (c != s.paint) e.style.backgroundColor = s.paint = c;
             if (off != s.off) {
@@ -429,10 +482,19 @@ namespace GodArtz.Forge.Play {
                 s.size = size;
                 e.style.scale = new Scale(new Vector3(size, size, 1f));
             }
-            if (lit == s.lit) return;
+            if (full != (s.dyed != null)) Dye(s, full);
+            if (lit == s.lit && (s.track == null || s.told)) return;
             s.lit = lit;
+            s.told = true;
+            if (s.track != null) {
+                s.track.style.backgroundColor = lit ? Chosen : Over;
+                s.knob.style.backgroundColor = lit ? Ink : Dim;
+                s.knob.style.left = lit ? s.track.style.width.value.value - s.knob.style.width.value.value - 3f : 3f;
+                return;
+            }
+            if (!s.tab) return;
             if (s.mark == null) {
-                var wide = Mathf.Min(44f, e.resolvedStyle.width * 0.34f);
+                var wide = e.resolvedStyle.width * 0.5f;
                 // Escondido ele ainda não tem medida: fica para a próxima passada, sem apressar a página.
                 if (float.IsNaN(wide) || wide <= 0f) { s.lit = !lit; return; }
                 s.mark = Area(e, 0f, 0f, wide, 5f, Color.white);
@@ -443,6 +505,36 @@ namespace GodArtz.Forge.Play {
                 ScreenUi.Round(s.mark, 2.5f);
             }
             Show(s.mark, lit);
+        }
+
+        /// <summary>Sobre o branco, letras e ícones ficam escuros; ao sair, cada um volta à cor que tinha.</summary>
+        private static void Dye(Spot s, bool on) {
+            if (on) Dye(s.element, s.dyed = new List<Action>());
+            else {
+                foreach (var back in s.dyed) back();
+                s.dyed = null;
+            }
+        }
+
+        private static void Dye(VisualElement e, List<Action> undo) {
+            foreach (var c in e.Children()) {
+                if (c is MenuGlyph g) {
+                    var tint = g.Tint;
+                    g.Tint = Ink;
+                    undo.Add(() => g.Tint = tint);
+                    continue;
+                }
+                // Uma imagem ou um quadro com fundo próprio não está sobre o branco.
+                var back = c.style.backgroundColor;
+                if (back.keyword == StyleKeyword.Undefined && back.value.a > 0.5f) continue;
+                if (c is Label l) {
+                    var was = l.style.color;
+                    var soft = was.keyword == StyleKeyword.Undefined && was.value.a < 0.95f;
+                    l.style.color = soft ? new Color(Ink.r, Ink.g, Ink.b, 0.72f) : Ink;
+                    undo.Add(() => l.style.color = was);
+                }
+                Dye(c, undo);
+            }
         }
 
         /// <summary>Tempo sem ser vista até a memória da imagem ser devolvida: olhar para o lado e voltar não refaz nada.</summary>
@@ -509,38 +601,35 @@ namespace GodArtz.Forge.Play {
 namespace GodArtz.Forge.Play {
     /// <summary>Uma barra com nome, valor, limites e volta ao padrão. O ajuste que ela mexe pode trocar.</summary>
     internal sealed class WallRow {
-        public const float Width = 900f, Tall = 132f, Told = 160f;
-        private readonly VisualElement _box, _fill, _on;
-        private readonly Label _name, _value, _min, _max, _onText, _tip;
+        public const float Width = 900f, Tall = 98f, Told = 138f;
+        private readonly VisualElement _box, _fill, _on, _area;
+        private readonly MenuGlyph _reset;
+        private readonly Label _name, _value, _tip;
         private Knob _knob;
 
         /// <param name="told">Escreve embaixo o que a barra faz, no lugar dos limites.</param>
         public WallRow(WallPage page, VisualElement parent, float x, float y, bool told = false) {
             _box = WallPage.Area(parent, x, y, Width, told ? Told : Tall, Color.clear);
-            _name = WallPage.Line(_box, "", 34f, 0f, 0f, 430f, 46f, FontStyle.Bold);
-            _value = WallPage.Line(_box, "", 34f, 430f, 0f, 230f, 46f);
+            _name = WallPage.Line(_box, "", 31f, 0f, 2f, 480f, 42f, FontStyle.Bold);
+            _value = WallPage.Line(_box, "", 31f, 480f, 2f, 0f, 42f);
             _value.style.unityTextAlign = TextAnchor.MiddleRight;
             // Uma linha que acabou de trocar de ajuste ainda recebe cliques por um quadro, com o desenho antigo.
-            _fill = page.Slide(_box, 0f, 42f, 660f, "Arraste, clique ou gire a roda para o ajuste fino", (v, _) => { if (_knob != null) _knob.Part = v; }, way => _knob?.Nudge(way));
-            _min = WallPage.Line(_box, "", 25f, 0f, 88f, 200f, 32f);
-            _max = WallPage.Line(_box, "", 25f, 460f, 88f, 200f, 32f);
-            _max.style.unityTextAlign = TextAnchor.MiddleRight;
-            _min.style.color = _max.style.color = WallPage.Dim;
+            _fill = page.Slide(_box, 0f, 40f, 0f, "Arraste, clique ou gire a roda para o ajuste fino", (v, _) => { if (_knob != null) _knob.Part = v; }, way => _knob?.Nudge(way));
+            _area = _fill.parent.parent;
             if (told) {
-                _tip = WallPage.Line(_box, "", 27f, 0f, 84f, 880f, 36f);
+                _tip = WallPage.Line(_box, "", 26f, 0f, 88f, 880f, 36f);
                 _tip.style.color = new Color(1f, 1f, 1f, 0.7f);
-                WallPage.Show(_min, false);
-                WallPage.Show(_max, false);
             }
-            var at = 684f;
-            var reset = page.Button(_box, ref at, Glyph.Reset, "Voltar ao padrão", () => _knob?.Reset(), 0f);
-            reset.parent.style.width = 84f;
-            reset.parent.style.height = 80f;
-            reset.style.left = 14f;
-            reset.style.top = 12f;
-            at = 788f;
-            _onText = page.Button(_box, ref at, "", "Ligar ou desligar só este efeito", () => { if (_knob?.on != null) _knob.turn(!_knob.on()); }, 0f, 110f, 80f, 28f, () => _knob?.on != null && _knob.on());
-            _on = _onText.parent;
+            var at = Width - 68f;
+            _reset = page.Button(_box, ref at, Glyph.Reset, "Voltar ao padrão", () => _knob?.Reset(), 12f);
+            _reset.parent.style.width = _reset.parent.style.height = 64f;
+            _reset.style.left = _reset.style.top = 14f;
+            _reset.style.width = _reset.style.height = 36f;
+            // Só acende quando há o que voltar.
+            page.Last.why = () => _knob == null || _knob.Changed ? null : "Já está no padrão";
+            at = Width - 158f;
+            _on = page.Button(_box, ref at, "", "Ligar ou desligar só este efeito", () => { if (_knob?.on != null) _knob.turn(!_knob.on()); }, 12f, 78f, 64f, 20f, () => _knob?.on != null && _knob.on()).parent;
+            page.Switch();
         }
 
         public void Use(Knob k) {
@@ -548,10 +637,11 @@ namespace GodArtz.Forge.Play {
             WallPage.Show(_box, k != null);
             if (k == null) return;
             _name.text = k.name;
-            _min.text = k.Say(k.min);
-            _max.text = k.Say(k.max);
+            var wide = Width - (k.on != null ? 186f : 96f);
+            _value.style.width = wide - 480f;
+            _area.style.width = _fill.parent.style.width = wide;
             if (_tip != null) _tip.text = k.tip ?? "";
-            _fill.style.backgroundColor = WallPage.Red;
+            _fill.style.backgroundColor = WallPage.Chosen;
             WallPage.Show(_on, k.on != null);
         }
 
@@ -562,8 +652,7 @@ namespace GodArtz.Forge.Play {
             WallPage.Wide(_fill, _knob.Part);
             WallPage.Set(_value, _knob.Say(_knob.get()));
             if (_knob.on == null) return;
-            WallPage.Set(_onText, _knob.on() ? "Ligado" : "Deslig.");
-            _fill.style.backgroundColor = _knob.on() ? WallPage.Red : WallPage.Dim;
+            _fill.style.backgroundColor = _knob.on() ? WallPage.Chosen : WallPage.Dim;
         }
     }
 }

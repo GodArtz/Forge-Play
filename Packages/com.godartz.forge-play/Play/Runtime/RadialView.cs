@@ -22,6 +22,8 @@ namespace GodArtz.Forge.Play {
         private static readonly Color TestNear = new Color32(0xE3, 0xB4, 0x2E, 0xFF), TestDial = new Color32(0xB9, 0x8E, 0x1E, 0xFF), TestDialNear = new Color32(0x4A, 0x3A, 0x12, 0xFF);
         private static readonly Color Ink = new Color32(0x22, 0x1C, 0x08, 0xFF);
         private const float Inner = 0.3875f, KnobSize = 0.21f, IconAt = 0.69f, AxisReach = 0.66f;
+        /// <summary>O controle de girar abre pequeno, em cima do item dele: até onde vai e a que distância do meio fica.</summary>
+        private const float DialSize = 0.46f, DialAt = 0.54f, DialHole = 0.44f;
         private const float DeadZone = 0.35f, CursorSpeed = 0.12f, Dimmed = 0.4f, TurnStep = 0.05f;
         /// <summary>Folga para um tremor do mouse não trocar de fatia: em graus além da divisa, e em distância do meio.</summary>
         private const float Sticky = 4f, DeadZoneOut = 0.27f;
@@ -37,7 +39,11 @@ namespace GodArtz.Forge.Play {
         }
 
         private readonly List<Item> _items = new List<Item>();
-        private readonly Label _center, _origin, _originText;
+        private readonly Label _center, _origin, _originText, _dialText;
+        private readonly VisualElement _dial;
+        private readonly List<Label> _marks = new List<Label>();
+        /// <summary>A fatia de onde o controle de girar saiu, ou -1.</summary>
+        private int _dialOf = -1;
         private readonly VisualElement _header;
         private MenuNavigator _menu;
         private int _hover = -1, _onMask, _dimMask;
@@ -53,6 +59,12 @@ namespace GodArtz.Forge.Play {
             _center = Text("", FontStyle.Bold);
             _center.style.position = Position.Absolute;
             Add(_center);
+            Add(_dial = new VisualElement { pickingMode = PickingMode.Ignore });
+            _dial.style.position = Position.Absolute;
+            _dial.generateVisualContent += DrawTurn;
+            _dial.Add(_dialText = Text("", FontStyle.Bold));
+            _dialText.style.position = Position.Absolute;
+            _dialText.style.left = _dialText.style.right = _dialText.style.top = _dialText.style.bottom = 0f;
             Add(_header = new VisualElement { pickingMode = PickingMode.Ignore });
             _header.style.position = Position.Absolute;
             _header.style.backgroundColor = Test;
@@ -108,30 +120,43 @@ namespace GodArtz.Forge.Play {
         private void Rebuild() {
             foreach (var i in _items) i.box.RemoveFromHierarchy();
             _items.Clear();
+            foreach (var m in _marks) m.RemoveFromHierarchy();
+            _marks.Clear();
+            _dialOf = -1;
             _hover = -1;
             _cursor = Vector2.zero;
-            if (_menu != null && _menu.Puppet == null) {
-                if (!_menu.AtRoot) _items.Add(Make(null, null, null));
+            if (_menu != null && !Sliding) {
+                if (!_menu.OnFirstPage) _items.Add(Make(null, null, null));
                 foreach (var c in _menu.Controls) if (c != null) _items.Add(Make(c, c.name, c.icon));
+                // Girando, a página continua atrás, apagada; só o Back segue aceso.
+                if (Turning) {
+                    _dialOf = _items.FindIndex(i => ReferenceEquals(i.control, _menu.Puppet));
+                    if (_menu.Puppet is SystemItem dial && dial.marks != null) foreach (var m in dial.marks) _marks.Add(Mark(m));
+                    _dial.BringToFront();
+                }
             } else if (_menu != null && _menu.Puppet.type != CType.RadialPuppet && _menu.Puppet.labels != null) {
                 // Nomes das quatro direções de um puppet de eixos: cima, direita, baixo, esquerda.
                 for (var i = 0; i < 4; i++) {
                     var l = i < _menu.Puppet.labels.Length ? _menu.Puppet.labels[i] : default;
                     _items.Add(Make(new Control { type = CType.Button }, l.name, l.icon));
                 }
-            } else if (_menu != null && _menu.Puppet is SystemItem dial && dial.marks != null) {
-                foreach (var m in dial.marks) {
-                    var mark = Make(new Control { type = CType.Button }, m, null);
-                    // O ponteiro passa por baixo: sem fundo o número ficaria riscado.
-                    mark.name.style.backgroundColor = new Color(0f, 0f, 0f, 0.8f);
-                    mark.name.style.paddingLeft = mark.name.style.paddingRight = 4f;
-                    _items.Add(mark);
-                }
             }
             ReadMasks();
             Arrange();
             Pull();
             MarkDirtyRepaint();
+        }
+
+        private Label Mark(string text) {
+            var l = Text(text, FontStyle.Normal);
+            l.style.position = Position.Absolute;
+            l.style.whiteSpace = WhiteSpace.NoWrap;
+            // O ponteiro passa por baixo: sem fundo o número ficaria riscado.
+            l.style.backgroundColor = new Color(0f, 0f, 0f, 0.8f);
+            l.style.paddingLeft = l.style.paddingRight = 4f;
+            l.style.translate = new Translate(new Length(-50f, LengthUnit.Percent), new Length(-50f, LengthUnit.Percent));
+            _dial.Add(l);
+            return l;
         }
 
         private Item Make(Control c, string title, Texture2D icon) {
@@ -151,10 +176,13 @@ namespace GodArtz.Forge.Play {
                 item.box.Add(item.art);
             }
 
-            var badge = c == null || system != null && system.slash ? Glyph.None : BadgeOf(c.type);
+            // Os menus do próprio jogo, como Quick Actions, não têm o sinal de submenu; os do avatar têm.
+            var badge = c == null || system != null && (system.slash || c.type == CType.SubMenu) ? Glyph.None : BadgeOf(c.type);
             if (badge != Glyph.None) {
                 item.badge = new MenuGlyph(badge);
                 item.badge.style.position = Position.Absolute;
+                // Num círculo escuro, como no jogo: some menos sobre ícones claros.
+                item.badge.style.backgroundColor = new Color(0.19f, 0.19f, 0.22f, 0.94f);
                 (item.art ?? item.box).Add(item.badge);
             }
             if (c != null && c.type == CType.RadialPuppet) {
@@ -188,6 +216,7 @@ namespace GodArtz.Forge.Play {
 
         private static Glyph BadgeOf(CType t) {
             switch (t) {
+                case CType.SubMenu: return Glyph.Options;
                 case CType.Toggle: return Glyph.Play;
                 case CType.RadialPuppet: return Glyph.Turn;
                 case CType.TwoAxisPuppet:
@@ -208,6 +237,9 @@ namespace GodArtz.Forge.Play {
         private bool Turning => _menu?.Puppet != null && _menu.Puppet.type == CType.RadialPuppet;
         private bool Sliding => _menu?.Puppet != null && _menu.Puppet.type != CType.RadialPuppet;
 
+        private float DialRadius => Radius * DialSize;
+        private Vector2 DialMiddle => _dialOf < 0 ? Middle : Middle + Dir(AngleOf(_dialOf)) * Radius * DialAt;
+
         private void Arrange() {
             var r = Radius;
             if (r <= 0f || float.IsNaN(r)) return;
@@ -226,7 +258,9 @@ namespace GodArtz.Forge.Play {
                 if (item.art != null) item.art.style.width = item.art.style.height = size;
                 if (item.badge != null) {
                     var b = item.badge.style;
-                    b.width = b.height = size * 0.42f;
+                    b.width = b.height = size * 0.46f;
+                    b.paddingLeft = b.paddingRight = b.paddingTop = b.paddingBottom = size * 0.11f;
+                    b.borderTopLeftRadius = b.borderTopRightRadius = b.borderBottomLeftRadius = b.borderBottomRightRadius = size * 0.23f;
                     if (item.art != null) { b.right = -size * 0.2f; b.bottom = -size * 0.02f; } else { b.right = 0f; b.bottom = 0f; }
                 }
                 if (item.tag != null) {
@@ -237,6 +271,19 @@ namespace GodArtz.Forge.Play {
                     var n = item.number.style;
                     n.fontSize = font * 1.05f;
                     n.top = item.art != null ? -size * 0.3f : 0f;
+                }
+            }
+            _dial.style.display = Turning ? DisplayStyle.Flex : DisplayStyle.None;
+            if (Turning) {
+                float d = DialRadius;
+                var on = DialMiddle;
+                var box = _dial.style;
+                box.left = on.x - d; box.top = on.y - d; box.width = box.height = d * 2f;
+                _dialText.style.fontSize = font * 1.3f;
+                for (var i = 0; i < _marks.Count; i++) {
+                    var at = Vector2.one * d + Dir(360f * i / _marks.Count) * d * 0.8f;
+                    _marks[i].style.left = at.x; _marks[i].style.top = at.y;
+                    _marks[i].style.fontSize = font * 0.95f;
                 }
             }
             var w = r * Inner * 1.7f;
@@ -254,7 +301,7 @@ namespace GodArtz.Forge.Play {
 
         // Cursor do jogo --------------------------------------------------------
 
-        /// <summary>Move o cursor com o mouse preso. Clicar escolhe; num puppet, ou com o cursor no meio, volta.</summary>
+        /// <summary>Move o cursor com o mouse preso. Clicar escolhe; num controle aberto, volta. Com o cursor no meio de uma página, não faz nada.</summary>
         internal void Steer(Vector2 mouse, bool click, bool back) {
             if (_menu == null) return;
             if (mouse != Vector2.zero) {
@@ -264,8 +311,8 @@ namespace GodArtz.Forge.Play {
                 else if (Turning) { if (aimed) Turn(_cursor); }
                 else SetHover(Pick());
             }
-            if (back || click && (_menu.Puppet != null || _hover < 0)) _menu.Back();
-            else if (click) Choose(_hover);
+            if (back || click && _menu.Puppet != null) _menu.Back();
+            else if (click && _hover >= 0) Choose(_hover);
         }
 
         /// <summary>O menu mudou de lugar: o cursor volta ao centro sem escolher nada.</summary>
@@ -285,6 +332,7 @@ namespace GodArtz.Forge.Play {
             if (_cursor == unit) return;
             _cursor = unit;
             MarkDirtyRepaint();
+            _dial.MarkDirtyRepaint();
         }
 
         private void Choose(int i) {
@@ -342,24 +390,27 @@ namespace GodArtz.Forge.Play {
             if (_menu == null) return;
             Vector2 p = e.localPosition;
             SetCursor(Vector2.ClampMagnitude((p - Middle) / (Radius * Inner), 1f));
-            if (_drag) Drag(p); else if (_menu.Puppet == null) SetHover(HitTest(p));
+            if (_drag) Drag(p);
+            else if (_menu.Puppet == null) SetHover(HitTest(p));
+            else if (Turning) SetHover(!OnDial(p) && HitTest(p) is var i && i >= 0 && _items[i].control == null ? i : -1);
         }
+
+        private bool OnDial(Vector2 p) => (p - DialMiddle).magnitude <= DialRadius;
 
         private void OnDown(PointerDownEvent e) {
             if (_menu == null) return;
             Vector2 p = e.localPosition;
             var fromCenter = (p - Middle).magnitude;
             if (_menu.Puppet != null) {
-                // Fora do círculo não é do menu. Clicar no meio de um radial, ou com o botão direito, volta.
+                // Fora do círculo não é do menu. Clicar no miolo do controle de girar, fora dele, ou com o botão direito, volta.
                 if (fromCenter > Radius) return;
-                if (e.button == 1 || (Turning && fromCenter < Radius * Inner)) { _menu.Back(); return; }
+                if (e.button == 1 || Turning && (!OnDial(p) || (p - DialMiddle).magnitude < DialRadius * DialHole)) { _menu.Back(); return; }
                 _drag = true;
                 this.CapturePointer(e.pointerId);
                 Drag(p);
                 e.StopPropagation();
                 return;
             }
-            if (fromCenter < Radius * Inner) { _menu.Back(); return; }
             var i = HitTest(p);
             if (i < 0) return;
             var c = _items[i].control;
@@ -378,7 +429,7 @@ namespace GodArtz.Forge.Play {
         private void Drag(Vector2 p) {
             if (_menu.Puppet == null) { _drag = false; return; }
             var v = p - Middle;
-            if (Turning) Turn(v); else Slide(Vector2.ClampMagnitude(v / (Radius * AxisReach), 1f));
+            if (Turning) Turn(p - DialMiddle); else Slide(Vector2.ClampMagnitude(v / (Radius * AxisReach), 1f));
         }
 
         private void Turn(Vector2 toward) {
@@ -403,7 +454,7 @@ namespace GodArtz.Forge.Play {
 
         private bool ReadMasks() {
             int on = 0, dim = 0;
-            if (_menu != null && _menu.Puppet == null)
+            if (_menu != null && !Sliding)
                 for (var i = 0; i < _items.Count; i++) {
                     var c = _items[i].control;
                     if (c == null) continue;
@@ -411,7 +462,7 @@ namespace GodArtz.Forge.Play {
                     if (c is SystemItem && _menu.Problem(c) != null) dim |= 1 << i;
                 }
             for (var i = 0; i < _items.Count; i++) {
-                _items[i].box.style.opacity = (dim & (1 << i)) != 0 ? Dimmed : 1f;
+                _items[i].box.style.opacity = (dim & (1 << i)) != 0 || Turning && _items[i].control != null ? Dimmed : 1f;
                 if (_items[i].control is SystemItem s && s.slash && _items[i].art is MenuGlyph g) g.Slash = ((on | dim) & (1 << i)) == 0;
                 if (_items[i].badge != null) _items[i].badge.Tint = (on & (1 << i)) == 0 ? Color.white : _items[i].Local ? i == _hover ? Ink : Test : Bright;
             }
@@ -426,10 +477,12 @@ namespace GodArtz.Forge.Play {
             if (_menu == null) { _center.text = ""; return; }
             if (_menu.Puppet != null) {
                 var v = _menu.PuppetValue;
-                _center.text = _menu.Title + "\n" + (Turning ? _menu.TurnText(_menu.Puppet) : $"{v.x:0.00} / {v.y:0.00}");
+                _center.text = Turning ? _menu.Title : _menu.Title + $"\n{v.x:0.00} / {v.y:0.00}";
+                _dialText.text = Turning ? _menu.TurnText(_menu.Puppet) : "";
                 if (v == _shownValue) return;
                 _shownValue = v;
                 MarkDirtyRepaint();
+                _dial.MarkDirtyRepaint();
                 return;
             }
             _center.text = "";
@@ -447,20 +500,20 @@ namespace GodArtz.Forge.Play {
             // Do maior para o menor: cada disco cobre o anterior e o degradê sai sem emendas.
             for (var i = 0; i < Bands; i++) Disc(p, c, Mathf.Lerp(r, r * Inner, i / (float)Bands), Color.Lerp(RingFar, RingNear, i / (Bands - 1f)));
             if (_menu != null) {
-                if (_menu.Puppet == null) DrawSlices(p, c, r);
-                else if (Turning) DrawTurn(p, c, r);
+                if (!Sliding) DrawSlices(p, c, r);
             }
             Ring(p, c, r - 1f, Mathf.Max(1.5f, r * 0.012f), Edge);
             if (Sliding) { DrawAxes(p, c, r); return; }
             Disc(p, c, r * Inner, Hole);
             Ring(p, c, r * Inner, Mathf.Max(1.5f, r * 0.016f), Edge);
-            if (!Turning) DrawKnob(p, c + _cursor * r * (Inner - KnobSize), r * KnobSize);
+            if (Turning) return;
+            DrawKnob(p, c + _cursor * r * (Inner - KnobSize), r * KnobSize);
         }
 
         private void DrawSlices(Painter2D p, Vector2 c, float r) {
             for (var i = 0; i < _items.Count; i++) {
                 var from = AngleOf(i) - Step * 0.5f - 90f;
-                if (i == _hover && (_dimMask & (1 << i)) == 0) { if (_items[i].Local) Glow(p, c, r, from, from + Step, Test, TestNear); else Glow(p, c, r, from, from + Step, HotFar, HotNear); }
+                if (i == _hover && (_dimMask & (1 << i)) == 0) { if (_items[i].Local) Glow(p, c, r, r * Inner, from, from + Step, Test, TestNear); else Glow(p, c, r, r * Inner, from, from + Step, HotFar, HotNear); }
                 if ((_onMask & (1 << i)) != 0) {
                     p.BeginPath(); p.strokeColor = _items[i].Local ? Test : Bright; p.lineWidth = r * 0.03f; p.Arc(c, r * 0.97f, from + 1.5f, from + Step - 1.5f); p.Stroke();
                 }
@@ -473,22 +526,31 @@ namespace GodArtz.Forge.Play {
             }
         }
 
-        private static void Glow(Painter2D p, Vector2 c, float r, float from, float to, Color far, Color near) {
+        private static void Glow(Painter2D p, Vector2 c, float r, float inner, float from, float to, Color far, Color near) {
             for (var i = 0; i < Bands; i++)
-                Sector(p, c, r * Inner, Mathf.Lerp(r, r * Inner, i / (float)Bands), from, to, Color.Lerp(far, near, i / (Bands - 1f)));
+                Sector(p, c, inner, Mathf.Lerp(r, inner, i / (float)Bands), from, to, Color.Lerp(far, near, i / (Bands - 1f)));
         }
 
-        private void DrawTurn(Painter2D p, Vector2 c, float r) {
+        private void DrawTurn(MeshGenerationContext ctx) {
+            var r = DialRadius;
+            if (!Turning || r <= 0f || float.IsNaN(r)) return;
+            var p = ctx.painter2D;
+            var c = Vector2.one * r;
+            var hole = r * DialHole;
+            for (var i = 0; i < Bands; i++) Disc(p, c, Mathf.Lerp(r, hole, i / (float)Bands), Color.Lerp(RingFar, RingNear, i / (Bands - 1f)));
             var v = _menu.PuppetValue.x;
             var local = _menu.IsLocal;
             // No giro de dois lados o zero fica no topo e o preenchimento sai dele para a direita ou para a esquerda.
             var turn = (Centered ? v - 0.5f : v) * 360f;
-            if (Mathf.Abs(turn) > 0.4f) Glow(p, c, r, -90f + Mathf.Min(0f, turn), -90f + Mathf.Max(0f, turn), local ? TestDial : HotFar, local ? TestDialNear : HotNear);
+            if (Mathf.Abs(turn) > 0.4f) Glow(p, c, r, hole, -90f + Mathf.Min(0f, turn), -90f + Mathf.Max(0f, turn), local ? TestDial : HotFar, local ? TestDialNear : HotNear);
             foreach (var deg in new[] { 0f, turn }) {
                 var d = Dir(deg);
-                p.BeginPath(); p.strokeColor = deg == 0f ? Edge : Color.white; p.lineWidth = Mathf.Max(2f, r * 0.02f);
-                p.MoveTo(c + d * r * Inner); p.LineTo(c + d * r); p.Stroke();
+                p.BeginPath(); p.strokeColor = deg == 0f ? Edge : Color.white; p.lineWidth = Mathf.Max(2f, r * 0.03f);
+                p.MoveTo(c + d * hole); p.LineTo(c + d * r); p.Stroke();
             }
+            Ring(p, c, r - 1f, Mathf.Max(1.5f, r * 0.025f), local ? Test : Bright);
+            Disc(p, c, hole, Hole);
+            Ring(p, c, hole, Mathf.Max(1.5f, r * 0.025f), Edge);
         }
 
         private void DrawAxes(Painter2D p, Vector2 c, float r) {

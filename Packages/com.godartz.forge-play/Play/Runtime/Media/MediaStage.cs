@@ -101,13 +101,6 @@ namespace GodArtz.Forge.Play {
             var dark = Lit(new Color(0.05f, 0.05f, 0.06f));
             Box(_stand, "Fundo", new Vector3(0f, (ScreenAt + ScreenHeight * 0.5f + 0.1f) * 0.5f, 0.07f), new Vector3(ScreenWidth + 0.24f, ScreenAt + ScreenHeight * 0.5f + 0.1f, 0.1f), dark, true);
             _faces.Add(_main = Make(_stand));
-            if (_hasHome) {
-                // Outra, menor, na área de movimento: quem está lá não precisa atravessar o mapa.
-                var far = Put(room, TestRoom.Second, Quaternion.Euler(0f, TestRoom.SecondYaw, 0f), 3f);
-                far.Bright(1f);
-                var tall = (ScreenAt + ScreenHeight * 0.5f + 0.1f);
-                Box(far.stand, "Fundo", new Vector3(0f, tall * 0.5f, 0.07f), new Vector3(ScreenWidth + 0.24f, tall, 0.1f), dark, true);
-            }
 
             for (var i = 0; i < 4; i++) {
                 _glow[i] = Lit(new Color(0.03f, 0.03f, 0.035f));
@@ -130,10 +123,11 @@ namespace GodArtz.Forge.Play {
                     var turn = Quaternion.Euler(0f, i * 90f, 0f);
                     Box(_lights, "Rodapé", turn * new Vector3(0f, 0.09f, TestRoom.Half - 0.13f), new Vector3(TestRoom.Half * 2f - 0.3f, 0.1f, 0.04f), _glow[0], false).localRotation = turn;
                 }
-                // Da entrada até o palco.
-                var way = TestRoom.Stage * 0.6f;
+                // Do nome no chão até o palco, sem cruzar os outros caminhos.
+                var way = TestRoom.Places[3].at.normalized;
+                const float from = 4.6f, to = 9f;
                 var along = Quaternion.LookRotation(way);
-                foreach (var side in new[] { -1f, 1f }) Box(_lights, "Caminho", way * 0.62f + Vector3.up * 0.004f + along * new Vector3(side * 1.2f, 0f, 0f), new Vector3(0.05f, 0.008f, way.magnitude), _glow[1], false).localRotation = along;
+                foreach (var side in new[] { -1f, 1f }) Box(_lights, "Caminho", way * ((from + to) * 0.5f) + Vector3.up * 0.004f + along * new Vector3(side * 1.2f, 0f, 0f), new Vector3(0.05f, 0.008f, to - from), _glow[1], false).localRotation = along;
             }
             _stand.gameObject.SetActive(_hasHome);
 
@@ -175,10 +169,12 @@ namespace GodArtz.Forge.Play {
             _link = WallPage.Line(_field, "", 32f, 24f, 0f, 762f, 76f);
             _page.Add(_field, "Clique para escrever ou colar o link de um vídeo", Write).rest = () => _writing ? new Color(0.25f, 0.06f, 0.06f, 0.9f) : Field;
             var t = 870f;
-            _page.Button(_bar, ref t, "Colar e tocar", "Tocar já o link que você copiou, ou o que está escrito na barra", () => Use(true), 18f, 270f, 76f, 32f, () => _writing && _written != "");
+            _page.Button(_bar, ref t, "Colar e tocar", "Tocar já o link que você copiou, ou o que está escrito na barra", () => Use(true), 18f, 270f, 76f, 32f);
+            _page.Main();
             _page.Button(_bar, ref t, "Pôr na fila", "Guardar o link para depois. O que toca continua", () => Use(false), 18f, 240f, 76f, 32f);
             _listName = _page.Button(_bar, ref t, "Fila", "Ver o que vem depois, trocar a ordem e tirar da fila", () => { Browsing = !Browsing; _list.Open(); }, 18f, 260f, 76f, 32f, () => Browsing);
             _page.Button(_bar, ref t, "Local", "Liga ou desliga o player neste computador. Desligado, nada dele roda em segundo plano, nem o AudioLink. Ligar volta ao mesmo ponto", () => _media.Power(!_media.On), 18f, 180f, 76f, 32f, () => _media.On);
+            _page.Switch();
 
             _title = WallPage.Line(_bar, "", 42f, 40f, 98f, 1420f, 56f, FontStyle.Bold);
             _clock = WallPage.Line(_bar, "", 38f, 1470f, 98f, 410f, 56f);
@@ -193,7 +189,7 @@ namespace GodArtz.Forge.Play {
             Key(ref x, Glyph.Left, "Anterior", () => _media.Previous());
             _page.Button(_controls, ref x, "−10", "Voltar 10 segundos", () => _media.Skip(-SkipSeconds), Row, KeyWide, KeyTall, 32f);
             x += KeyGap - 20f;
-            _playGlyph = Key(ref x, Glyph.Play, "Tocar ou pausar", () => _media.Toggle(), () => Red);
+            _playGlyph = Key(ref x, Glyph.Play, "Tocar ou pausar", () => _media.Toggle(), () => new Color(1f, 1f, 1f, 0.2f));
             _pauseGlyph = new MenuGlyph(Glyph.Pause);
             WallPage.Fill(_playGlyph.parent, _pauseGlyph);
             Middle(_pauseGlyph);
@@ -219,7 +215,8 @@ namespace GodArtz.Forge.Play {
             // Falhou, ou está demorando: o que dá para fazer.
             _trouble = WallPage.Area(_bar, 0f, 0f, PageWidth, PanelHeight, Color.clear);
             x = 40f;
-            _page.Button(_trouble, ref x, "Tentar de novo", "Abrir de novo", () => _media.Retry(), Row, 360f, 98f, 34f, () => true);
+            _page.Button(_trouble, ref x, "Tentar de novo", "Abrir de novo", () => _media.Retry(), Row, 360f, 98f, 34f);
+            _page.Main();
             _page.Button(_trouble, ref x, "Próxima", "Pular para a próxima da fila", () => _media.Next(), Row, 220f, 98f, 34f);
             LocalButtons(ref x);
         }
@@ -482,10 +479,10 @@ namespace GodArtz.Forge.Play {
 
             WallPage.Show(_playGlyph, !playing);
             WallPage.Show(_pauseGlyph, playing);
-            _repeat.Tint = MediaQueue.Repeat == MediaRepeat.Off ? Dim : Red;
+            _repeat.Tint = MediaQueue.Repeat == MediaRepeat.Off ? Dim : Color.white;
             WallPage.Show(_once, MediaQueue.Repeat == MediaRepeat.One);
             _mute.Slash = MediaQueue.Muted;
-            _lamp.Tint = MediaQueue.MapLights ? Red : Dim;
+            _lamp.Tint = MediaQueue.MapLights ? Color.white : Dim;
             WallPage.Wide(_at, part);
             WallPage.Wide(_volume, MediaQueue.Volume);
         }

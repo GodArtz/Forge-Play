@@ -9,7 +9,7 @@ namespace GodArtz.Forge.Play {
 
     /// <summary>Câmera do modo andar: primeira pessoa com a cabeça escondida, ou terceira pessoa.</summary>
     public sealed class PlayerCamera : IDisposable {
-        private const float MaxPitch = 85f, MaxHeadTurn = 75f, DegreesPerUnit = 2f, Smooth = 0.06f, OrbitBack = 0.1f;
+        private const float MaxPitch = 85f, MostUp = 80f, MostDown = 70f, MaxHeadTurn = 75f, DegreesPerUnit = 2f, Smooth = 0.06f, OrbitBack = 0.1f;
 
         private readonly PlaySession _session;
         private readonly PlayerBody _body;
@@ -114,7 +114,7 @@ namespace GodArtz.Forge.Play {
                 _orbit.y = Mathf.Clamp(Pitch + _orbit.y - input.look.y * DegreesPerUnit, -MaxPitch, MaxPitch) - Pitch;
             } else {
                 Yaw += input.look.x * DegreesPerUnit;
-                Pitch = Mathf.Clamp(Pitch - input.look.y * DegreesPerUnit, -MaxPitch, MaxPitch);
+                Pitch = Mathf.Clamp(Pitch - input.look.y * DegreesPerUnit, -MostUp, MostDown);
             }
             if (input.view) ToggleView();
             if (input.zoom != 0f) _distance = Mathf.Clamp(_distance * (1f - input.zoom * 0.1f), 0.6f, 8f);

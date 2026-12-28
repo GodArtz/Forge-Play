@@ -203,6 +203,8 @@ namespace GodArtz.Forge.Play {
         private void Head(string text, float y) {
             var l = WallPage.Line(_box, text, 25f, 2f, y, Inner, 34f, FontStyle.Bold);
             l.style.color = WallPage.Dim;
+            // Um traço fino separa um assunto do outro.
+            if (y > 0f) WallPage.Area(_box, 0f, y - 7f, Inner, 2f, new Color(1f, 1f, 1f, 0.1f));
         }
 
         private Label Note(string text, float y, float height, float size = 26f) {
@@ -212,9 +214,16 @@ namespace GodArtz.Forge.Play {
             return l;
         }
 
+        /// <summary>O que liga e desliga ganha uma chave; o resto é escolha.</summary>
+        private static readonly string[] Switches = {
+            "Cor em tudo", "Painel de luz", "Tela do player", "Modo dormir", "Luas", "Lua do chão", "Mureta", "Luzinhas", "Escurecer quando eu deitar", "A chuva apaga junto", "Hora do computador",
+            "Local", "Sem som", "Trazer a tela", "Tela do quarto", "Tela no teto", "Ligado", "Travar aqui", "Desativar cadeiras e camas", "Deitar nas camas", "Escurecer ao deitar", "Tirar personagens de perto das camas"
+        };
+
         private Label Key(ref float x, float y, float width, float height, float size, string text, string hint, Action use, Func<bool> on = null, Func<string> why = null) {
             var l = _page.Button(_box, ref x, text, hint, use, y, width, height, size, on);
             _page.Last.why = why;
+            if (on != null && Array.IndexOf(Switches, text) >= 0) _page.Switch();
             return l;
         }
 
@@ -253,28 +262,27 @@ namespace GodArtz.Forge.Play {
         // As partes ----------------------------------------------------------------------
 
         private void Build() {
-            _part = Mathf.Clamp(Quick.Look.part, 0, (int)Part.Panel);
+            _part = Mathf.Clamp(Quick.Look.part, 0, (int)Part.Sound);
             _page = new WallPage(_parent, "Painel de atalho", Wide, Tall) { Viewer = _session.Avatar.transform, Loud = 0.5f };
             var root = _page.Root;
             WallPage.Area(root, 0f, 0f, Wide, Tall, WallPage.Back);
             WallPage.Area(root, 0f, 0f, Rail, Tall, new Color(1f, 1f, 1f, 0.035f));
-            _title = WallPage.Line(root, "", 36f, Left, 14f, 350f, 60f, FontStyle.Bold);
-            _status = WallPage.Line(root, "", 25f, Left + 350f, 16f, Inner - 350f - 276f, 60f);
+            _title = WallPage.Line(root, "", 36f, Left, 14f, 410f, 60f, FontStyle.Bold);
+            _status = WallPage.Line(root, "", 25f, Left + 410f, 16f, Inner - 410f - 100f, 60f);
             _status.style.color = WallPage.Dim;
             _status.style.unityTextAlign = TextAnchor.MiddleRight;
-            var at = Wide - 26f - 164f;
-            at -= 86f;
-            Icon(root, ref at, Glyph.Volume, "Reverb: o som que volta das paredes", () => Choose((int)Part.Sound), () => _part == (int)Part.Sound);
-            Icon(root, ref at, Glyph.Gear, "Tecla, lado e tamanho deste painel", () => Choose((int)Part.Panel), () => _part == (int)Part.Panel);
+            var at = Wide - 26f - 72f;
             Icon(root, ref at, Glyph.Close, "Fechar", () => Close(), null);
             var tabs = new[] { ("Lugar", Glyph.Globe, "O quarto e os lugares do mapa"), ("Quarto", Glyph.Home, "Os botões do quarto, e a cor dele"), ("Luz", Glyph.Sun, "As luzes e a hora de apagar"), ("Chuva e sons", Glyph.Drop, "O tempo lá fora e o volume de cada som"),
-                ("Player", Glyph.Play, "O vídeo ou a música que está tocando"), ("Espelhos", Glyph.Mirror, "Pessoal, do rosto e da sala"), ("Assentos", Glyph.Person, "Cadeiras e camas"), ("Filtros", Glyph.Filter, "A imagem do lugar") };
+                ("Player", Glyph.Play, "O vídeo ou a música que está tocando"), ("Espelhos", Glyph.Mirror, "Pessoal, do rosto e da sala"), ("Assentos", Glyph.Person, "Cadeiras e camas"), ("Filtros", Glyph.Filter, "A imagem do lugar"),
+                ("Ajustes", Glyph.Gear, "Tecla, lado e tamanho deste painel"), ("Reverb", Glyph.Volume, "O som que volta das paredes") };
+            WallPage.Line(root, "Este painel", 23f, 16f, 728f, Rail - 24f, 34f, FontStyle.Bold).style.color = WallPage.Dim;
             for (var i = 0; i < tabs.Length; i++) {
                 var k = i;
                 var x = 12f;
-                var b = _page.Button(root, ref x, "", tabs[i].Item3, () => Choose(k), 18f + i * 114f, Rail - 24f, 100f, 20f, () => _part == k).parent;
-                WallPage.Put(b, new MenuGlyph(tabs[i].Item2), 12f, 29f, 42f, 42f);
-                WallPage.Line(b, tabs[i].Item1, 25f, 64f, 0f, Rail - 24f - 68f, 100f, FontStyle.Bold).style.whiteSpace = WhiteSpace.Normal;
+                var b = _page.Button(root, ref x, "", tabs[i].Item3, () => Choose(k), 18f + i * 88f + (i > 7 ? 42f : 0f), Rail - 24f, 80f, 20f, () => _part == k).parent;
+                WallPage.Put(b, new MenuGlyph(tabs[i].Item2), 14f, 21f, 38f, 38f);
+                WallPage.Line(b, tabs[i].Item1, 25f, 64f, 0f, Rail - 24f - 68f, 80f, FontStyle.Bold).style.whiteSpace = WhiteSpace.Normal;
             }
             Places();
             RoomInside();
@@ -544,7 +552,7 @@ namespace GodArtz.Forge.Play {
             New(_in, Part.Seats);
             var x = 0f;
             Key(ref x, 0f, Inner, 100f, 36f, "Desativar cadeiras e camas", "O clique não senta nem deita ninguém. Os modelos ficam no lugar", () => Rest.Set(l => l.seats = !l.seats), () => !Rest.Look.seats);
-            Note("Vermelho: os assentos estão desligados, e clicar neles não faz nada. Os móveis continuam no lugar.", 112f, 76f);
+            Note("Ligado: clicar nos assentos não faz nada. Os móveis continuam no lugar.", 112f, 76f);
             x = 0f;
             Key(ref x, 212f, Inner, 100f, 36f, "Deitar nas camas", "Clicar na cama deita. Vem desligado", () => Rest.Set(l => l.lying = !l.lying), () => Rest.Look.lying && Rest.Look.seats, () => Rest.Look.seats ? null : "Os assentos estão desligados");
             Note("Vem desligado, para ninguém deitar sem querer. As espreguiçadeiras não dependem deste botão.", 324f, 76f);
@@ -553,7 +561,7 @@ namespace GodArtz.Forge.Play {
             Key(ref x, 424f, Share(2), 84f, 27f, "Escurecer ao deitar", "Deitado e quieto por um minuto, o quarto escurece aos poucos", () => Rest.Set(l => l.dusk = !l.dusk), () => Rest.Look.dusk);
             x = 0f;
             Key(ref x, 540f, Inner, 100f, 36f, "Tirar personagens de perto das camas", "Some quem mora perto de onde se dorme", () => Rest.Set(l => l.folk = !l.folk), () => !Rest.Look.folk);
-            Note("Vermelho: quem cuida do telescópio sai de perto das camas. O gato fica.", 652f, 76f);
+            Note("Ligado: quem cuida do telescópio sai de perto das camas. O gato fica.", 652f, 76f);
         }
 
         private void FiltersInside() {

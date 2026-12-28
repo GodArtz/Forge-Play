@@ -69,6 +69,48 @@ namespace GodArtz.Forge.Play {
             art.generateVisualContent += to => Paint(to, all, mix, low, high, body, s.Eye);
         }
 
+        /// <summary>Só o bonequinho da pose, de frente e um pouco de lado, para o botão dela.</summary>
+        public static void Figure(VisualElement shot, PoseRecipe pose, PoseSculptor s) {
+            var all = Person(s, pose, false, Vector3.zero, 24f, null);
+            shot.generateVisualContent += to => Paint(to, all);
+            shot.MarkDirtyRepaint();
+        }
+
+        private static void Paint(MeshGenerationContext to, List<Stroke> all) {
+            var r = to.visualElement.contentRect;
+            if (float.IsNaN(r.width) || r.width < 8f) return;
+            Vector2 min = Vector2.positiveInfinity, max = Vector2.negativeInfinity;
+            foreach (var s in all) foreach (var q in new[] { s.a, s.b }) {
+                min = Vector2.Min(min, new Vector2(-q.x, q.y) - Vector2.one * s.wide * 0.5f);
+                max = Vector2.Max(max, new Vector2(-q.x, q.y) + Vector2.one * s.wide * 0.5f);
+            }
+            var scale = Mathf.Min((r.width - 10f) / (max.x - min.x), (r.height - 8f) / (max.y - min.y));
+            var middle = (min + max) * 0.5f;
+            Vector2 See(Vector3 q) => new Vector2(r.width * 0.5f + (-q.x - middle.x) * scale, r.height * 0.5f - (q.y - middle.y) * scale);
+            var p = to.painter2D;
+            p.lineCap = LineCap.Round;
+            // Quem está de frente fica por cima, com um contorno que o separa do corpo.
+            all.Sort((a, b) => (a.a.z + a.b.z).CompareTo(b.a.z + b.b.z));
+            foreach (var s in all)
+                for (var pass = 0; pass < 2; pass++) {
+                    var ink = pass == 0 ? new Color(0.13f, 0.13f, 0.15f) : new Color(0.88f, 0.88f, 0.9f);
+                    var wide = s.wide * scale + (pass == 0 ? 2.5f : 0f);
+                    Vector2 a = See(s.a), b = See(s.b);
+                    p.BeginPath();
+                    if ((a - b).sqrMagnitude < 0.25f) {
+                        p.fillColor = ink;
+                        p.Arc(a, wide * 0.5f, 0f, 360f);
+                        p.Fill();
+                        continue;
+                    }
+                    p.strokeColor = ink;
+                    p.lineWidth = wide;
+                    p.MoveTo(a);
+                    p.LineTo(b);
+                    p.Stroke();
+                }
+        }
+
         private static void Paint(MeshGenerationContext to, List<List<Stroke>> all, PhotoMix mix, Color low, Color high, Color body, float eye) {
             var r = to.visualElement.contentRect;
             if (float.IsNaN(r.width) || r.width < 8f) return;

@@ -28,7 +28,7 @@ namespace GodArtz.Forge.Play {
             generateVisualContent += Draw;
         }
 
-        public Color Tint { set { if (_color == value) return; _color = value; MarkDirtyRepaint(); } }
+        public Color Tint { get => _color; set { if (_color == value) return; _color = value; MarkDirtyRepaint(); } }
 
         private Color _accent = Color.white;
         /// <summary>Segunda cor, nos ícones que têm uma.</summary>
@@ -117,7 +117,8 @@ namespace GodArtz.Forge.Play {
             if (_kind == Glyph.None || !(_r.width > 1f)) return;
             _p = ctx.painter2D;
             var w = _color;
-            var hole = new Color(0.09f, 0.09f, 0.09f, w.a);
+            // O recorte contrasta com o desenho: escuro no ícone claro, claro no ícone escuro de um botão escolhido.
+            var hole = w.grayscale < 0.4f ? new Color(0.93f, 0.93f, 0.94f, w.a) : new Color(0.09f, 0.09f, 0.09f, w.a);
             switch (_kind) {
                 case Glyph.Back:
                     ArrowBack(0.04f, 0.36f, 1.02f, w);

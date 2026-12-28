@@ -38,6 +38,7 @@ namespace GodArtz.Forge.Play {
             var tab = Pad;
             foreach (var (name, hint, k) in new[] { ("Quarto", "Chuva, luzes e hora de apagar", 0), ("Imagem", "Modo noturno, sombra nos cantos e filtros", 3), ("Sons", "O volume de cada som e as misturas prontas", 1) })
                 _page.Button(box, ref tab, name, hint, () => Page(k), 12f, 190f, 68f, 32f, () => _open == k);
+                _page.Tab();
             _status = WallPage.Line(box, "", 26f, 706f, 14f, Wide - Pad - 706f, 64f);
             _status.style.color = WallPage.Dim;
             _status.style.unityTextAlign = TextAnchor.MiddleRight;
@@ -50,7 +51,10 @@ namespace GodArtz.Forge.Play {
             _light = Bar(box, "Luz", 284f, out _lightText, v => Rest.Set(l => l.light = v, true), way => Rest.Set(l => l.light = Mathf.Clamp01(l.light + way * 0.05f), true));
             _night = Night(box, 356f, out _nightText);
             var x = Pad;
-            void Switch(string name, string hint, Action<RestLook> turn, Func<RestLook, bool> on) => _page.Button(box, ref x, name, hint, () => Rest.Set(l => { if (!Rest.Asleep) turn(l); }, true), 446f, 266f, 92f, 32f, () => !Rest.Asleep && on(Rest.Look));
+            void Switch(string name, string hint, Action<RestLook> turn, Func<RestLook, bool> on) {
+                _page.Button(box, ref x, name, hint, () => Rest.Set(l => { if (!Rest.Asleep) turn(l); }, true), 446f, 266f, 92f, 32f, () => !Rest.Asleep && on(Rest.Look));
+                _page.Switch();
+            }
             void Awake() => _page.Last.why = () => Rest.Asleep ? "O quarto está dormindo: use Acender de novo" : null;
             Switch("Luzes", "Todas as luzes do lugar de uma vez. Cada uma também se clica no lugar dela", l => l.lamps = l.living = l.porch = !(l.lamps || l.living || l.porch), l => l.lamps || l.living || l.porch); Awake();
             Switch("Luzinhas", "O cordão de luzinhas", l => l.fairy = !l.fairy, l => l.fairy); Awake();
@@ -59,14 +63,17 @@ namespace GodArtz.Forge.Play {
             x = Pad;
             foreach (var minutes in Rest.Times) _page.Button(box, ref x, minutes + " min", $"Tela e luzes se apagam aos poucos em {minutes} minutos. De novo para desistir", () => Rest.Fade(minutes), 640f, 195f, 92f, 38f, () => Rest.Minutes == minutes);
             _page.Button(box, ref x, "Chuva junto", "No fim do tempo a chuva também se cala. Desligado, ela segue baixinha", () => Rest.Set(l => l.hush = !l.hush), 640f, 195f, 92f, 28f, () => Rest.Look.hush);
+            _page.Switch();
             x = Pad;
             _rise = _page.Button(box, ref x, "", "Levantar da cama, ou acender o quarto de novo", () => { if (Rest.Asleep) Rest.Wake(); else rise(); }, 776f, Inner - 240f, 110f, 30f);
             _page.Button(box, ref x, "Vidro borrado", "A vista atrás dos vidros fica macia. Desligado, fica nítida", () => Rest.Set(l => l.glass = !l.glass), 776f, 220f, 110f, 27f, () => Rest.Look.glass);
+            _page.Switch();
 
             box = _look = WallPage.Area(whole, 0f, 90f, Wide, Tall - 90f, Color.clear);
             _dark = Night(box, 4f, out _nightTold);
             x = Pad;
             _page.Button(box, ref x, "Escurecer quando eu deitar", "Deitado e quieto por um minuto, o quarto escurece aos poucos. Ao levantar, a luz volta", () => Rest.Set(l => l.dusk = !l.dusk), 66f, 520f, 74f, 32f, () => Rest.Look.dusk);
+            _page.Switch();
             _page.Button(box, ref x, "Acender tudo", "Tira o escuro deste lugar", () => Rest.Set(l => l.dark = 0f, true), 66f, 300f, 74f, 32f);
             for (var i = 0; i < _dials.Length; i++) {
                 var d = RestTone.Dials[i];

@@ -27,12 +27,12 @@ namespace GodArtz.Forge.Play {
         private readonly Renderer _screen, _over;
         private readonly Plane[] _planes = new Plane[6];
         private readonly Label _status, _pause, _copy, _spin;
-        private readonly VisualElement _time, _free, _recover;
+        private readonly VisualElement _time, _free, _recover, _common, _rare;
         private readonly WallRow _moment;
         private readonly WallPage.Spot _spot;
         private int _version = -1;
         private Vector2 _from, _start;
-        private bool _dragged, _piece;
+        private bool _dragged, _piece, _others;
 
         public WallPage Page => _page;
         public GameObject Stand => _stand;
@@ -88,31 +88,49 @@ namespace GodArtz.Forge.Play {
             _spin = Put(root, ref x, 14f, "", "A plataforma gira quem está nela", Studio.ToggleSpin, () => Studio.Spinning, 176f);
             _copy = Put(root, ref x, 14f, "", "Com a cópia posando você fica livre para andar. Sem ela, a foto mostra você", _model.Toggle, () => _model.Present, 346f);
             Put(root, ref x, 14f, "Salvar foto", "Grava em 4:3 no projeto, pronta para ser a thumbnail no SDK", _model.Camera.Save, null, 384f);
-            _page.Last.rest = () => WallPage.Red;
+            _page.Main();
 
             _time = WallPage.Area(root, 0f, 120f, PageWidth, 140f, Color.clear);
             x = 20f;
             _pause = Put(_time, ref x, 0f, "", "Para a animação neste quadro ou a solta", () => _model.Paused = !_model.Paused, () => _model.Paused, 176f);
-            Put(_time, ref x, 0f, "‹ Quadro", "Volta um quadro, com a animação pausada", () => _model.Nudge(-1), null, 190f);
-            Put(_time, ref x, 0f, "Quadro ›", "Avança um quadro, com a animação pausada", () => _model.Nudge(1), null, 190f);
-            _moment = new WallRow(_page, _time, 640f, 0f);
+            Put(_time, ref x, 0f, "‹", "Volta um quadro, com a animação pausada", () => _model.Nudge(-1), null, 110f);
+            Put(_time, ref x, 0f, "›", "Avança um quadro, com a animação pausada", () => _model.Nudge(1), null, 110f);
+            _moment = new WallRow(_page, _time, 560f, 0f);
             _moment.Use(_model.Time[0]);
             _free = WallPage.Area(root, 20f, 120f, PageWidth - 40f, 90f, Color.clear);
             WallPage.Line(_free, "A foto mostra você. Escolha uma pose e uma cópia posa no seu lugar.", 30f, 0f, 0f, PageWidth - 60f, 90f).style.whiteSpace = WhiteSpace.Normal;
+            // A linha do dia a dia e, atrás dos três pontos, o que apaga muita coisa de uma vez.
+            _common = WallPage.Area(root, 0f, 240f, PageWidth - 120f, 90f, Color.clear);
+            _rare = WallPage.Area(root, 0f, 240f, PageWidth - 120f, 90f, Color.clear);
             x = 20f;
-            void Small(string text, string hint, Action click, Func<bool> on, float width) {
-                _page.Button(root, ref x, text, hint, click, 248f, width, 82f, 28f, on);
-                x -= 8f;
+            void Icon(Glyph glyph, string hint, Action click, Func<string> why, bool flip) {
+                var art = _page.Button(_common, ref x, glyph, hint, click, 0f);
+                art.parent.style.width = 96f;
+                art.parent.style.height = 82f;
+                art.style.left = 26f;
+                art.style.top = 19f;
+                art.style.width = art.style.height = 44f;
+                if (flip) art.style.scale = new Scale(new Vector2(-1f, 1f));
+                _page.Last.why = why;
+                x = art.parent.style.left.value.value + 108f;
             }
-            Small("Desfazer", "Volta a última mudança da foto", _model.Edit.Undo, null, 150f);
-            _page.Last.why = () => _model.Edit.CanUndo ? null : "Nada a desfazer";
-            Small("Refazer", "Refaz o que foi desfeito", _model.Edit.Redo, null, 140f);
-            _page.Last.why = () => _model.Edit.CanRedo ? null : "Nada a refazer";
-            Small("Desfazer tudo", "Volta ao último Confirmar, ao último preset ou à entrada no estúdio. As roupas ligadas no menu ficam", _model.UndoAll, null, 212f);
-            Small("Confirmar", "Guarda o que está na foto. Aceso: há edição sem confirmar. Os presets mantêm o filtro e os ícones confirmados", _model.Confirm, () => _model.Pending, 172f);
-            Small("Antes e depois", "À esquerda da foto, sem o acabamento. Só na tela: a foto salva sai inteira", _model.Edit.ToggleCompare, () => Finish.Compare, 220f);
-            Small("Tirar filtro e efeitos", "Sai filtro, desfoque, brilho e efeitos. Pose, câmera, luz e moldura ficam", _model.Edit.Clean, null, 294f);
-            _recover = _page.Button(root, ref x, "Recuperar", "Monta de novo o que havia quando você saiu do estúdio", _model.Recover, 248f, 172f, 82f, 28f).parent;
+            Label Small(VisualElement to, string text, string hint, Action click, Func<bool> on, float width) {
+                var l = _page.Button(to, ref x, text, hint, click, 0f, width, 82f, 30f, on);
+                x -= 8f;
+                return l;
+            }
+            Icon(Glyph.Undo, "Desfazer: volta a última mudança da foto", _model.Edit.Undo, () => _model.Edit.CanUndo ? null : "Nada a desfazer", false);
+            Icon(Glyph.Undo, "Refazer: refaz o que foi desfeito", _model.Edit.Redo, () => _model.Edit.CanRedo ? null : "Nada a refazer", true);
+            Small(_common, "Antes e depois", "À esquerda da foto, sem o acabamento. Só na tela: a foto salva sai inteira", _model.Edit.ToggleCompare, () => Finish.Compare, 340f);
+            _page.Switch();
+            Small(_common, "Confirmar", "Guarda o que está na foto. Os presets mantêm o filtro e os ícones confirmados", _model.Confirm, null, 260f);
+            _page.Last.why = () => _model.Pending ? null : "Nada mudou desde o último Confirmar";
+            x = 20f;
+            Small(_rare, "Desfazer tudo", "Volta ao último Confirmar, ao último preset ou à entrada no estúdio. As roupas ligadas no menu ficam", () => { _model.UndoAll(); _others = false; }, null, 340f);
+            Small(_rare, "Tirar filtro e efeitos", "Sai filtro, desfoque, brilho e efeitos. Pose, câmera, luz e moldura ficam", () => { _model.Edit.Clean(); _others = false; }, null, 420f);
+            _recover = Small(_rare, "Recuperar", "Monta de novo o que havia quando você saiu do estúdio", () => { _model.Recover(); _others = false; }, null, 280f).parent;
+            x = PageWidth - 20f - 96f;
+            _page.Button(root, ref x, "…", "Desfazer tudo, tirar filtro e efeitos, recuperar", () => _others = !_others, 240f, 96f, 82f, 44f, () => _others);
             _status = WallPage.Line(root, "", 28f, 20f, 336f, PageWidth - 40f, 50f);
             _status.style.color = WallPage.Dim;
 
@@ -144,6 +162,8 @@ namespace GodArtz.Forge.Play {
             }
             WallPage.Show(_time, here);
             WallPage.Show(_free, !here);
+            WallPage.Show(_common, !_others);
+            WallPage.Show(_rare, _others);
             WallPage.Show(_recover, StudioModel.HasMontage);
             var said = Finish.Describe();
             WallPage.Set(_pause, _model.Paused ? "Soltar" : "Pausar");

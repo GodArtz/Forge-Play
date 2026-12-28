@@ -1,5 +1,18 @@
 # Mudanças
 
+## 0.33.0
+
+Visual novo em tudo, mapa mais claro e um andar mais fiel.
+
+- Cores com um sentido só: branco é o que está escolhido, vermelho é a ação principal da tela. O que liga e desliga virou uma chave.
+- Janela e Inspector: abas em três grupos. No Inspector, os gestos das duas mãos ficam acima do menu do avatar.
+- Estúdio: blocos de ajuste, poses com desenho e as ações menos usadas guardadas nos três pontos.
+- Mapa: planta em escala que mostra onde você está, caminhos numerados no chão e áreas mais afastadas.
+- Lista de teclas (Esc) em grupos e com fundo sólido.
+- Andar usa os mesmos números do ClientSim, o simulador de mundos do VRChat: agachado e deitado mais lentos, parada na hora, impulso mantido no pulo e limites do olhar.
+- Menu radial: um sinal ao lado do ícone mostra o que abre outra página, e o controle giratório abre pequeno, em cima do item.
+- Ao andar e parar, a câmera em primeira pessoa não pula mais.
+
 ## 0.32.0
 
 Agora funciona no Unity 2022 e no Unity 6.

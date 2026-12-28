@@ -29,7 +29,7 @@ namespace GodArtz.Forge.Play {
                 _states.Add((b, () => Skies.Shows(k)));
             }
             var tools = Wrap(this, null);
-            var add = ForgeTheme.Button("Adicionar arquivo…", AddFile, true);
+            var add = ForgeTheme.Button("Adicionar arquivo…", AddFile);
             add.tooltip = "Copia o seu .hdr, .exr, .png ou .jpg para " + Skies.Folder + " e já usa";
             tools.Add(add);
             tools.Add(ForgeTheme.Button("Próximo", Skies.Next));

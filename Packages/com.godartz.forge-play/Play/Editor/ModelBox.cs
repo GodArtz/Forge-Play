@@ -45,7 +45,7 @@ namespace GodArtz.Forge.Play {
             _find.RegisterValueChangedCallback(_ => Found());
             _words = Wrap(say, null);
             var act = Wrap(say, null);
-            act.Add(ForgeTheme.Button("Gerar outro", () => Model?.Generate(), true));
+            act.Add(ForgeTheme.Button("Gerar outro", () => Model?.Generate()));
             act.Add(ForgeTheme.Button("Surpresa", () => Model?.Surprise()));
             act.Add(ForgeTheme.Button("Tirar palavras", Words.Clear));
             act.Add(ForgeTheme.Button("Voltar como estava", () => Model?.BackFromMix()));
@@ -58,7 +58,7 @@ namespace GodArtz.Forge.Play {
                 foreach (var m in list) State(ready, m.name, m.note + ". Troca pose, rosto, câmera, fundo e moldura", () => Model.Mix == m, () => Model.Use(m));
             }
             var roll = Wrap(mixes, null);
-            var other = ForgeTheme.Button("Gerar outro", () => Model?.Reroll(), true);
+            var other = ForgeTheme.Button("Gerar outro", () => Model?.Reroll());
             other.tooltip = "Outra versão do preset em uso: pose, ângulo, luz, cores e moldura mudam, e o tema fica";
             roll.Add(other);
             roll.Add(ForgeTheme.Button("Desfazer", () => Model?.Edit.Undo()));

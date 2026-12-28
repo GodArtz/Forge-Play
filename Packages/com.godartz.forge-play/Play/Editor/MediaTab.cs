@@ -10,7 +10,7 @@ namespace GodArtz.Forge.Play {
     internal sealed partial class MediaQueueView : VisualElement {
         private readonly VisualElement _list;
         private readonly TextField _link;
-        private readonly Label _said;
+        private readonly Label _said, _queued;
 
         // Botões de uma cópia particular, se ela tiver algum.
         partial void LocalButtons(VisualElement row);
@@ -37,7 +37,7 @@ namespace GodArtz.Forge.Play {
             pick.tooltip = "Para testar o AudioLink sem internet. O arquivo toca de onde está; nada é copiado. Também dá para arrastar até aqui";
             more.Add(pick);
             LocalButtons(more);
-            Add(ForgeTheme.Text("Na fila", "forge-section"));
+            Add(_queued = ForgeTheme.Text("Na fila", "forge-section"));
             Add(_list = new VisualElement());
 
             RegisterCallback<DragUpdatedEvent>(_ => { if (Dragged().Any()) DragAndDrop.visualMode = DragAndDropVisualMode.Copy; });
@@ -83,7 +83,7 @@ namespace GodArtz.Forge.Play {
                 row.Add(off);
                 _list.Add(row);
             }
-            if (MediaQueue.Items.Count == 0) _list.Add(ForgeTheme.Text("A fila está vazia.", "forge-hint"));
+            _queued.style.display = MediaQueue.Items.Count > 0 ? DisplayStyle.Flex : DisplayStyle.None;
         }
     }
 

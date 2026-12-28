@@ -7,7 +7,7 @@ namespace GodArtz.Forge.Play {
     internal sealed class MediaList {
         private const int Rows = 7;
         private const float Top = 132f, Step = 130f;
-        private static readonly Color Lit = new Color(0.9f, 0.22f, 0.21f, 0.28f);
+        private static readonly Color Lit = new Color(1f, 1f, 1f, 0.24f);
 
         private sealed class Row {
             public VisualElement box, image, up;

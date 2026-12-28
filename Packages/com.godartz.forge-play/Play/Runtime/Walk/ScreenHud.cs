@@ -82,12 +82,13 @@ namespace GodArtz.Forge.Play {
             ScreenUi.Round(_live, 6f);
             ui.Root.Add(_live);
 
-            _help = Box(ui.Root, 780f, 0f);
+            _help = Box(ui.Root, 800f, 0f);
             var h = _help.style;
             h.height = StyleKeyword.Auto;
             h.left = h.top = new Length(50f, LengthUnit.Percent);
             h.translate = new Translate(new Length(-50f, LengthUnit.Percent), new Length(-50f, LengthUnit.Percent));
-            h.backgroundColor = Dark;
+            // Opaca: atrás dela há sempre um mapa cheio de cor.
+            h.backgroundColor = new Color(Dark.r, Dark.g, Dark.b, 1f);
             h.paddingTop = h.paddingBottom = 22f;
             h.paddingLeft = h.paddingRight = 20f;
             h.flexDirection = FlexDirection.Row;
@@ -168,25 +169,53 @@ namespace GodArtz.Forge.Play {
             return c;
         }
 
+        /// <summary>As teclas por assunto, em duas colunas, e embaixo como sair daqui.</summary>
         private void FillHelp() {
-            foreach (var pair in PlayInput.Keys) {
-                var row = new VisualElement { pickingMode = PickingMode.Ignore };
-                row.style.flexDirection = FlexDirection.Row;
-                row.style.alignItems = Align.Center;
-                row.style.width = new Length(50f, LengthUnit.Percent);
-                row.style.height = 42f;
-                var k = Key(pair[0]);
-                k.style.width = 138f;
-                k.style.height = 28f;
-                k.style.flexShrink = 0f;
-                row.Add(k);
-                var what = ScreenUi.Text(pair[1], 17f);
-                what.style.unityTextAlign = TextAnchor.MiddleLeft;
-                what.style.marginLeft = 10f;
-                what.style.flexShrink = 1f;
-                row.Add(what);
-                _help.Add(row);
+            VisualElement Column(bool right) {
+                var c = new VisualElement { pickingMode = PickingMode.Ignore };
+                c.style.width = new Length(50f, LengthUnit.Percent);
+                c.style.paddingRight = right ? 0f : 12f;
+                c.style.paddingLeft = right ? 12f : 0f;
+                _help.Add(c);
+                return c;
             }
+            VisualElement left = Column(false), other = Column(true);
+            var groups = PlayInput.Groups;
+            for (var g = 0; g < groups.Length; g++) {
+                var to = g % 2 == 0 ? left : other;
+                var title = ScreenUi.Text(groups[g].title, 19f, FontStyle.Bold);
+                title.style.unityTextAlign = TextAnchor.MiddleLeft;
+                title.style.height = 34f;
+                title.style.marginTop = g < 2 ? 0f : 14f;
+                title.style.borderBottomWidth = 1f;
+                title.style.borderBottomColor = new Color(1f, 1f, 1f, 0.16f);
+                title.style.marginBottom = 4f;
+                to.Add(title);
+                foreach (var pair in groups[g].keys) {
+                    var row = new VisualElement { pickingMode = PickingMode.Ignore };
+                    row.style.flexDirection = FlexDirection.Row;
+                    row.style.alignItems = Align.Center;
+                    row.style.height = 34f;
+                    var k = Key(pair[0]);
+                    k.style.width = 132f;
+                    k.style.height = 26f;
+                    k.style.fontSize = 16f;
+                    k.style.flexShrink = 0f;
+                    k.style.backgroundColor = new Color(0.2f, 0.2f, 0.23f);
+                    row.Add(k);
+                    var what = ScreenUi.Text(pair[1], 16f);
+                    what.style.unityTextAlign = TextAnchor.MiddleLeft;
+                    what.style.marginLeft = 10f;
+                    what.style.flexShrink = 1f;
+                    row.Add(what);
+                    to.Add(row);
+                }
+            }
+            var back = ScreenUi.Text("Clique na tela para voltar a controlar o avatar", 20f, FontStyle.Bold);
+            back.style.color = RadialView.Test;
+            back.style.width = new Length(100f, LengthUnit.Percent);
+            back.style.marginTop = 18f;
+            _help.Add(back);
         }
 
         // A cada quadro -------------------------------------------------------------
@@ -252,7 +281,7 @@ namespace GodArtz.Forge.Play {
             // Em tela estreita a faixa desce para não cobrir os painéis dos cantos.
             if (_ui.Ready) _test.style.top = _ui.Width < 1150f ? Margin + 116f : Margin;
             Show(_help, w.Paused);
-            Say(_note, w.Waiting ? "Clique na tela para controlar o avatar" : null);
+            Say(_note, w.Waiting && !w.Paused ? "Clique na tela para controlar o avatar" : null);
             Say(_hint, w.Waiting || w.MovingMenu ? null : w.Notice ?? (w.MenuOpen ? null : w.Hint));
             // Em terceira pessoa o centro da tela é o próprio avatar: a mira só atrapalharia.
             Show(_aim, !w.CameraOn && !w.MenuOpen && !w.FreeCursor && !w.Waiting && w.View.View == ViewMode.First && w.View.Closeness <= 0f);

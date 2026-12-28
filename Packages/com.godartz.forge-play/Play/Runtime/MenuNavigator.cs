@@ -79,6 +79,8 @@ namespace GodArtz.Forge.Play {
         /// <summary>O avatar não tem menu próprio; mostra os emotes padrão, como no jogo.</summary>
         // O Modular Avatar troca "sem menu" por uma cópia vazia do menu de exemplo do SDK.
         public bool UsingDefault => Menu == null || ControlsOf(Menu).Count == 0;
+        /// <summary>Na primeira página não há para onde voltar, mesmo com um controle aberto nela.</summary>
+        internal bool OnFirstPage => _pages.Count == 1;
         public bool AtRoot => _pages.Count == 1 && Puppet == null;
         /// <summary>Voltar daqui chega à raiz: o jogo troca a seta por uma casa.</summary>
         public bool BackIsHome => _pages.Count == 2 && Puppet == null;

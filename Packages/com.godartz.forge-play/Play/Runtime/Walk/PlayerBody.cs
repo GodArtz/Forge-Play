@@ -7,13 +7,13 @@ namespace GodArtz.Forge.Play {
 
     /// <summary>
     /// Cápsula que anda e colide. É separada do avatar, que só copia a posição dela.
-    /// Velocidades padrão de um mundo do VRChat.
+    /// Velocidades padrão de um mundo do VRChat, e os mesmos números do simulador oficial de mundos.
     /// </summary>
     public sealed class PlayerBody : IDisposable {
         public const float WalkSpeed = 2f, RunSpeed = 4f, StrafeSpeed = 2f, JumpImpulse = 3f;
-        private const float CrouchFactor = 0.5f, ProneFactor = 0.25f;
-        // No chão o teclado responde quase na hora; no ar o impulso pesa mais.
-        private const float GroundAcceleration = 40f, AirAcceleration = 16f;
+        private const float CrouchFactor = 0.35f, ProneFactor = 0.15f;
+        // No chão o teclado responde na hora. No ar o embalo do pulo fica, e as teclas somam por segundo cinco vezes a velocidade de andar.
+        private const float AirPush = 5f;
         /// <summary>Espaço apertado um instante antes de tocar o chão ainda vale.</summary>
         private const float JumpMemory = 0.1f;
         // Trocar de postura: a maior parte do caminho no começo. Tempo fixo mais um tanto por quanto muda; levantar é mais rápido.
@@ -216,7 +216,8 @@ namespace GodArtz.Forge.Play {
                 Stand();
                 input.jump = false;
             }
-            var turned = Mathf.DeltaAngle(_yaw + _spun, yaw) / dt;
+            var spin = Mathf.DeltaAngle(_yaw + _spun, yaw);
+            var turned = spin / dt;
             _spun = 0f;
             _yaw = yaw;
 
@@ -227,11 +228,16 @@ namespace GodArtz.Forge.Play {
             var free = !seated && !_session.Behaviours.LocomotionDisabled;
             var wish = free ? Vector2.ClampMagnitude(input.move, 1f) : Vector2.zero;
             var factor = Posture == Posture.Standing ? 1f : Posture == Posture.Crouching ? CrouchFactor : ProneFactor;
-            wish = new Vector2(wish.x * StrafeSpeed, wish.y * (input.run ? RunSpeed : WalkSpeed)) * factor;
-            _speed = Vector2.MoveTowards(_speed, wish, (_grounded ? GroundAcceleration : AirAcceleration) * dt);
+            var most = new Vector2(StrafeSpeed, input.run ? RunSpeed : WalkSpeed) * factor;
+            if (_grounded || seated) _speed = Vector2.Scale(wish, most);
+            else {
+                // Virar no ar não muda para onde o corpo já ia.
+                var kept = Quaternion.Euler(0f, -spin, 0f) * new Vector3(_speed.x, 0f, _speed.y);
+                _speed = new Vector2(Push(kept.x, wish.x, most.x, dt), Push(kept.z, wish.y, most.y, dt));
+            }
 
             _jump = input.jump ? JumpMemory : _jump - dt;
-            if (_grounded && _jump > 0f && free && Posture == Posture.Standing) { _fall = JumpImpulse; _grounded = false; _jump = 0f; }
+            if (_grounded && _jump > 0f && free) { _fall = JumpImpulse; _grounded = false; _jump = 0f; }
             else if (_grounded) _fall = 0f;
             // Metade da gravidade antes e metade depois de mover: a altura do pulo não depende dos quadros por segundo.
             var pull = _grounded || seated ? 0f : Physics.gravity.y * dt;
@@ -270,6 +276,12 @@ namespace GodArtz.Forge.Play {
             p.Set(BuiltinParams.Upright, _upright, Source);
 
             _session.Avatar.transform.SetPositionAndRotation(Feet, Quaternion.Euler(0f, _yaw, 0f));
+        }
+
+        /// <summary>Um eixo no ar: a tecla empurra até a velocidade de andar, e nunca freia quem já passou dela.</summary>
+        private static float Push(float now, float way, float most, float dt) {
+            var by = way * most * AirPush * dt;
+            return by > 0f ? Mathf.Max(now, Mathf.Min(now + by, most)) : by < 0f ? Mathf.Min(now, Mathf.Max(now + by, -most)) : now;
         }
 
         /// <summary>Vai da altura atual até a nova, rápido no começo e freando no fim. Mudar de ideia no meio parte de onde está.</summary>

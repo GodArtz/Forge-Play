@@ -41,9 +41,11 @@ namespace GodArtz.Forge.Play {
             // Camadas e cores
             {
                 var x = Side;
-                Put(_root, ref x, 10f, "Na foto", "As peças saem na foto. Desligado, a foto sai limpa e nada se perde", () => Thumb.On = !Thumb.On, () => Thumb.On, 176f, 66f, 30f);
-                Put(_root, ref x, 10f, "Linhas", "Verde: margem segura para o texto. Amarelo: o que aparece onde a imagem é mostrada quadrada. Não saem na foto", () => Thumb.Guides = !Thumb.Guides, () => Thumb.Guides, 156f, 66f, 30f);
-                Put(_root, ref x, 10f, "Limpar", "Tira todas as peças. Desfazer, embaixo da foto, traz de volta", Thumb.RemoveAll, null, 176f, 66f, 30f);
+                Put(_root, ref x, 10f, "Na foto", "As peças saem na foto. Desligado, a foto sai limpa e nada se perde", () => Thumb.On = !Thumb.On, () => Thumb.On, 196f, 66f, 28f);
+                _page.Switch();
+                Put(_root, ref x, 10f, "Linhas", "Verde: margem segura para o texto. Amarelo: o que aparece onde a imagem é mostrada quadrada. Não saem na foto", () => Thumb.Guides = !Thumb.Guides, () => Thumb.Guides, 184f, 66f, 28f);
+                _page.Switch();
+                Put(_root, ref x, 10f, "Limpar", "Tira todas as peças. Desfazer, embaixo da foto, traz de volta", Thumb.RemoveAll, null, 128f, 66f, 28f);
                 _page.Last.why = () => Thumb.Pieces.Count > 0 ? null : "Não há peças na foto";
             }
             for (var i = 0; i < Rows; i++) {

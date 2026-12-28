@@ -34,7 +34,7 @@ namespace GodArtz.Forge.Play {
         private readonly WallPage _page;
         private readonly StudioModel _model;
         private readonly PhotoEdit _edit;
-        private readonly VisualElement _root, _view, _up, _down;
+        private readonly VisualElement _root, _view, _up, _down, _fine;
         private readonly Label _note, _more, _empty;
         private readonly WallRow[] _bars = new WallRow[Bars];
         private readonly Knob[] _shown = new Knob[Bars];
@@ -60,7 +60,8 @@ namespace GodArtz.Forge.Play {
             _more = Small(560f, 224f, "", "As outras barras deste assunto", () => _knob = _knob + Bars < _open.knobs().Length ? _knob + Bars : 0);
             _up = Small(796f, 66f, "▲", "Opções de cima. A roda também rola", () => Slide(-1)).parent;
             _down = Small(874f, 66f, "▼", "Mais opções. A roda também rola", () => Slide(1)).parent;
-            for (var i = 0; i < Bars; i++) _bars[i] = new WallRow(page, _root, Side, Under + 76f + i * WallRow.Tall);
+            _fine = WallPage.Titled(_root, "Ajuste fino", 20f, Under + 76f, 940f, 60f + Bars * WallRow.Tall);
+            for (var i = 0; i < Bars; i++) _bars[i] = new WallRow(page, _root, Side, Under + 126f + i * WallRow.Tall);
             _empty = WallPage.Line(_root, "", 30f, Side, Under + 90f, 900f, 90f);
             _empty.style.whiteSpace = WhiteSpace.Normal;
             WallPage.Show(_root, false);
@@ -193,6 +194,8 @@ namespace GodArtz.Forge.Play {
             }
             WallPage.Set(_note, _open.note);
             WallPage.Show(_empty, knobs.Length == 0);
+            WallPage.Show(_fine, knobs.Length > 0);
+            _fine.style.height = 60f + Mathf.Min(Bars, knobs.Length - _knob) * WallRow.Tall;
             if (knobs.Length == 0) WallPage.Set(_empty, "Clique numa peça da foto para mudar tamanho, cor e contorno. O X vermelho apaga.");
             WallPage.Show(_more.parent, knobs.Length > Bars);
             if (knobs.Length > Bars) WallPage.Set(_more, $"Mais barras {_knob / Bars + 1}/{(knobs.Length + Bars - 1) / Bars}");

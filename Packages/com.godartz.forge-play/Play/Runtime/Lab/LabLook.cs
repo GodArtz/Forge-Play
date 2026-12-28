@@ -63,6 +63,8 @@ namespace GodArtz.Forge.Play {
         public string Say(float v) => text != null ? text(v) : v.ToString(step >= 1f ? "0" : step >= 0.1f ? "0.0" : "0.00", CultureInfo.GetCultureInfo("pt-BR")) + (unit == "" ? "" : " " + unit);
         public void Nudge(float way) => set(Mathf.Clamp(Mathf.Round((get() + way * step) / step) * step, min, max));
         public void Reset() => set(home != null ? home() : normal);
+        /// <summary>Está fora do padrão.</summary>
+        public bool Changed => Mathf.Abs(get() - (home != null ? home() : normal)) > Mathf.Max(1e-4f, step * 0.1f);
     }
 
     /// <summary>O estado do laboratório. Vale até sair do Play; nada vai para a cena nem para o avatar.</summary>

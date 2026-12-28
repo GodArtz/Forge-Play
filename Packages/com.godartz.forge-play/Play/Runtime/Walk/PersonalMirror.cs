@@ -194,6 +194,7 @@ namespace GodArtz.Forge.Play {
             _page = new WallPage(_parent, "Travar espelho", wide, tall) { Viewer = _session.Avatar.transform };
             var x = 0f;
             _pinText = _page.Button(WallPage.Area(_page.Root, 0f, 0f, wide, tall, WallPage.Back), ref x, "", "Clique: prende o espelho neste ponto, ou solta", () => _session.Walk.ToggleMirrorLock(), 0f, wide, tall, 40f, () => Locked);
+            _page.Switch();
             // O fundo da página é opaco: cantos redondos deixariam pontas pretas no vidro.
             ScreenUi.Round(_pinText.parent, 0f);
             var size = _view.Width * 0.5f;

@@ -15,6 +15,19 @@ $('copy').onclick = async () => {
 const pick = () => { const u = document.querySelector('.pick input:checked').value; document.querySelectorAll('.needs [data-for]').forEach(e => e.hidden = e.dataset.for !== u); };
 document.querySelectorAll('.pick input').forEach(e => e.onchange = pick);
 pick();
+// Downloads: o número de agora vem do GitHub; se ele não responder, vale o da última publicação da página.
+const count = async () => {
+  const read = async (url, turn) => { const r = await fetch(url); if (!r.ok) throw r.status; return turn(await r.json()); };
+  const packs = all => Object.fromEntries(all.map(r => [r.tag_name, r.assets.filter(a => /\.(zip|unitypackage)$/.test(a.name)).reduce((n, a) => n + a.download_count, 0)]));
+  let by = null;
+  try { by = await read(`https://api.github.com/repos/${owner}/${repo.split('/').pop()}/releases?per_page=100`, packs); }
+  catch { try { by = await read('downloads.json', j => j); } catch { } }
+  const say = n => n.toLocaleString('pt-BR');
+  document.querySelectorAll('[data-got]').forEach(e => e.textContent = by && by[e.dataset.got] != null ? say(by[e.dataset.got]) : '-');
+  const total = by ? Object.values(by).reduce((a, b) => a + b, 0) : 0;
+  $('count').hidden = !total;
+  $('count').textContent = `${say(total)} ${total === 1 ? 'download' : 'downloads'} até agora, somando VCC e .unitypackage.`;
+};
 fetch('index.json').then(r => { if (!r.ok) throw r.status; return r.json(); }).then(j => {
   const all = Object.values(j.packages['com.godartz.forge-play'].versions).sort((a, b) => b.version.localeCompare(a.version, 'en', { numeric: true }));
   const file = v => v.url.replace(/\.zip$/, '.unitypackage');
@@ -25,10 +38,12 @@ fetch('index.json').then(r => { if (!r.ok) throw r.status; return r.json(); }).t
     const link = (text, to) => { const a = document.createElement('a'); a.textContent = text; a.href = to; const td = document.createElement('td'); td.append(a); return td; };
     const td = document.createElement('td'); td.textContent = v.version;
     const fits = document.createElement('td'); fits.textContent = parseInt(v.unity) >= 6000 ? 'Só Unity 6' : '2022 e 6';
-    tr.append(td, fits, link('.unitypackage', file(v)), link('Ver', `${repo}/releases/tag/${v.version}`));
+    const got = document.createElement('td'); got.dataset.got = v.version; got.textContent = '…';
+    tr.append(td, fits, link('.unitypackage', file(v)), got, link('Ver', `${repo}/releases/tag/${v.version}`));
     return tr;
   }));
-}).catch(() => { $('all').innerHTML = '<tr><td colspan="4">Não deu para ler a lista. Veja as versões no GitHub.</td></tr>'; });
+  count();
+}).catch(() => { $('all').innerHTML = '<tr><td colspan="5">Não deu para ler a lista. Veja as versões no GitHub.</td></tr>'; });
 
 // Animação ao rolar: a posição da página decide quanto de cada imagem já apareceu.
 const calm = matchMedia('(prefers-reduced-motion: reduce)');

@@ -76,7 +76,7 @@ namespace GodArtz.Forge.Play {
                 _badges.Add((id, b));
             }
             var looks = Wrap(_all, null);
-            looks.Add(ForgeTheme.Button("Pôr os achados", Thumb.FoundOnly, true));
+            looks.Add(ForgeTheme.Button("Pôr os achados", Thumb.FoundOnly));
             for (var i = 0; i < Thumb.BadgeStyles.Length; i++) { var k = i; State(looks, Thumb.BadgeStyles[i], "O jeito de todos os selos", () => Thumb.BadgeStyle == k, () => Thumb.StyleBadges(k)); }
             for (var i = 0; i < Thumb.Rows.Length; i++) { var k = i; State(looks, Thumb.Rows[i], "Enfileira os selos nesta borda", () => Thumb.Row == k, () => Thumb.LineUp(k)); }
 

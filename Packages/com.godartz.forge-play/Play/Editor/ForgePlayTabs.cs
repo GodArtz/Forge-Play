@@ -330,7 +330,7 @@ namespace GodArtz.Forge.Play {
             _suspend.tooltip = "O jogo para de animar quem ninguém vê. Suspenda, mude algo no menu e retome para ver se o avatar se acerta.";
             Add(ForgeTheme.Text("Camadas", "forge-section"));
             Add(_layers = new VisualElement());
-            _tracking = Wrap(this, "Controle do corpo (vermelho = animação)");
+            _tracking = Wrap(this, "Controle do corpo (claro = animação)");
             Add(ForgeTheme.Text("O que aconteceu", "forge-section"));
             Add(_events = ForgeTheme.Text("", "forge-hint"));
             Add(ForgeTheme.Text("Últimas mudanças de parâmetro", "forge-section"));

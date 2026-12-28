@@ -6,13 +6,13 @@ using Object = UnityEngine.Object;
 
 namespace GodArtz.Forge.Play {
     /// <summary>
-    /// Os painéis do laboratório no mapa: luz e clima no estúdio e no exterior, o mapa na entrada e as placas de voltar.
+    /// Os painéis do laboratório no mapa: luz e clima no estúdio e no exterior, e a planta do mapa em cada área.
     /// Todos mostram pedaços da mesma página.
     /// </summary>
     internal sealed class LabStage : IDisposable {
-        private const float PageWidth = 1920f, PanelHeight = 1060f, MapWidth = 1000f, MapHeight = 1130f, PageHeight = PanelHeight + MapHeight;
-        private const float SignWidth = 760f, SignHeight = 240f, PerMeter = 30f;
-        private static readonly Rect Panel = new Rect(0f, 0f, PageWidth, PanelHeight), Map = new Rect(0f, PanelHeight, MapWidth, MapHeight), Sign = new Rect(1060f, PanelHeight, SignWidth, SignHeight), Sky = new Rect(1040f, PanelHeight + 270f, 850f, 840f);
+        private const float PageWidth = 1920f, PanelHeight = 1060f, MapWidth = 1000f, MapHeight = 920f, PageHeight = PanelHeight + MapHeight;
+        private const float PlanWide = 600f;
+        private static readonly Rect Panel = new Rect(0f, 0f, PageWidth, PanelHeight), Map = new Rect(0f, PanelHeight, MapWidth, MapHeight), Sky = new Rect(1040f, PanelHeight + 40f, 850f, 840f);
         private const float Body = 204f, PlanSize = 720f;
         private static readonly string[] Steps = { "Prontos", "Céu", "Clima", "Luz", "Lente e mais" };
         private static readonly Glyph[] StepIcons = { Glyph.Magic, Glyph.Globe, Glyph.Drop, Glyph.Sun, Glyph.Aperture };
@@ -27,9 +27,11 @@ namespace GodArtz.Forge.Play {
         private readonly GameObject _near;
         private readonly Material _dark;
         private readonly WallRow[] _sky, _air, _side = new WallRow[4], _lens;
-        private readonly Label _status, _where, _chosen, _step;
+        private readonly Label _status, _where, _chosen, _step, _goName, _goNote, _go;
         private Label _clock;
-        private readonly VisualElement _bring, _you;
+        private readonly VisualElement _bring;
+        private readonly FloorPlan _floor;
+        private int _place = 1;
         private readonly VisualElement[] _pages = new VisualElement[Steps.Length];
         private readonly LightPlan _plan;
         private readonly LightPlan.Dot[] _dots = new LightPlan.Dot[4];
@@ -59,17 +61,18 @@ namespace GodArtz.Forge.Play {
             _dark.SetFloat("_Glossiness", 0.1f);
 
             const float tall = PanelHeight / PageWidth;
+            // A planta é tirada antes de os painéis entrarem na sala.
+            _floor = new FloorPlan(room, PlanWide);
             if (room != null) {
-                Stand(room, Panel, new Vector3(9f, 0.25f + 2.5f * tall, -13.8f), 180f, 5f, true);
+                Stand(room, Panel, new Vector3(7.3f, 0.25f + 2.5f * tall, -13.8f), 180f, 5f, true);
                 // No estúdio ele divide o lado esquerdo com o painel dos visuais, que o põe no lugar.
                 InStudio = Stand(room, Panel, TestRoom.StudioFloor, StudioStage.LeftTurn, StudioStage.Width, false).gameObject;
                 InStudio.AddComponent<StudioKeep>();
-                Stand(room, Map, new Vector3(2.4f, 1.45f, 4f), 30f, 1.9f, true);
-                Stand(room, Sign, new Vector3(1.3f, 1.4f, 10.2f), 0f, 1.3f, true);
-                Stand(room, Sign, new Vector3(-12.3f, 1.4f, -2f), -55f, 1.3f, true);
-                Stand(room, Sign, new Vector3(5.2f, 1.4f, -12.6f), 205f, 1.3f, true);
-                // Ao lado das três esferas, que mostram na hora o céu escolhido.
-                Stand(room, Sky, new Vector3(13.3f, 1.25f, -11.3f), 90f, 1.7f, true);
+                // O grande na entrada, e um menor em cada área, ao lado de quem chega: dele se vai a qualquer lugar.
+                Stand(room, Map, new Vector3(2.25f, 1.45f, 4.2f), 26f, 1.7f, true);
+                foreach (var (at, turn, width) in new[] { (new Vector3(4.3f, 1.4f, 6.9f), -62f, 1.2f), (new Vector3(-8.6f, 1.4f, -4.7f), -36f, 1.3f), (new Vector3(3.6f, 1.4f, -11.3f), 241f, 1.3f), (new Vector3(8.9f, 1.4f, 1.3f), 5f, 1.1f) }) Stand(room, Map, at, turn, width, true);
+                // Entre o painel e as três esferas, que mostram na hora o céu escolhido.
+                Stand(room, Sky, new Vector3(10.9f, 1.25f, -13.1f), 137f, 1.7f, true);
             }
             _near = new GameObject("Painel perto");
             _near.transform.SetParent(parent, false);
@@ -102,33 +105,34 @@ namespace GodArtz.Forge.Play {
             Pick(0);
 
             var map = WallPage.Area(root, Map.x, Map.y, Map.width, Map.height, WallPage.Back);
-            WallPage.Line(map, "Mapa", 52f, 34f, 14f, 200f, 76f, FontStyle.Bold);
-            _where = WallPage.Line(map, "", 34f, 220f, 14f, 750f, 76f);
+            WallPage.Line(map, "Mapa", 46f, 28f, 10f, 200f, 70f, FontStyle.Bold);
+            _where = WallPage.Line(map, "", 28f, 190f, 14f, MapWidth - 218f, 66f);
             _where.style.color = WallPage.Dim;
-            var plan = WallPage.Area(map, 34f, 100f, MapWidth - 68f, TestRoom.Half * 2f * PerMeter, new Color(1f, 1f, 1f, 0.05f));
+            _where.style.unityTextAlign = TextAnchor.MiddleRight;
+            var plan = WallPage.Titled(map, null, 24f, 92f, PlanWide, PlanWide);
+            WallPage.Put(plan, _floor, 0f, 0f, PlanWide, PlanWide);
+            const float row = PlanWide / 7f;
             for (var i = 0; i < TestRoom.Places.Length; i++) {
                 var k = i;
                 var p = TestRoom.Places[i];
-                // Cada lugar no seu canto; a entrada no meio, com a porta do quarto logo abaixo.
-                var door = i == TestRoom.RestPlace;
-                var small = i == 0 || door;
-                var at = new Vector2(small ? 0f : Mathf.Sign(p.at.x) * 8.4f, i == 0 ? 86f / PerMeter : door ? -86f / PerMeter : Mathf.Sign(p.at.z) * 9.6f);
-                var fit = i == TestRoom.FitPlace;
-                if (fit) at = new Vector2(10.3f, 0f);
-                var deep = small ? 158f : 220f;
-                // O provador fica à direita, entre os dois cantos, então ele e os do meio são mais estreitos.
-                var wide = small || fit ? 300f : 390f;
-                var box = WallPage.Area(plan, 466f + at.x * PerMeter - wide * 0.5f, 450f - at.y * PerMeter - deep * 0.5f, wide, deep, Color.clear);
-                ScreenUi.Round(box, 16f);
-                WallPage.Put(box, ScreenUi.Text($"{i:00} {p.name}", fit ? 40f : 44f, FontStyle.Bold), 0f, deep * 0.5f - 76f, wide, 60f);
-                var note = WallPage.Put(box, ScreenUi.Text(p.note, 28f), 14f, deep * 0.5f - 10f, wide - 28f, small ? 76f : 90f);
-                note.style.color = WallPage.Dim;
-                _page.Add(box, "Ir para: " + p.name, () => walk.GoTo(k));
+                // O número na planta: o quarto fica na porta dele, e a entrada no meio.
+                var at = _floor.At(i == TestRoom.RestPlace ? TestRoom.RestDoor.x : p.at.x, i == TestRoom.RestPlace ? TestRoom.RestDoor.z + 1.2f : p.at.z);
+                x = Mathf.Clamp(at.x - 23f, 4f, PlanWide - 50f);
+                var dot = _page.Button(plan, ref x, i.ToString(), "Escolher: " + p.name, () => _place = k, Mathf.Clamp(at.y - 23f, 4f, PlanWide - 50f), 46f, 46f, 27f, () => _place == k);
+                ScreenUi.Round(dot.parent, 23f);
+                _page.Last.rest = () => new Color(0.2f, 0.2f, 0.22f, 0.92f);
+                x = 644f;
+                var item = _page.Button(map, ref x, "", "Escolher: " + p.name + ". Depois, Ir para", () => _place = k, 92f + i * row, 332f, row - 8f, 20f, () => _place == k).parent;
+                WallPage.Line(item, i + "  " + p.name, 28f, 16f, 6f, 300f, 38f, FontStyle.Bold);
+                WallPage.Line(item, p.note, 21f, 16f, 40f, 306f, 30f).style.color = WallPage.Dim;
             }
-            _you = WallPage.Area(plan, 0f, 0f, 26f, 26f, WallPage.Red);
-            ScreenUi.Round(_you, 13f);
-            x = 34f;
-            Choice(map, ref x, 1022f, "Repor objetos", "Devolve bola, cubo e garrafa à mesa", walk.RestoreThings, null, 300f);
+            _goName = WallPage.Line(map, "", 38f, 28f, 708f, 940f, 52f, FontStyle.Bold);
+            _goNote = WallPage.Line(map, "", 26f, 28f, 758f, 940f, 38f);
+            _goNote.style.color = WallPage.Dim;
+            x = 24f;
+            _go = _page.Button(map, ref x, "", "Leva você até lá", () => walk.GoTo(_place), 810f, 600f, 88f, 36f);
+            _page.Main();
+            _page.Button(map, ref x, "Repor objetos", "Devolve bola, cubo e garrafa à mesa", walk.RestoreThings, 810f, 332f, 88f, 30f);
 
             var skies = WallPage.Area(root, Sky.x, Sky.y, Sky.width, Sky.height, WallPage.Back);
             WallPage.Line(skies, "Céus", 46f, 24f, 10f, 200f, 66f, FontStyle.Bold);
@@ -136,10 +140,6 @@ namespace GodArtz.Forge.Play {
             Choice(skies, ref x, 8f, "Dia e clima", "Volta à hora e ao clima do laboratório", () => Skies.Use(null), () => Lab.Shows(LabMode.Sky), 250f);
             Choice(skies, ref x, 8f, "Girar 30°", "Vira o céu e a luz dele em volta do mapa", () => Lab.Look.skyTurn = Mathf.Repeat(Lab.Look.skyTurn + 210f, 360f) - 180f, null, 200f);
             SkyWall.Fill(_page, skies, 24f, 104f, 256f, 228f, 16f);
-
-            var sign = WallPage.Area(root, Sign.x, Sign.y, Sign.width, Sign.height, WallPage.Back);
-            x = 20f;
-            _page.Button(sign, ref x, "Voltar ao centro", "Voltar ao centro", () => walk.GoTo(0), 20f, SignWidth - 40f, SignHeight - 40f, 76f);
         }
 
         private LabLight Light => Lab.Light(_light);
@@ -211,7 +211,9 @@ namespace GodArtz.Forge.Play {
             chosen.style.color = new Color(1f, 1f, 1f, 0.8f);
             x = 830f;
             Choice(p, ref x, 146f, "Ligada", "Ligar ou desligar esta luz", () => Light.on = !Light.on, () => Light.on, 170f);
+            _page.Switch();
             Choice(p, ref x, 146f, "Sombra", "Esta luz faz sombra", () => Light.shadow = !Light.shadow, () => Light.shadow, 170f);
+            _page.Switch();
             Choice(p, ref x, 146f, "Apagar todas", "Desliga as quatro luzes. O céu continua a iluminar", () => { for (var i = 0; i < 4; i++) Lab.Light(i).on = false; }, null, 240f);
             step = _page.Button(p, ref x, "", "Troca as barras de lugar e força pelas de cor", () => { _fine = !_fine; Pick(_light); }, 146f, 240f, 80f, 28f, () => _fine);
             bring = Choice(p, ref x, 146f, "Trazer", "Põe a luz móvel à sua frente. Clique nela para levar", _walk.BringLamp, null, 150f);
@@ -233,8 +235,10 @@ namespace GodArtz.Forge.Play {
             var rows = Rows(p, Lab.Lens, 0f);
             var x = 30f;
             Choice(p, ref x, 370f, "Tremor do calor", "Distorção ao longe, só no clima Calor", () => Lab.Look.shimmer = !Lab.Look.shimmer, () => Lab.Look.shimmer, 300f);
+            _page.Switch();
             Choice(p, ref x, 370f, "Desligar efeitos", "Desliga todos os efeitos da lente", Lab.ClearLens, null, 300f);
             Choice(p, ref x, 370f, "Vidro borrado", "No quarto, a vista atrás do vidro fica macia", () => Rest.Set(l => l.glass = !l.glass), () => Rest.Look.glass, 300f);
+            _page.Switch();
             WallPage.Line(p, "Comparar", 32f, 30f, 490f, 180f, 80f, FontStyle.Bold);
             x = 210f;
             for (var i = 0; i < 2; i++) {
@@ -373,8 +377,10 @@ namespace GodArtz.Forge.Play {
         private VisualElement Choice(VisualElement parent, ref float x, float y, string text, string hint, Action click, Func<bool> on, float width = 133f) =>
             _page.Button(parent, ref x, text, hint, click, y, width, 80f, 28f, on).parent;
 
-        private void Sound(VisualElement parent, ref float x, float y, float width) =>
+        private void Sound(VisualElement parent, ref float x, float y, float width) {
             Choice(parent, ref x, y, "Som do clima", "Chuva, chuva com trovão e neve têm som. A música e o menu não mudam", () => WeatherSounds.Muted = !WeatherSounds.Muted, () => !WeatherSounds.Muted, width);
+            _page.Switch();
+        }
 
         private void Open(int tab) {
             _tab = tab;
@@ -430,10 +436,12 @@ namespace GodArtz.Forge.Play {
             if (_tab == 3) PaintPlan();
             if (_room == null) return;
             var p = _room.InverseTransformPoint(feet);
-            _you.style.opacity = Rest.Inside ? 0f : 1f;
-            _you.style.left = 466f + p.x * PerMeter - 13f;
-            _you.style.top = 450f - p.z * PerMeter - 13f;
-            WallPage.Set(_where, _walk.Arrival ?? "Clique num lugar para ir até lá");
+            _floor.Paint(p, Mathf.DeltaAngle(_room.eulerAngles.y, _walk.View.Camera.transform.eulerAngles.y), !Rest.Inside, _place);
+            var goal = TestRoom.Places[_place];
+            WallPage.Set(_goName, _place + "  " + goal.name);
+            WallPage.Set(_goNote, goal.note);
+            WallPage.Set(_go, _place == 0 ? "Voltar à entrada" : "Ir para " + goal.name);
+            WallPage.Set(_where, _walk.Arrival ?? "Escolha um lugar");
         }
 
         public void Dispose() {

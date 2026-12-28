@@ -52,7 +52,8 @@ namespace GodArtz.Forge.Play {
                 x -= 9.2f;
             }
             x = Side;
-            _make = page.Button(_root, ref x, "Gerar", "Monta a foto com as palavras marcadas. Cada clique faz outra, combinando com elas", model.Generate, 766f, 400f, 88f, 42f, () => Words.Marked.Count > 0);
+            _make = page.Button(_root, ref x, "Gerar", "Monta a foto com as palavras marcadas. Cada clique faz outra, combinando com elas", model.Generate, 766f, 400f, 88f, 42f);
+            page.Last.why = () => Words.Marked.Count > 0 ? null : "Marque uma palavra primeiro";
             x -= 8f;
             page.Button(_root, ref x, "Surpresa", "Escolhe as palavras por você e monta", model.Surprise, 766f, 232f, 88f, 30f);
             x -= 8f;
@@ -62,7 +63,8 @@ namespace GodArtz.Forge.Play {
                 x = Side + i % 4 * 228f;
                 var y = 902f + i / 4 * 60f;
                 if (i == StudioModel.Locks.Length) {
-                    page.Button(_root, ref x, "Como estava", "Desfaz as fotos por palavras: volta ao que havia antes da primeira", model.BackFromMix, y, 216f, 52f, 26f, () => model.HasBefore && model.Mix?.said == true);
+                    page.Button(_root, ref x, "Como estava", "Desfaz as fotos por palavras: volta ao que havia antes da primeira", model.BackFromMix, y, 216f, 52f, 26f);
+                    page.Last.why = () => model.HasBefore && model.Mix?.said == true ? null : "Nenhuma foto por palavras em uso";
                     break;
                 }
                 var (part, name, note) = StudioModel.Locks[i];

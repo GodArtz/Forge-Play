@@ -48,9 +48,11 @@ namespace GodArtz.Forge.Play {
             }
             const float under = Top + Rows * (Tall + Gap) + 2f;
             x = Side;
-            page.Button(_root, ref x, "Gerar outro", "Outra versão do preset em uso: pose, ângulo, luz, cores e moldura mudam, e o tema fica. Desfazer volta à anterior", model.Reroll, under, 330f, 70f, 30f, () => model.Mix != null);
+            page.Button(_root, ref x, "Gerar outro", "Outra versão do preset em uso: pose, ângulo, luz, cores e moldura mudam, e o tema fica. Desfazer volta à anterior", model.Reroll, under, 330f, 70f, 30f);
+            page.Last.why = () => model.Mix != null ? null : "Escolha um preset primeiro";
             x -= 8f;
-            page.Button(_root, ref x, "Voltar como estava", "Desfaz o preset: pose, rosto, câmera, fundo e moldura de antes dele", model.BackFromMix, under, 360f, 70f, 28f, () => model.HasBefore);
+            page.Button(_root, ref x, "Voltar como estava", "Desfaz o preset: pose, rosto, câmera, fundo e moldura de antes dele", model.BackFromMix, under, 360f, 70f, 28f);
+            page.Last.why = () => model.HasBefore ? null : "Nenhum preset em uso";
             x = 796f;
             page.Button(_root, ref x, "▲", "Presets de cima. A roda também rola", () => Slide(-1), under, 66f, 70f, 28f);
             x = 874f;

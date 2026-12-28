@@ -31,9 +31,6 @@ namespace GodArtz.Forge.Play {
         public const float Half = 15f;
         /// <summary>Onde fica a tela de mídia.</summary>
         public static readonly Vector3 Stage = new Vector3(-14f, 0f, -8f);
-        /// <summary>O meio da segunda tela do mesmo player, e para onde olha quem a vê.</summary>
-        public static readonly Vector3 Second = new Vector3(14.2f, 2.05f, 11.4f);
-        public const float SecondYaw = 90f;
         private static readonly Vector3 Studio = new Vector3(-9.5f, 0f, 9.5f), Moves = new Vector3(9f, 0f, 8f);
         /// <summary>Meio da plataforma do estúdio.</summary>
         public static Vector3 StudioFloor => Studio + new Vector3(0f, 0f, 0.3f);
@@ -48,10 +45,10 @@ namespace GodArtz.Forge.Play {
 
         public static readonly Place[] Places = {
             new Place { name = "Entrada", note = "Espelho e mapa" },
-            new Place { name = "Estúdio", note = "Visuais, cenários, céus, giro e fotos", at = Studio + new Vector3(0f, 0f, 0.3f) },
-            new Place { name = "Movimento", note = "Rampa, escada, assentos e objetos", at = new Vector3(3f, 0f, 7.6f), yaw = 90f },
-            new Place { name = "Palco", note = "Player e AudioLink", at = new Vector3(-8.5f, 0f, -8f), yaw = -90f },
-            new Place { name = "Exterior", note = "Céus, clima e iluminação", at = new Vector3(9f, 0f, -9f), yaw = 180f },
+            new Place { name = "Estúdio", note = "Visuais, poses e fotos", at = Studio + new Vector3(0f, 0f, 0.3f) },
+            new Place { name = "Movimento", note = "Rampa, objetos e assentos", at = new Vector3(6.5f, 0f, 5.85f), yaw = 35f },
+            new Place { name = "Palco", note = "Player e AudioLink", at = new Vector3(Stage.x + 7.8f, 0f, Stage.z), yaw = -90f },
+            new Place { name = "Exterior", note = "Céus, clima e luz", at = new Vector3(7.3f, 0f, -9.3f), yaw = 180f },
             new Place { name = "Quarto", note = "Cúpula das Estrelas", at = RestFloor },
             new Place { name = "Provador", note = "Seis testes do seu avatar", at = new Vector3(8.6f, 0f, -1.7f), yaw = 90f }
         };
@@ -154,22 +151,26 @@ namespace GodArtz.Forge.Play {
             }
             foreach (var x in new[] { -0.79f, 0.79f }) Trim("Fio da rampa", Moves + new Vector3(x, top * 0.5f + 0.004f, 0f), new Vector3(0.025f, 0.02f, length), _glow, tilt);
             // Meio-fios de 10 e 20 cm e uma passagem um pouco mais larga que o corpo.
-            Box("Meio-fio 10 cm", new Vector3(7f, 0.05f, 2.8f), new Vector3(1.2f, 0.1f, 1.6f), props);
-            Box("Meio-fio 20 cm", new Vector3(8.2f, 0.1f, 2.8f), new Vector3(1.2f, 0.2f, 1.6f), red);
+            Box("Meio-fio 10 cm", new Vector3(8.4f, 0.05f, 2.8f), new Vector3(1.2f, 0.1f, 1.6f), props);
+            Box("Meio-fio 20 cm", new Vector3(9.6f, 0.1f, 2.8f), new Vector3(1.2f, 0.2f, 1.6f), red);
             foreach (var x in new[] { -0.4f, 0.4f }) Box("Passagem estreita", new Vector3(12.8f + x, 1.1f, 5f), new Vector3(0.15f, 2.2f, 3f), props);
 
             // Assentos medidos pela perna do avatar: o alto deixa os pés no ar, o sofá dobra mais o joelho.
-            MakeChair("Cadeira", new Vector3(-2.6f, 0f, 1.5f), 90f, seat, seat * 1.3f, seat * 1.3f, props, red);
-            MakeChair("Cadeira alta", new Vector3(5.2f, 0f, 5f), -90f, seat * 1.7f, seat * 1.1f, seat * 1.2f, props, red);
-            MakeChair("Banco", new Vector3(5.2f, 0f, 7.6f), -90f, seat, seat * 4f, seat * 1.1f, props, null);
-            MakeChair("Sofá baixo", new Vector3(5.2f, 0f, 10.6f), -90f, seat * 0.85f, seat * 4f, seat * 2.1f, red, props);
+            // Num canto livre da entrada, fora de todos os caminhos.
+            MakeChair("Cadeira", new Vector3(-3.6f, 0f, -0.7f), 80f, seat, seat * 1.3f, seat * 1.3f, props, red);
+            MakeChair("Cadeira alta", new Vector3(4.2f, 0f, 8.3f), 90f, seat * 1.7f, seat * 1.1f, seat * 1.2f, props, red);
+            MakeChair("Banco", new Vector3(4.2f, 0f, 10.1f), 90f, seat, seat * 4f, seat * 1.1f, props, null);
+            MakeChair("Sofá baixo", new Vector3(4.2f, 0f, 12.4f), 90f, seat * 0.85f, seat * 4f, seat * 2.1f, red, props);
+            // A plateia do palco, com o corredor livre no meio.
+            foreach (var row in new[] { 6f, 4.2f })
+                foreach (var side in new[] { -1f, 1f }) MakeChair("Banco do palco", Stage + new Vector3(row, 0f, side * (0.45f + seat * 2f)), -90f, seat, seat * 4f, seat * 1.1f, props, null);
 
             // Mesa na altura da mão.
             var table = Mathf.Max(0.3f, eye * 0.5f);
-            Box("Mesa", new Vector3(3.4f, table * 0.5f, 13f), new Vector3(1.8f, table, 0.7f), props);
-            MakeThing("Bola", PrimitiveType.Sphere, new Vector3(2.8f, table + 0.11f, 13f), Vector3.one * 0.2f, red);
-            MakeThing("Cubo", PrimitiveType.Cube, new Vector3(3.4f, table + 0.1f, 13f), Vector3.one * 0.18f, gray);
-            MakeThing("Garrafa", PrimitiveType.Capsule, new Vector3(4f, table + 0.14f, 13f), new Vector3(0.09f, 0.13f, 0.09f), Paint(new Color(0.15f, 0.4f, 0.75f)));
+            Box("Mesa", new Vector3(6.4f, table * 0.5f, 8.5f), new Vector3(1.8f, table, 0.7f), props);
+            MakeThing("Bola", PrimitiveType.Sphere, new Vector3(5.8f, table + 0.11f, 8.5f), Vector3.one * 0.2f, red);
+            MakeThing("Cubo", PrimitiveType.Cube, new Vector3(6.4f, table + 0.1f, 8.5f), Vector3.one * 0.18f, gray);
+            MakeThing("Garrafa", PrimitiveType.Capsule, new Vector3(7f, table + 0.14f, 8.5f), new Vector3(0.09f, 0.13f, 0.09f), Paint(new Color(0.15f, 0.4f, 0.75f)));
 
             // Referências ao ar livre: branco fosco, cinza médio e metal polido.
             var metal = Paint(new Color(0.8f, 0.8f, 0.8f));
@@ -177,11 +178,14 @@ namespace GodArtz.Forge.Play {
             metal.SetFloat("_Glossiness", 0.95f);
             var balls = new[] { Paint(new Color(0.9f, 0.9f, 0.9f)), gray, metal };
             for (var i = 0; i < 3; i++) {
-                Box("Base", new Vector3(13.3f, 0.45f, -7f - i * 1.3f), new Vector3(0.4f, 0.9f, 0.4f), dark);
-                Shape("Referência", PrimitiveType.Sphere, _root.transform, new Vector3(13.3f, 1.2f, -7f - i * 1.3f), Vector3.one * 0.6f, balls[i]);
+                // Em arco ao lado dos céus: tudo do exterior se vê do mesmo lugar.
+                var at = Places[4].at + Quaternion.Euler(0f, 122f - i * 12f, 0f) * Vector3.forward * 5.3f;
+                Box("Base", at + new Vector3(0f, 0.45f, 0f), new Vector3(0.4f, 0.9f, 0.4f), dark);
+                Shape("Referência", PrimitiveType.Sphere, _root.transform, at + new Vector3(0f, 1.2f, 0f), Vector3.one * 0.6f, balls[i]);
             }
 
             Entrances(dark);
+            Names();
             Fitting(props, dark, red);
             Door(red, dark);
             Join();
@@ -211,9 +215,23 @@ namespace GodArtz.Forge.Play {
                     Letters(name, at + Vector3.up * 2.96f + face * new Vector3(0f, 0f, -0.125f), face.eulerAngles.y, 0.03f, Color.white);
                 }
             }
-            Gate("PALCO", Stage * 0.36f);
-            Gate("EXTERIOR", new Vector3(6.3f, 0f, -6.3f));
-            Gate("MOVIMENTO", new Vector3(4.6f, 0f, 2.72f));
+            // Longe da parede do provador: dá para passar pelos dois lados.
+            Gate("PALCO", Places[3].at * 0.62f);
+            Gate("EXTERIOR", new Vector3(5.2f, 0f, -6.75f));
+            Gate("MOVIMENTO", new Vector3(5f, 0f, 4.5f));
+        }
+
+        /// <summary>Para que lado fica cada área, em volta do círculo de partida.</summary>
+        internal static readonly Vector2[] Ways = { default, new Vector2(-7.3f, 5.6f), new Vector2(5.9f, 5.31f), new Vector2(-5.6f, -7.2f), new Vector2(6.3f, -8.1f), new Vector2(0f, -13.2f), new Vector2(5.7f, -1.2f) };
+
+        /// <summary>O número e o nome de cada área escritos no chão, lidos por quem está no meio.</summary>
+        private void Names() {
+            for (var i = 1; i < Places.Length; i++) {
+                var way = new Vector3(Ways[i].x, 0f, Ways[i].y).normalized;
+                var face = Quaternion.LookRotation(Vector3.down, way);
+                Letters(i.ToString(), way * 2.75f + Vector3.up * 0.012f, 0f, 0.05f, WallPage.Red, null, face);
+                Letters(Places[i].name.ToUpperInvariant(), way * 2.2f + Vector3.up * 0.012f, 0f, 0.024f, Color.white, null, face);
+            }
         }
 
         /// <summary>O provador: entra-se por portas de alturas conhecidas; lá dentro ficam a régua, a pista do boneco e dois assentos comuns.</summary>
@@ -308,11 +326,11 @@ namespace GodArtz.Forge.Play {
         }
 
         /// <summary>Letras de placa, lidas por quem olha na direção do giro. Todas usam o mesmo material.</summary>
-        private void Letters(string text, Vector3 at, float turn, float size, Color color, Transform parent = null) {
+        private void Letters(string text, Vector3 at, float turn, float size, Color color, Transform parent = null, Quaternion? flat = null) {
             var sign = new GameObject("Letras").AddComponent<TextMesh>();
             sign.transform.SetParent(parent != null ? parent : _root.transform, false);
             sign.transform.localPosition = at;
-            sign.transform.localRotation = Quaternion.Euler(0f, turn, 0f);
+            sign.transform.localRotation = flat ?? Quaternion.Euler(0f, turn, 0f);
             sign.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             sign.text = text;
             sign.fontSize = 90;
@@ -358,9 +376,11 @@ namespace GodArtz.Forge.Play {
             m.SetMatrix("_FfRoom", _root.transform.worldToLocalMatrix);
             m.SetFloat("_FfHalf", Half);
             Vector4 At(float x, float z, float r = 0f) => new Vector4(x, z, r);
+            Vector4 Ring(int place, float r) => At(Places[place].at.x, Places[place].at.z, r);
+            Vector4 Way(int place) => Ways[place];
             // O estúdio fica sem anel: lá o chão não pode pintar o avatar.
-            m.SetVectorArray("_FfRings", new[] { At(0f, 0f, 1.5f), At(3f, 7.6f, 0.9f), At(-8.5f, -8f, 1.5f), At(9f, -9f, 1.5f), At(8.6f, -1.7f, 1f), At(Doll.x, Doll.z, 0.7f), At(0f, 0f) });
-            m.SetVectorArray("_FfPaths", new[] { At(-7.3f, 5.6f), At(6.5f, 3.85f), At(-7.4f, -7f), At(7.9f, -7.9f), At(5.7f, -1.2f), At(0f, -13.2f), At(0f, 0f) });
+            m.SetVectorArray("_FfRings", new[] { At(0f, 0f, 1.5f), Ring(2, 0.9f), Ring(3, 1f), Ring(4, 1.2f), Ring(FitPlace, 1f), At(Doll.x, Doll.z, 0.7f), At(0f, 0f) });
+            m.SetVectorArray("_FfPaths", new[] { Way(1), Way(2), Way(3), Way(4), Way(5), Way(6), At(0f, 0f) });
             _made.Add(m);
             return m;
         }

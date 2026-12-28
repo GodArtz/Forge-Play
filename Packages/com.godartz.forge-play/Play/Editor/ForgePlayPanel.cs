@@ -10,17 +10,18 @@ using Control = VRC.SDK3.Avatars.ScriptableObjects.VRCExpressionsMenu.Control;
 namespace GodArtz.Forge.Play {
     /// <summary>Tudo do Forge Play numa peça só, usada na janela e no Inspector do objeto da cena.</summary>
     internal sealed class ForgePlayPanel : VisualElement {
-        private const string TabKey = "GodArtz.Forge.Play.Tab", HelpKey = "GodArtz.Forge.Play.Help", WalkKey = "GodArtz.Forge.Play.WindowWalking", MediaKey = "GodArtz.Forge.Play.MediaOpen";
+        private const string TabKey = "GodArtz.Forge.Play.Tab", HelpKey = "GodArtz.Forge.Play.Help", WalkKey = "GodArtz.Forge.Play.WindowWalking", MediaKey = "GodArtz.Forge.Play.MediaOpen", MenuKey = "GodArtz.Forge.Play.MenuOpen";
         private const string Automatic = "Automático (primeiro da cena)";
 
         private readonly ForgePlayer _player;
         private readonly VisualElement _media = new VisualElement();
         private readonly DropdownField _avatar;
-        private readonly Button _main, _photo, _back, _walk;
+        private readonly Button _main, _photo, _back, _walk, _still;
         private readonly Label _title, _state, _status, _menuHint, _test;
         private readonly VisualElement _top, _testRow, _running, _before, _favorites;
         private readonly Toggle _start;
         private readonly DropdownField[] _hands = new DropdownField[2];
+        private readonly GesturesTab _gestures;
         private ScrollView _outer;
         private readonly RadialView _radial;
         private readonly List<(ForgePlayTab view, Button button)> _tabs = new List<(ForgePlayTab, Button)>();
@@ -48,8 +49,10 @@ namespace GodArtz.Forge.Play {
             _avatar.AddToClassList("forge-avatar");
             _avatar.RegisterValueChangedCallback(_ => Choose(_avatar.index));
             row.Add(_avatar);
-            row.Add(_walk = ForgeTheme.Button("Andar", () => ForgePlayLauncher.SetWalking(PlaySession.Current?.Walk == null)));
-            _walk.tooltip = "Andar: primeira pessoa na aba Game. Gestos: o avatar parado, com este painel.";
+            row.Add(_walk = ForgeTheme.Button("Andar", () => { if (PlaySession.Current is { Walk: null }) ForgePlayLauncher.SetWalking(true); }));
+            _walk.tooltip = "Primeira pessoa, na aba Game";
+            row.Add(_still = ForgeTheme.Button("Gestos", () => { if (PlaySession.Current?.Walk != null) ForgePlayLauncher.SetWalking(false); }));
+            _still.tooltip = "O avatar parado, com este painel";
             row.Add(_photo = ForgeTheme.Button("Modo foto", () => StillWindow.Open(Target)));
             _photo.tooltip = "Fotografa uma cópia do avatar sem entrar no Play: pose, rosto, câmera, fundo, luz, peças e texturas";
             row.Add(_main = ForgeTheme.Button("Testar", OnMain, true));
@@ -62,17 +65,19 @@ namespace GodArtz.Forge.Play {
             _testRow.Add(release);
 
             _before = new VisualElement();
-            _before.AddToClassList("forge-wrap");
-            _start = new Toggle { text = "Começar andando", value = player != null ? player.startWalking : SessionState.GetBool(WalkKey, false), tooltip = "Já entra em primeira pessoa" };
+            _before.Add(ForgeTheme.Text("Ao testar", "forge-section"));
+            _start = new Toggle("Começar andando") { value = player != null ? player.startWalking : SessionState.GetBool(WalkKey, false), tooltip = "Já entra em primeira pessoa" };
             _start.RegisterValueChangedCallback(e => {
                 if (player == null) { SessionState.SetBool(WalkKey, e.newValue); return; }
                 Undo.RecordObject(player, "Começar andando");
                 player.startWalking = e.newValue;
                 EditorUtility.SetDirty(player);
             });
+            _start.AddToClassList("forge-switch");
             _before.Add(_start);
-            var remember = new Toggle { text = "Lembrar o último estado", value = ForgePlayMemory.Remember, tooltip = "No próximo Play, volta com os mesmos toggles ligados" };
+            var remember = new Toggle("Lembrar o último estado") { value = ForgePlayMemory.Remember, tooltip = "No próximo Play, volta com os mesmos toggles ligados" };
             remember.RegisterValueChangedCallback(e => ForgePlayMemory.Remember = e.newValue);
+            remember.AddToClassList("forge-switch");
             _before.Add(remember);
             _top.Add(_before);
 
@@ -99,27 +104,19 @@ namespace GodArtz.Forge.Play {
                 Add(scroll);
             }
 
-            var help = new Foldout { text = "Ajuda", value = SessionState.GetBool(HelpKey, false) };
+            var help = new Foldout { text = "Ajuda e teclas", value = SessionState.GetBool(HelpKey, false) };
             help.AddToClassList("forge-card");
             help.RegisterValueChangedCallback(e => { if (e.target == help) SessionState.SetBool(HelpKey, e.newValue); });
             help.Add(ForgeTheme.Text(embedded
                 ? "Com este objeto ativo na cena, apertar Play já começa o teste e o menu aparece aqui. Para usar o Play normal, desligue o objeto."
                 : "Escolha o avatar e clique em Testar. O avatar é montado pelo VRCFury e pelo Modular Avatar como no upload, e todas as camadas passam a tocar."));
             help.Add(ForgeTheme.Text("Nada é gravado no avatar: ao parar, tudo volta como estava.", "forge-hint"));
-            help.Add(ForgeTheme.Text("Teclas, andando na aba Game", "forge-section"));
-            var keys = new VisualElement();
-            keys.AddToClassList("forge-wrap");
-            foreach (var k in PlayInput.Keys) {
-                var tip = new VisualElement();
-                tip.AddToClassList("forge-tip");
-                tip.Add(ForgeTheme.Text(k[0], "forge-key"));
-                tip.Add(ForgeTheme.Text(k[1], "forge-grow", "forge-hint"));
-                keys.Add(tip);
-            }
-            help.Add(keys);
+            help.Add(ForgeTheme.Text("As teclas valem andando, na aba Game.", "forge-hint"));
+            foreach (var (title, keys) in PlayInput.Groups) Tips(help, title, keys.Select(k => (k[0], k[1])).ToArray());
             Tips(help, "Botões do mapa", new[] {
                 ("Na mira", "O botão clareia e cresce um pouco, e a mira abre. Objetos e assentos ganham um contorno branco"),
-                ("Ligado", "Vermelho com um traço branco embaixo. O som sobe ao ligar e desce ao desligar"),
+                ("Cores", "Branco: o que está escolhido. Vermelho: a ação principal da tela. Chave para a direita: ligado"),
+                ("Barras", "Arraste, clique ou gire a roda. O botão no fim volta ao padrão, e só acende quando a barra mudou"),
                 ("Apagado", "Não dá para usar agora. Com a mira nele, a frase embaixo da tela diz por quê"),
                 ("Volume dos sons", "Menu R, Options, Action Menu, Menu Volume. No quarto eles tocam mais baixo. Para usar os seus, ponha arquivos em " + MenuSounds.Folder + " com os nomes: " + string.Join(", ", MenuSounds.FileNames))
             });
@@ -152,7 +149,7 @@ namespace GodArtz.Forge.Play {
             });
             Tips(help, "Painel principal", new[] {
                 ("Abrir e fechar", "Um toque no TAB, andando, sentado ou deitado, em qualquer lugar. Ele abre ao lado da visão: vire o olhar até ele e clique. TAB ou Esc fecha, e ele se fecha sozinho quando você se afasta. Segurar o TAB continua soltando o cursor"),
-                ("Outra tecla", "Uma letra faz o mesmo que o TAB: T, F, I, J, K, L, U ou X, na engrenagem do painel. Ali também se escolhem o lado, o tamanho e o movimento do analógico nos óculos, que só vale no mapa publicado"),
+                ("Outra tecla", "Uma letra faz o mesmo que o TAB: T, F, I, J, K, L, U ou X, em Ajustes, no fim da lista do painel. Ali também se escolhem o lado, o tamanho e o movimento do analógico nos óculos, que só vale no mapa publicado"),
                 ("Lugar", "O quarto e os lugares do mapa, de onde você estiver"),
                 ("Quarto", "Os botões próprios dele: tela, nuvens, telescópio e lanternas. Embaixo, a cor, o brilho e a vibe das luzes"),
                 ("Cor em tudo", "Na página Quarto. A cor escolhida pinta também móveis, paredes, névoa, céu e água, e a barra Força diz quanto. O avatar e a tela do player ficam como são."),
@@ -173,7 +170,7 @@ namespace GodArtz.Forge.Play {
                 ("Trocar um som", "Ponha o seu arquivo em Assets/GodArtz/Sons do clima com o nome chuva fraca, chuva forte, vento, noite, gotas na cúpula, estrelas, sinos, toque de sinos, cortina ou trovão 1 a 6"),
                 ("Porta e chuva", "Quando a porta em arco se abre, a chuva entra por ela, do lado certo, e fica clara. Fechou, ela se abafa aos poucos"),
                 ("Vento e trovão", "Uma rajada só move tudo: o som do vento e a chuva. O trovão vem de um lado, e o de longe demora mais e chega surdo. No Modo dormir as rajadas são raras e só há trovão de longe, que cresce devagar"),
-                ("Reverb", "TAB, ícone do alto-falante. O som volta das paredes conforme o tamanho do lugar. Pega chuva, passos e os sons do avatar. O player fica de fora. No zero ele desliga"),
+                ("Reverb", "TAB, Reverb, no fim da lista. O som volta das paredes conforme o tamanho do lugar. Pega chuva, passos e os sons do avatar. O player fica de fora. No zero ele desliga"),
                 ("Modo dormir", "TAB, página Luz. Um botão deixa as luzes fracas e quentes, escurece a vista de fora, baixa trovão e noite e tira quem estiver perto das camas. A barra Força vai de um pouco a quase tudo apagado. De novo, tudo volta como estava"),
                 ("Modo noturno", "A barra Escuro, no painel do quarto. As luzes se apagam em ordem e esquentam, e um fio de luz no pé dos móveis mostra o caminho. A vista de fora fica"),
                 ("Escurecer quando eu deitar", "Na página Imagem. Deitado e quieto por um minuto, o quarto escurece em quatro minutos. Ao levantar, a luz volta em segundos"),
@@ -181,7 +178,7 @@ namespace GodArtz.Forge.Play {
                 ("Vidro borrado", "A vista atrás da cúpula fica macia. Liga e desliga no painel do quarto e no painel principal, em Lente. O quanto se escolhe na barra Vidros"),
                 ("Imagem mais leve", "Em Lente, Qualidade Leve tira do quarto a sombra dos cantos, a névoa e os borrados. A foto da câmera sai sem os filtros do quarto"),
                 ("Tela do quarto", "Sobe do móvel em frente à cama. Clique nele para abrir ou guardar, ou use Tela do quarto no painel (TAB), parte Player. A luz do vídeo pinta o quarto"),
-                ("Um vídeo, várias telas", "O player do mapa e o do quarto é o mesmo: pausar numa tela pausa em todas. Só a tela que você vê gasta desenho. No mapa há uma segunda tela ao lado da rampa"),
+                ("Um vídeo, várias telas", "O player do mapa e o do quarto é o mesmo: pausar numa tela pausa em todas. Só a tela que você vê gasta desenho."),
                 ("Tela no teto", "Mostra o vídeo que toca no player. Sem vídeo, um céu estrelado"),
                 ("Apagar em 15, 30 ou 60", "Tela e luzes se apagam aos poucos, e o vídeo pausa no fim. Clicar de novo desiste. Chuva junto cala a chuva também")
             });
@@ -232,16 +229,17 @@ namespace GodArtz.Forge.Play {
             });
             Tips(help, "Estúdio e céus", new[] {
                 ("Entrar e sair", "Mapa, menu R > Laboratório > Estúdio, ou andando. Ao sair, o mapa volta como estava e o estúdio fica limpo: sem cópias, pose, moldura, visual nem efeito"),
-                ("Saí sem querer", "Volte e clique em Recuperar a última montagem, embaixo da foto. Traz de volta cópias, roupa, pose, rosto, câmera, fundo, moldura e efeitos. Vale também depois de parar o teste"),
+                ("Saí sem querer", "Volte e clique nos três pontos embaixo da foto e em Recuperar. Traz de volta cópias, roupa, pose, rosto, câmera, fundo, moldura e efeitos. Vale também depois de parar o teste"),
                 ("Escolher na gaveta", "As abas ficam no alto dela. Mire num quadro para ver na foto; clique para aplicar. A roda e as setas mostram mais opções. Em Filtros estão também Desfoque, Brilho e Efeitos; em Ícones, também Moldura, Thumbnail e Camadas"),
                 ("Barras", "Embaixo dos quadros: força, cor, contraste, quente ou frio, luz geral. Mais barras mostra as outras. Arraste, clique ou gire a roda. Nos Efeitos, cada um ligado tem a sua força"),
+                ("Três pontos", "Embaixo da foto, à direita: Desfazer tudo, Tirar filtro e efeitos e Recuperar"),
                 ("Antes e depois", "Embaixo da foto. Metade sem o acabamento, metade com ele, só na tela. Desfazer volta a última mudança da foto"),
-                ("Desfazer tudo e Confirmar", "Embaixo da foto. Desfazer tudo volta ao último Confirmar, ao último preset ou à entrada no estúdio; Desfazer traz a edição de volta. Confirmar guarda o que está na foto e fica aceso quando há edição nova. Ao trocar de preset, o filtro e os ícones confirmados ficam; os outros saem"),
+                ("Desfazer tudo e Confirmar", "Embaixo da foto. Desfazer tudo, nos três pontos, volta ao último Confirmar, ao último preset ou à entrada no estúdio; Desfazer traz a edição de volta. Confirmar guarda o que está na foto e fica aceso quando há edição nova. Ao trocar de preset, o filtro e os ícones confirmados ficam; os outros saem"),
                 ("Apagar um ícone", "Abra Ícones, clique na peça e depois no X vermelho dela, ou aperte Delete. O quadro Tirar ícones tira todos"),
                 ("Câmera", "Aba Ajuste: distância, altura, para o lado, em volta, de cima ou de baixo, inclinação e lente, todas em barras, e o tamanho da foto. Câmera original volta ao começo. Pose original fica em Pose"),
                 ("A barra e a gaveta", "À esquerda da foto, a barra de assuntos: Presets, Pose, Rosto, Câmera, Fundo, Luz, Filtros e Ícones. Cada um abre uma gaveta à direita, e a foto continua inteira à vista. Clique no mesmo assunto para fechar a gaveta"),
                 ("Foto ao vivo", "Mostra você, ou a cópia quando ela está posando. Arraste a foto para girar a câmera; a roda chega perto. Ajuste fino: Câmera, na barra"),
-                ("Espelho", "No fim da barra. Ele entra no lugar da foto, com pose e rosto ao lado. Clique de novo, ou abra outro assunto, para a foto voltar"),
+                ("Espelho", "Na barra, abaixo dos Ícones. Ele entra no lugar da foto, com pose e rosto ao lado. Clique de novo, ou abra outro assunto, para a foto voltar"),
                 ("Visuais e Cenários", "12 visuais e 6 lugares para fotos, em Fundo"),
                 ("Aleatório", "Cada clique sorteia outro visual. Voltar ao anterior desfaz"),
                 ("Simples / Avançado", "Simples tem poucas barras; Avançado mostra todas as opções"),
@@ -257,7 +255,7 @@ namespace GodArtz.Forge.Play {
                 ("Gerar outro", "Embaixo dos presets, no menu R > Fotos prontas e na janela. Faz outra versão do preset em uso: pose, ângulo, luz, cores e moldura mudam, e o tema fica. Desfazer volta à anterior; Voltar como estava desfaz tudo"),
                 ("Chuva, explosão, telhado e mesa", "Vêm com os presets de cena. Debaixo do guarda-chuva não chove. A chuva também tem barra: Luz, na edição da foto"),
                 ("O que o preset muda", "Embaixo dos presets. Desligue Moldura, por exemplo, para manter a sua. Voltar como estava desfaz o último preset inteiro"),
-                ("Pose e animação", "47 poses e 9 animações do Forge, em 7 estantes, as do seu avatar e os clipes do seu projeto (Apontar…). Pausar, ‹ Quadro › e Momento escolhem o instante"),
+                ("Pose e animação", "47 poses e 9 animações do Forge, em 7 estantes, as do seu avatar e os clipes do seu projeto (Apontar…). Pausar, ‹ › e Momento escolhem o instante"),
                 ("Variar pose", "Em Pose. A mesma pose de outro jeito: peso, tronco, cabeça, braços, mãos, pernas e olhar. Cada clique faz outra. Em dupla e trio mudam todas. Sem variação volta à pose original"),
                 ("Variar ângulo", "O Forge testa 30 lugares para a câmera, olhando a pose, e fica com um que mostra o rosto e não corta mãos nem orelhas. Se uma variação de pose não couber na foto, a câmera se ajusta sozinha"),
                 ("Quanto variar e Guardar", "A barra vai de detalhes a mudanças grandes. Guardar segura Corpo, Cabeça, Braços, Pernas, Olhar ou Ângulo: o que está aceso não muda na próxima. Desfazer, embaixo da foto, volta a anterior"),
@@ -281,17 +279,25 @@ namespace GodArtz.Forge.Play {
                 ("Os seus céus", "Aba Laboratório > Céus > Adicionar arquivo: .hdr, .exr, .png ou .jpg em panorama")
             });
             if (!embedded) help.Add(ForgeTheme.Button("Adicionar à cena", ForgePlayLauncher.AddToScene));
-            page.Add(help);
-
             _running = new VisualElement();
             _running.AddToClassList("forge-columns");
             page.Add(_running);
+            page.Add(help);
 
             var side = new VisualElement();
             side.AddToClassList("forge-side");
             _running.Add(side);
-            var menu = ForgeTheme.Card(null);
-            side.Add(menu);
+            var card = ForgeTheme.Card(null);
+            side.Add(card);
+            VisualElement menu = card;
+            if (embedded) {
+                // No Inspector as mãos ficam sempre à vista, acima do menu, e o menu se recolhe.
+                card.Add(_gestures = new GesturesTab(() => ShowTab(0)));
+                var fold = new Foldout { text = "Menu do avatar", value = SessionState.GetBool(MenuKey, true) };
+                fold.AddToClassList("forge-fold");
+                fold.RegisterValueChangedCallback(e => { if (e.target == fold) SessionState.SetBool(MenuKey, e.newValue); });
+                card.Add(menu = fold);
+            } else card.Add(ForgeTheme.Text("Menu do avatar", "forge-card-title"));
             _radial = new RadialView();
             _radial.AddToClassList("forge-radial");
             _radial.Pinned += Pin;
@@ -305,6 +311,7 @@ namespace GodArtz.Forge.Play {
                 d.RegisterValueChangedCallback(_ => { if (d.index >= 0) PlaySession.Current?.Body.SetGesture(left, d.index); });
                 hands.Add(d);
             }
+            if (embedded) hands.style.display = DisplayStyle.None;
             var under = Row(menu);
             under.AddToClassList("forge-wrap");
             under.Add(_back = ForgeTheme.Button("‹ Voltar", () => PlaySession.Current?.Menu.Back()));
@@ -325,18 +332,31 @@ namespace GodArtz.Forge.Play {
             bar.AddToClassList("forge-wrap");
             bar.AddToClassList("forge-tabs");
             main.Add(bar);
-            AddTab(bar, main, "Gestos", Glyph.Hand, new GesturesTab(() => ShowTab(1)));
-            AddTab(bar, main, "Animações", Glyph.Clip, new ClipsTab());
-            AddTab(bar, main, "Corpo", Glyph.Person, new BodyTab());
-            AddTab(bar, main, "Pose", Glyph.Bone, new PoseTab());
-            AddTab(bar, main, "Contatos", Glyph.Wave, new ContactsTab());
-            AddTab(bar, main, "Mídia", Glyph.Video, new MediaTab());
-            AddTab(bar, main, "Rosto", Glyph.Face, new FaceTab());
-            AddTab(bar, main, "Laboratório", Glyph.Sun, new LabTab());
-            AddTab(bar, main, "Outros", Glyph.Ghost, new OthersTab());
-            AddTab(bar, main, "Parâmetros", Glyph.Options, new ParamsTab());
-            AddTab(bar, main, "Detalhes", Glyph.Info, new DetailsTab());
-            AddTab(bar, main, "Upload", Glyph.Up, new UploadTab());
+            VisualElement Group(string title) {
+                var g = new VisualElement();
+                g.AddToClassList("forge-group");
+                g.Add(ForgeTheme.Text(title, "forge-group-title"));
+                bar.Add(g);
+                var row = new VisualElement();
+                row.AddToClassList("forge-group-row");
+                g.Add(row);
+                return row;
+            }
+            var group = Group(embedded ? "No avatar" : "Mexer no avatar");
+            if (!embedded) AddTab(group, main, "Gestos", Glyph.Hand, new GesturesTab(() => ShowTab(1)));
+            AddTab(group, main, "Animações", Glyph.Clip, new ClipsTab());
+            AddTab(group, main, "Corpo", Glyph.Person, new BodyTab());
+            AddTab(group, main, "Pose", Glyph.Bone, new PoseTab());
+            AddTab(group, main, "Rosto", Glyph.Face, new FaceTab());
+            AddTab(group, main, "Contatos", Glyph.Wave, new ContactsTab());
+            group = Group("Lugar e som");
+            AddTab(group, main, "Laboratório", Glyph.Sun, new LabTab());
+            AddTab(group, main, "Mídia", Glyph.Video, new MediaTab());
+            AddTab(group, main, "Outros", Glyph.Ghost, new OthersTab());
+            group = Group("Conferir");
+            AddTab(group, main, "Parâmetros", Glyph.Options, new ParamsTab());
+            AddTab(group, main, "Detalhes", Glyph.Info, new DetailsTab());
+            AddTab(group, main, "Upload", Glyph.Up, new UploadTab());
             ShowTab(Mathf.Clamp(SessionState.GetInt(TabKey, 0), 0, _tabs.Count - 1));
 
             RegisterCallback<AttachToPanelEvent>(_ => {
@@ -406,6 +426,7 @@ namespace GodArtz.Forge.Play {
             for (var i = 0; i < _tabs.Count; i++) {
                 _tabs[i].view.style.display = i == index ? DisplayStyle.Flex : DisplayStyle.None;
                 _tabs[i].button.EnableInClassList("forge-tab--on", i == index);
+                _tabs[i].button.Q<MenuGlyph>().Tint = i == index ? new Color(0.09f, 0.09f, 0.1f) : Color.white;
             }
             Tick();
         }
@@ -476,7 +497,7 @@ namespace GodArtz.Forge.Play {
             var why = s != null ? null : PlaySession.WhyNot(Target) ?? ForgePlayLauncher.LastError;
             _status.text = why ?? (s == null ? "Pronto para testar." : s.Walk != null ? "Modo Andar, na aba Game. Esc mostra as teclas." : "Modo Gestos. As mudanças somem ao parar.");
             _title.text = "FORGE PLAY / " + (s != null ? s.Avatar.name : Target != null ? Target.name : "sem avatar");
-            _state.text = s != null ? "● Em teste" : why == null ? "Pronto" : "Parado";
+            _state.text = s != null ? _player != null ? "Em teste" : "TESTE · apenas no Forge" : why == null ? "Pronto" : "Parado";
             _state.EnableInClassList("forge-state--on", s != null);
             _status.EnableInClassList("forge-warning", why != null);
             _main.SetEnabled(s != null || PlaySession.WhyNot(Target) == null);
@@ -486,13 +507,15 @@ namespace GodArtz.Forge.Play {
             var s = PlaySession.Current;
             RefreshAvatars();
             _main.text = s != null ? "Parar" : "Testar";
-            _walk.text = s?.Walk != null ? "Gestos" : "Andar";
-            _walk.style.display = s != null ? DisplayStyle.Flex : DisplayStyle.None;
+            _walk.style.display = _still.style.display = s != null ? DisplayStyle.Flex : DisplayStyle.None;
+            _walk.EnableInClassList("forge-on", s?.Walk != null);
+            _still.EnableInClassList("forge-on", s != null && s.Walk == null);
             _photo.style.display = _media.style.display = _before.style.display = s == null ? DisplayStyle.Flex : DisplayStyle.None;
             _running.style.display = s != null ? DisplayStyle.Flex : DisplayStyle.None;
             _radial.Bind(s?.Menu);
             _note = null;
             RefreshFavorites();
+            _gestures?.Bind(s);
             foreach (var t in _tabs) t.view.Bind(s);
             Strip(s);
         }
@@ -514,6 +537,7 @@ namespace GodArtz.Forge.Play {
             _back.SetEnabled(!s.Menu.AtRoot);
             foreach (var b in _favorites.Children())
                 b.EnableInClassList("forge-on", b.userData is Control c && s.Menu.IsOn(c));
+            _gestures?.Tick(s);
             foreach (var t in _tabs) if (t.view.style.display == DisplayStyle.Flex) t.view.Tick(s);
         }
     }
