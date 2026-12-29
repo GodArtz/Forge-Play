@@ -19,12 +19,18 @@ namespace GodArtz.Forge.Play {
         public string text = "";
         /// <summary>Nos selos, qual é. Nos textos, "nome" e "linha" passam de um modelo para o outro.</summary>
         public string id = "";
+        /// <summary>A letra de um selo; -1 é a dele. Num texto a letra é o estilo.</summary>
+        public int font = -1;
+        /// <summary>Num texto de várias linhas: ao centro, à esquerda ou à direita, e o vão entre elas.</summary>
+        public int align;
+        public float line = 1f;
+        public List<ThumbSpan> spans = new List<ThumbSpan>();
         /// <summary>Muda quando o desenho precisa ser refeito; mover e girar não precisam.</summary>
         [NonSerialized] internal int stamp;
 
         public string Title {
             get {
-                if (kind == ThumbKind.Text) return text == "" ? "Texto vazio" : text;
+                if (kind == ThumbKind.Text) return text.Trim() == "" ? "Texto vazio" : text.Length > 60 ? text.Substring(0, 60).Replace('\n', ' ') + "…" : text.Replace('\n', ' ');
                 if (kind == ThumbKind.Badge) return "Selo " + text;
                 return (kind == ThumbKind.Frame ? "Moldura " : kind == ThumbKind.Mark ? "Marca " : "") + ThumbArt.Names(kind)[Mathf.Clamp(style, 0, ThumbArt.Names(kind).Length - 1)];
             }
@@ -35,7 +41,7 @@ namespace GodArtz.Forge.Play {
     /// O editor de thumbnail: as peças em camadas, da de trás para a da frente, e tudo o que se faz com elas.
     /// Fica guardado neste computador, por projeto. Nada vai para a cena nem para o avatar.
     /// </summary>
-    public static class Thumb {
+    public static partial class Thumb {
         [Serializable] private sealed class Sheet { public List<ThumbPiece> pieces = new List<ThumbPiece>(); }
         [Serializable] private sealed class Shelf { public List<Kept> all = new List<Kept>(); }
         [Serializable] internal sealed class Kept { public string name; public string json; [NonSerialized] public List<ThumbPiece> pieces; }
@@ -64,7 +70,6 @@ namespace GodArtz.Forge.Play {
         public static IReadOnlyList<ThumbPiece> Pieces => _pieces ??= Load();
         /// <summary>Muda a cada alteração de qualquer peça.</summary>
         public static int Version { get; private set; }
-        public static ThumbPiece Selected { get; private set; }
         /// <summary>As peças saem na foto.</summary>
         public static bool On {
             get => _lent ? _lentOn : PlayerPrefs.GetInt(OnKey, 0) != 0;
@@ -100,7 +105,7 @@ namespace GodArtz.Forge.Play {
 
         /// <summary>Passa a mostrar estas peças, sem guardar nada. GiveBack devolve a folha do estúdio.</summary>
         internal static void Lend(string json, bool on) {
-            var at = _lent && Selected != null ? _pieces.IndexOf(Selected) : -1;
+            var at = _lent ? Marked() : Array.Empty<int>();
             if (!_lent) _lentLook = 0;
             _lent = true;
             _lentOn = on;
@@ -109,7 +114,7 @@ namespace GodArtz.Forge.Play {
             if (badge != null) _lentLook = badge.style;
             Past.Clear();
             Next.Clear();
-            Selected = at >= 0 && at < _pieces.Count ? _pieces[at] : null;
+            Remark(at);
             Writing = false;
             _what = null;
             Version++;
@@ -138,7 +143,7 @@ namespace GodArtz.Forge.Play {
         private static List<ThumbPiece> Read(string json) {
             try {
                 var all = JsonUtility.FromJson<Sheet>(json)?.pieces ?? new List<ThumbPiece>();
-                foreach (var p in all) p.stamp = ++_count;
+                foreach (var p in all) { p.stamp = ++_count; p.text ??= ""; p.spans ??= new List<ThumbSpan>(); }
                 return all;
             } catch (ArgumentException) { return new List<ThumbPiece>(); }
         }
@@ -242,11 +247,11 @@ namespace GodArtz.Forge.Play {
 
         private static void Step(List<string> from, List<string> to) {
             if (from.Count == 0) return;
-            var at = Selected == null ? -1 : _pieces.IndexOf(Selected);
+            var at = Marked();
             to.Add(Write(Pieces));
             _pieces = Read(from[from.Count - 1]);
             from.RemoveAt(from.Count - 1);
-            Selected = at >= 0 && at < _pieces.Count ? _pieces[at] : null;
+            Remark(at);
             Writing = false;
             _what = null;
             Changed();
@@ -256,7 +261,7 @@ namespace GodArtz.Forge.Play {
         // Peças ----------------------------------------------------------------------------
 
         public static void Select(ThumbPiece p) {
-            if (Selected == p) return;
+            if (Selected == p && !Grouped) return;
             Selected = p;
             Writing = false;
             Version++;
@@ -332,7 +337,7 @@ namespace GodArtz.Forge.Play {
             if (p == null || !Pieces.Contains(p)) return;
             Before(null);
             _pieces.Remove(p);
-            if (Selected == p) { Selected = null; Writing = false; }
+            if (Selected == p) { Selected = null; Writing = false; } else Others.Remove(p);
             Changed();
             Store();
         }
@@ -347,39 +352,20 @@ namespace GodArtz.Forge.Play {
             Store();
         }
 
-        public static void Double() {
-            if (Selected == null) return;
-            var p = JsonUtility.FromJson<ThumbPiece>(JsonUtility.ToJson(Selected));
-            p.x = Mathf.Min(p.x + 60f, 1560f);
-            p.y = Mathf.Min(p.y + 60f, 1160f);
-            if (p.kind == ThumbKind.Text) p.id = "";
-            Put(p);
-        }
-
-        /// <param name="way">1 traz para a frente, -1 manda para trás.</param>
-        public static void Raise(int way) {
-            var at = Selected == null ? -1 : _pieces.IndexOf(Selected);
-            var to = at + way;
-            if (at < 0 || to < 0 || to >= _pieces.Count) return;
-            Before(null);
-            _pieces.RemoveAt(at);
-            _pieces.Insert(to, Selected);
-            Changed();
-            Store();
-        }
-
-        /// <summary>Muda a peça escolhida. As mudanças seguidas de mesmo nome se desfazem juntas.</summary>
+        /// <summary>Muda a peça escolhida, ou o grupo inteiro. As mudanças seguidas de mesmo nome se desfazem juntas.</summary>
         /// <param name="redraw">Falso quando só o lugar mudou.</param>
         public static void Edit(string what, Action<ThumbPiece> change, bool redraw = true, ThumbPiece of = null) {
-            var p = of ?? Selected;
-            if (p == null) return;
+            var all = of != null ? new[] { of } : Chosen;
+            if (all.Count == 0) return;
             Before(what);
-            change(p);
-            Changed(redraw ? p : null);
+            foreach (var p in all) {
+                change(p);
+                if (redraw) p.stamp = ++_count;
+            }
+            Changed();
         }
 
         public static void Hide(ThumbPiece p) => Edit(null, q => q.hidden = !q.hidden, false, p);
-        public static void Middle() => Edit(null, p => { p.x = 800f; p.turn = 0f; }, false);
         public static void Flip() => Edit(null, p => p.flip = !p.flip, false);
 
         public static Color InkOf(ThumbPiece p, int ink) => ink == 0 ? p.a : ink == 1 ? p.b : ink == 2 ? p.rim : p.dark;
@@ -387,6 +373,7 @@ namespace GodArtz.Forge.Play {
         public static void Paint(Color c, int? ink = null) {
             var i = ink ?? Ink;
             Edit("cor" + i, p => {
+                if (Worded(p) && i == LetterInk(p)) Even(p, s => s.inked = false);
                 if (i == 0) p.a = c;
                 else if (i == 1) p.b = c;
                 else if (i == 2) { p.rim = c; if (p.edge <= 0f) p.edge = 0.5f; }
@@ -394,17 +381,15 @@ namespace GodArtz.Forge.Play {
             });
         }
 
-        public static void Say(string text) => Edit("texto", p => p.text = text);
-        public static void Font(int k) => Edit(null, p => p.style = k);
 
         // Barras ----------------------------------------------------------------------------
 
         private static Knob Bar(string name, string unit, float min, float max, float normal, float step, Func<ThumbPiece, float> get, Action<ThumbPiece, float> set, string tip, bool redraw = true) => new Knob {
-            name = name, unit = unit, min = min, max = max, normal = normal, step = step, tip = tip, get = () => Selected == null ? normal : get(Selected), set = v => { if (Selected != null && !Mathf.Approximately(get(Selected), v)) Edit(name, p => set(p, v), redraw); }
+            name = name, unit = unit, min = min, max = max, normal = normal, step = step, tip = tip, get = () => Selected == null ? normal : get(Selected), set = v => { if (Chosen.Any(p => !Mathf.Approximately(get(p), v))) Edit(name, p => set(p, v), redraw); }
         };
 
         private static readonly Knob
-            Scale = Bar("Tamanho", "×", 0.2f, 4f, 1f, 0.05f, p => p.size, (p, v) => p.size = v, "Também com a roda, em cima da peça"),
+            Scale = new Knob { name = "Tamanho", unit = "×", min = MinSize, max = MaxSize, normal = 1f, step = 0.05f, tip = "Também com a roda, em cima da peça. Num grupo, todas mudam na mesma proporção", get = () => Selected?.size ?? 1f, set = v => { if (Selected != null) Resize(v); } },
             Turn = Bar("Giro", "°", -180f, 180f, 0f, 1f, p => p.turn, (p, v) => p.turn = v, "Também pela bolinha acima da peça", false),
             Glass = Bar("Opacidade", "", 0.05f, 1f, 1f, 0.05f, p => p.alpha, (p, v) => p.alpha = v, "Menor deixa a foto aparecer", false),
             Rim = Bar("Contorno", "", 0f, 1f, 0f, 0.05f, p => p.edge, (p, v) => p.edge = v, "Grossura da linha em volta"),
@@ -412,13 +397,16 @@ namespace GodArtz.Forge.Play {
             Wide = Bar("Largura", "×", 0.3f, 4f, 1f, 0.05f, p => p.wide, (p, v) => p.wide = v, "Estica só para os lados"),
             Tall = Bar("Altura", "×", 0.3f, 4f, 1f, 0.05f, p => p.tall, (p, v) => p.tall = v, "Estica só para cima e para baixo"),
             Thick = Bar("Grossura", "×", 0.3f, 3f, 1f, 0.05f, p => p.thick, (p, v) => p.thick = v, "Quanto a moldura entra na foto"),
-            Space = Bar("Espaço das letras", "×", 0.3f, 4f, 1f, 0.05f, p => p.wide, (p, v) => p.wide = v, "Maior afasta uma letra da outra");
+            Space = Bar("Espaço das letras", "×", 0.3f, 4f, 1f, 0.05f, p => p.wide, (p, v) => p.wide = v, "Maior afasta uma letra da outra"),
+            Lines = Bar("Espaço das linhas", "×", 0.5f, 2.5f, 1f, 0.05f, p => p.line, (p, v) => p.line = v, "Só num texto de mais de uma linha");
         private static readonly Knob[]
-            OfFrame = { Thick, Scale, Glass, Rim, Shade, Turn }, OfText = { Scale, Rim, Shade, Turn, Space, Glass },
-            OfBadge = { Scale, Rim, Shade, Turn, Glass }, OfArt = { Scale, Turn, Wide, Tall, Rim, Shade, Glass };
+            OfFrame = { Thick, Scale, Glass, Rim, Shade, Turn }, OfText = { Scale, Rim, Shade, Turn, Space, Lines, Glass },
+            OfBadge = { Scale, Rim, Shade, Turn, Glass }, OfMany = { Scale, Rim, Shade, Turn, Glass }, OfArt = { Scale, Turn, Wide, Tall, Rim, Shade, Glass };
 
         /// <summary>As barras que fazem sentido para a peça escolhida.</summary>
-        public static Knob[] Knobs => Selected == null ? Array.Empty<Knob>() : Selected.kind == ThumbKind.Frame ? OfFrame : Selected.kind == ThumbKind.Text ? OfText : Selected.kind == ThumbKind.Badge ? OfBadge : OfArt;
+        public static Knob[] Knobs => Selected == null ? Array.Empty<Knob>() : Grouped && Others.Any(p => Family(p) != Family(Selected)) ? OfMany : Selected.kind == ThumbKind.Frame ? OfFrame : Selected.kind == ThumbKind.Text ? OfText : Selected.kind == ThumbKind.Badge ? OfBadge : OfArt;
+
+        private static int Family(ThumbPiece p) => p.kind == ThumbKind.Frame ? 0 : p.kind == ThumbKind.Text ? 1 : p.kind == ThumbKind.Badge ? 2 : 3;
 
         // Teclado ---------------------------------------------------------------------------
 
@@ -433,7 +421,9 @@ namespace GodArtz.Forge.Play {
                 else if (c == '\n' || c == '\r') { Writing = false; break; }
                 else if (!char.IsControl(c)) text += c;
             }
-            if (text.Length > 60) text = text.Substring(0, 60);
+            // Um texto comprido, feito no Modo foto, não é cortado aqui.
+            var most = Mathf.Max(60, Selected.text.Length);
+            if (text.Length > most) text = text.Substring(0, most);
             if (text != Selected.text) Say(text);
             if (!Writing) Store();
         }
@@ -456,7 +446,7 @@ namespace GodArtz.Forge.Play {
             p.text = AvatarTraits.All.First(t => t.id == id).name;
             // O selo novo copia a cara dos que já estão na foto.
             var like = Pieces.LastOrDefault(q => q.kind == ThumbKind.Badge);
-            if (like != null) { p.style = like.style; p.size = like.size; p.a = like.a; p.b = like.b; p.rim = like.rim; p.edge = like.edge; p.shade = like.shade; p.dark = like.dark; p.alpha = like.alpha; }
+            if (like != null) { p.style = like.style; p.size = like.size; p.a = like.a; p.b = like.b; p.rim = like.rim; p.edge = like.edge; p.shade = like.shade; p.dark = like.dark; p.alpha = like.alpha; p.font = like.font; }
             return p;
         }
 
@@ -493,7 +483,7 @@ namespace GodArtz.Forge.Play {
             if (Selected == null || Selected.kind != ThumbKind.Badge) return;
             Before(null);
             foreach (var p in Pieces) if (p.kind == ThumbKind.Badge && p != Selected) {
-                p.a = Selected.a; p.b = Selected.b; p.rim = Selected.rim; p.dark = Selected.dark; p.edge = Selected.edge; p.shade = Selected.shade; p.size = Selected.size; p.alpha = Selected.alpha;
+                p.a = Selected.a; p.b = Selected.b; p.rim = Selected.rim; p.dark = Selected.dark; p.edge = Selected.edge; p.shade = Selected.shade; p.size = Selected.size; p.alpha = Selected.alpha; p.font = Selected.font;
                 p.stamp = ++_count;
             }
             Line(null, _row);
@@ -502,7 +492,7 @@ namespace GodArtz.Forge.Play {
         }
 
         internal static Vector2 BadgeSize(ThumbPiece p) {
-            var letters = p.text.Length * 19.5f;
+            var letters = ThumbView.Letters(p);
             var s = p.style == 1 ? new Vector2(92f, 92f) : p.style == 2 ? new Vector2(Mathf.Max(132f, letters * 0.72f + 28f), 132f) : new Vector2(letters + 104f, 72f);
             return s * p.size;
         }
@@ -592,7 +582,7 @@ namespace GodArtz.Forge.Play {
                 p.stamp = ++_count;
                 if (p.kind != ThumbKind.Text || p.id == "") continue;
                 var mine = Pieces.FirstOrDefault(q => q.kind == ThumbKind.Text && q.id == p.id && q.text != "");
-                if (mine != null) p.text = mine.text;
+                if (mine != null) { p.text = mine.text; p.spans = mine.spans.Select(s => s.Copy()).ToList(); }
                 else if (p.id == "nome" && dress) p.text = AvatarTraits.Name;
             }
             if (dress) {

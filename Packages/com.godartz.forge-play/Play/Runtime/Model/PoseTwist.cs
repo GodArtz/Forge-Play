@@ -150,8 +150,12 @@ namespace GodArtz.Forge.Play {
         /// <summary>Outros lugares para um braço que estava solto.</summary>
         internal static void Loose(PoseSculptor s, int side, int kind) {
             if (kind == PoseTwist.Hip) OnHip(s, side);
-            else if (kind == PoseTwist.Back) s.Reach(side, s.NearHips(side, s.Wide * 0.3f, s.Leg * 0.16f, -s.Deep * 1.25f), V(1f, 0f, -0.5f), V(-0.8f, -0.5f, 0f), V(0f, 0f, -1f));
-            else s.Reach(side, Vector3.Lerp(s.At(Of(Bone.LeftUpperLeg, side)), s.At(Of(Bone.LeftLowerLeg, side)), 0.3f) + V(side * 1f, 0f, 0.6f) * s.Thigh * 1.15f, V(1f, -0.2f, -0.5f), V(-0.12f, -1f, 0.25f), V(-0.35f, 0f, -1f));
+            else {
+                if (kind == PoseTwist.Back) s.Reach(side, s.NearHips(side, s.Wide * 0.3f, s.Leg * 0.16f, -s.Deep * 1.25f), V(1f, 0f, -0.5f), V(-0.8f, -0.5f, 0f), V(0f, 0f, -1f));
+                else s.Reach(side, Vector3.Lerp(s.At(Of(Bone.LeftUpperLeg, side)), s.At(Of(Bone.LeftLowerLeg, side)), 0.3f) + V(side * 1f, 0f, 0.6f) * s.Thigh * 1.15f, V(1f, -0.2f, -0.5f), V(-0.12f, -1f, 0.25f), V(-0.35f, 0f, -1f));
+                if (kind == PoseTwist.Back) s.TouchTrunk(side, new Vector3(0.45f, 0f, -1f));
+                else s.Touch(side, PoseSculptor.OnLegs);
+            }
         }
     }
 
@@ -185,6 +189,7 @@ namespace GodArtz.Forge.Play {
                 foreach (var t in recipe.moves ? new[] { 0f, 0.25f, 0.5f, 0.75f } : new[] { 0.25f }) {
                     Reset();
                     recipe.shape(this, t);
+                    if (!recipe.seal) Free();
                     Measure(c);
                 }
             } finally { Twist = null; }

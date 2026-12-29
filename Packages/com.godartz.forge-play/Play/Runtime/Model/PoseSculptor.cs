@@ -64,6 +64,7 @@ namespace GodArtz.Forge.Play {
                     _bones[b] = g;
                     _at[b] = g.position;
                     _turn[b] = g.rotation;
+                    _stand[b] = g.localToWorldMatrix;
                 }
                 _handler = new HumanPoseHandler(animator.avatar, _ghost.transform);
             } catch {
@@ -177,6 +178,7 @@ namespace GodArtz.Forge.Play {
             Outline();
             foreach (var kv in _local) kv.Key.SetLocalPositionAndRotation(kv.Value.at, kv.Value.turn);
             Facing = 0f;
+            _touched[0] = _touched[1] = false;
             Twist?.Begin();
             Begin();
         }
@@ -292,10 +294,12 @@ namespace GodArtz.Forge.Play {
         public HumanPose Strike(PoseRecipe recipe, float at, bool flip) {
             Reset();
             recipe.shape(this, at);
+            if (!recipe.seal) Free();
             // Uma pose só: o selo tem um lugar só.
             Track = Seal != null && recipe.seal ? new SealTrack(1) : null;
             if (Track != null) Record(Track, 0, flip);
             _handler.GetHumanPose(ref _pose);
+            Read();
             var turn = Quaternion.Euler(0f, Facing, 0f);
             var pose = new HumanPose { bodyPosition = turn * _pose.bodyPosition, bodyRotation = turn * _pose.bodyRotation, muscles = (float[])_pose.muscles.Clone() };
             if (!flip) return pose;
@@ -304,6 +308,15 @@ namespace GodArtz.Forge.Play {
             pose.bodyRotation = new Quaternion(q.x, -q.y, -q.z, q.w);
             pose.bodyPosition.x = -pose.bodyPosition.x;
             return pose;
+        }
+
+        /// <summary>A pose pronta osso por osso, para a pose manual segurar num corpo que anda.</summary>
+        internal PoseShot Shot(PoseRecipe recipe) {
+            Twist = null;
+            Strike(recipe, recipe.moves ? 0f : 0.25f, false);
+            var shot = new PoseShot { rig = _animator.avatar, hips = _bones[Bone.Hips].localPosition };
+            foreach (var b in _bones) shot.turns[b.Key] = b.Value.localRotation;
+            return shot;
         }
 
         // Gravar ---------------------------------------------------------------------
@@ -327,8 +340,9 @@ namespace GodArtz.Forge.Play {
             for (var f = 0; f < frames; f++) {
                 Reset();
                 shape(this, f / (float)frames);
-                if (Track != null) Record(Track, f, flip);
+                if (Track == null) Free(); else Record(Track, f, flip);
                 _handler.GetHumanPose(ref _pose);
+                if (f == frames / 4) Read();
                 var turn = Quaternion.Euler(0f, Facing, 0f);
                 var at = turn * _pose.bodyPosition;
                 var q = turn * _pose.bodyRotation;
@@ -344,7 +358,9 @@ namespace GodArtz.Forge.Play {
             }
             foreach (var v in values) v[frames] = v[0];
             foreach (var n in new[] { "RootT.x", "RootT.y", "RootT.z", "RootQ.x", "RootQ.y", "RootQ.z", "RootQ.w" }) names.Add(n);
-            return Write(name, seconds, names, values, true);
+            var clip = Write(name, seconds, names, values, true);
+            _inClip[clip] = Rested;
+            return clip;
         }
 
         /// <summary>O músculo do outro lado do corpo; os do meio trocam de sentido.</summary>
@@ -432,6 +448,9 @@ namespace GodArtz.Forge.Play {
             for (var i = 0; i < 15; i++) all[i] = i == 0 ? root : i < 3 ? tip : curl;
             return new HandShape("Selo", new float[5], new[] { spread, 0f, 0f, 0f, 0f }) { _joints = all };
         }
+
+        /// <summary>Dedos moldados ao que tocam, junta por junta.</summary>
+        internal static HandShape Molded(float[] joints, float[] spread) => new HandShape("Apoiada", new float[5], spread) { _joints = joints };
 
         public static readonly HandShape Relaxed = new HandShape("Relaxada", new[] { 0.25f, 0.45f, 0.35f, 0.25f, 0.2f }, null, 0.15f);
         public static readonly HandShape[] All = {

@@ -123,3 +123,29 @@
 .forge--tiny .forge-param-value { width: 100px; }
 
 .forge-thumb { width: 112px; height: 63px; margin-right: 8px; flex-shrink: 0; background-color: #141416; }
+
+/* Modo foto: os dois modos ocupam a largura da foto, e a etiqueta no canto diz qual está ligado. */
+.forge-modes { flex-direction: row; flex-shrink: 0; margin-bottom: 6px; background-color: #1D1D21; border-radius: 8px; padding: 2px; }
+.forge-mode { flex-grow: 1; flex-basis: 0; min-width: 0; font-size: 13px; padding-top: 7px; padding-bottom: 7px; }
+.forge-mode-tag { position: absolute; left: 10px; top: 10px; background-color: #E53935; color: #FFFFFF; -unity-font-style: bold; font-size: 11px; border-radius: 9px; padding: 2px 9px; }
+.forge-bone-tag { position: absolute; background-color: rgba(12, 12, 14, 0.82); color: #FFFFFF; font-size: 11px; border-radius: 5px; padding: 2px 7px; }
+.forge-mode-tag--flat { background-color: #2F7DE1; }
+.forge-badge-number { position: absolute; width: 20px; height: 16px; font-size: 10px; color: #FFFFFF; -unity-font-style: bold; -unity-text-align: middle-center; padding: 0; margin: 0; }
+.forge-under { flex-direction: row; flex-wrap: wrap; flex-shrink: 0; margin-top: 2px; padding-left: 10px; border-left-width: 2px; border-left-color: #E53935; }
+
+/* Roupas do Modo foto: cada peça com a miniatura dela. */
+.forge-tile { width: 92px; padding: 3px; margin: 2px; border-radius: 7px; border-width: 1px; border-color: #3C3C44; background-color: #26262B; flex-shrink: 0; align-items: stretch; flex-direction: column; }
+.forge-tile:hover { border-color: #8A8A96; background-color: #303036; }
+.forge-tile--on, .forge-tile--on:hover { border-color: #ECECEE; background-color: #ECECEE; }
+.forge-tile--on .forge-tile-name { color: #17171A; -unity-font-style: bold; }
+.forge-tile--off > .forge-tile-image { opacity: 0.35; }
+.forge-tile-image { height: 78px; border-radius: 5px; background-color: #212126; }
+.forge-tile-name { font-size: 10px; color: #E4E4E7; -unity-text-align: middle-center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin: 2px 0 0 0; }
+.forge .forge-tile .forge-tile-button { padding: 1px 4px; margin: 2px 0 0 0; font-size: 10px; }
+.forge-piece-image { width: 104px; height: 104px; border-radius: 6px; margin-right: 8px; flex-shrink: 0; background-color: #212126; }
+.forge-skin-image { width: 64px; height: 64px; border-radius: 5px; margin-right: 8px; flex-shrink: 0; background-color: #141416; }
+
+/* Escolher várias peças no 2D, e o campo de texto com mais de uma linha. */
+.forge-rope { position: absolute; border-width: 1px; border-color: #FFFFFF; background-color: rgba(255, 255, 255, 0.14); }
+.forge-words { min-height: 58px; }
+.forge-words > .unity-base-field__input { white-space: normal; align-items: flex-start; min-height: 54px; }

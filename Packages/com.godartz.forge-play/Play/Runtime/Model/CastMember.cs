@@ -24,6 +24,8 @@ namespace GodArtz.Forge.Play {
         public ModelMove move;
         /// <summary>O jeito desta vez, ou null: a pose como foi feita.</summary>
         public PoseTwist twist;
+        /// <summary>O clipe da pose do Forge que está nela, com os dedos que tocam o corpo.</summary>
+        public AnimationClip posed;
         /// <summary>O selo dela, onde ele fica na pose de agora e a peça que o mostra.</summary>
         public SealLook seal;
         public SealTrack track;

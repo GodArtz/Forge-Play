@@ -26,7 +26,11 @@ namespace GodArtz.Forge.Play {
         private ThumbPiece _held;
         private Grip _grip;
         private Vector2 _from, _was;
-        private float _size0, _turn0;
+        /// <summary>Como estava cada uma das escolhidas quando o arrasto começou.</summary>
+        private readonly List<(ThumbPiece piece, Vector2 at, float size, float turn)> _start = new List<(ThumbPiece, Vector2, float, float)>();
+        private readonly List<VisualElement> _marks = new List<VisualElement>();
+        private int _take;
+        private bool _moved;
 
         /// <summary>A imagem pronta, com a cor multiplicada pela transparência.</summary>
         public Texture Image => _shown;
@@ -109,22 +113,29 @@ namespace GodArtz.Forge.Play {
         }
 
         private static Vector2 SizeAt(Rect r) => new Vector2(Mathf.Min(r.xMax, 1540f), Mathf.Min(r.yMax, 1140f));
+        /// <summary>O quadro com as bolinhas: a peça escolhida com o giro dela, ou o que cerca o grupo, reto.</summary>
+        private (Vector2 at, Vector2 size, float turn) Hold() {
+            if (!Thumb.Grouped) { var p = Thumb.Selected; return (new Vector2(p.x, p.y), SizeOf(p), p.turn); }
+            var r = Thumb.Around(Thumb.Chosen);
+            return (r.center, r.size, 0f);
+        }
+
         /// <summary>Acima da peça; na que encosta no alto da foto, dentro dela.</summary>
-        private Vector2 TurnAt(Rect r) => new Vector2(r.center.x, Thumb.Selected != null && Thumb.Selected.y - r.height * 0.5f < 80f ? r.yMin + 60f : r.yMin - 56f);
+        private Vector2 TurnAt(Rect r) => new Vector2(r.center.x, Thumb.Selected != null && Hold().at.y - r.height * 0.5f < 80f ? r.yMin + 60f : r.yMin - 56f);
 
         private static readonly Vector2 Sheet = new Vector2(ThumbArt.Wide, ThumbArt.High);
         /// <summary>O X fica fora do canto de cima. Se ali já não é foto, passa para outro canto ou para a beirada.</summary>
         private Vector2 EraseAt(Rect r) {
-            if (!(Thumb.Selected is { } p)) return r.min;
+            if (Thumb.Selected == null) return r.min;
+            var (o, _, turn) = Hold();
             foreach (var q in new[] { new Vector2(r.xMax + 30f, r.yMin - 30f), new Vector2(r.xMin - 30f, r.yMin - 30f), new Vector2(r.xMin - 30f, r.yMax + 30f) }) {
-                Vector2 at = new Vector2(p.x, p.y) + (Vector2)(Quaternion.Euler(0f, 0f, p.turn) * (q - r.center));
+                Vector2 at = o + (Vector2)(Quaternion.Euler(0f, 0f, turn) * (q - r.center));
                 if (at.x > 34f && at.y > 34f && at.x < Sheet.x - 34f && at.y < Sheet.y - 34f) return q;
             }
             // Num canto da foto nenhum dos três aparece: vai para a beirada mais perto do primeiro.
-            var middle = new Vector2(p.x, p.y);
-            var to = middle + (Vector2)(Quaternion.Euler(0f, 0f, p.turn) * (new Vector2(r.xMax, r.yMin) - r.center));
+            var to = o + (Vector2)(Quaternion.Euler(0f, 0f, turn) * (new Vector2(r.xMax, r.yMin) - r.center));
             to = new Vector2(Mathf.Clamp(to.x, 40f, Sheet.x - 40f), Mathf.Clamp(to.y, 40f, Sheet.y - 40f));
-            return (Vector2)(Quaternion.Euler(0f, 0f, -p.turn) * (to - middle)) + r.center;
+            return (Vector2)(Quaternion.Euler(0f, 0f, -turn) * (to - o)) + r.center;
         }
 
         // Quadro ---------------------------------------------------------------------------
@@ -132,6 +143,7 @@ namespace GodArtz.Forge.Play {
         public void Tick() {
             if (!Awake) {
                 Awake = true;
+                Thumb.Measure = SizeOf;
                 _ui.Target = _sheet;
                 Clear(_shown);
             }
@@ -187,20 +199,36 @@ namespace GodArtz.Forge.Play {
             WallPage.Show(_aids, on);
             if (!on) return;
             WallPage.Show(_guides, Thumb.Guides);
-            WallPage.Show(_middleX, _held != null && _grip == Grip.Body && Mathf.Abs(_held.x - 800f) < 0.5f);
-            WallPage.Show(_middleY, _held != null && _grip == Grip.Body && Mathf.Abs(_held.y - 600f) < 0.5f);
             var here = p != null && !p.hidden && _views.TryGetValue(p, out _);
+            var (o, size, turn) = here ? Hold() : default;
+            WallPage.Show(_middleX, here && _held != null && _grip == Grip.Body && Mathf.Abs(o.x - 800f) < 0.5f);
+            WallPage.Show(_middleY, here && _held != null && _grip == Grip.Body && Mathf.Abs(o.y - 600f) < 0.5f);
             WallPage.Show(_box, here);
-            if (!here) return;
-            var r = _views[p].view.layout;
-            if (float.IsNaN(r.width)) return;
-            _box.style.width = r.width;
-            _box.style.height = r.height;
-            _box.style.left = p.x;
-            _box.style.top = p.y;
-            _box.style.translate = new Translate(Length.Percent(-50f), Length.Percent(-50f));
-            _box.style.rotate = new Rotate(p.turn);
+            // Num grupo, uma linha fina diz quem está nele.
+            var all = here && Thumb.Grouped ? Thumb.Chosen : Array.Empty<ThumbPiece>();
+            while (_marks.Count < all.Count) {
+                var m = WallPage.Area(_aids, 0f, 0f, 10f, 10f, Color.clear);
+                m.style.borderLeftWidth = m.style.borderRightWidth = m.style.borderTopWidth = m.style.borderBottomWidth = 4f;
+                _marks.Add(m);
+            }
+            for (var i = 0; i < _marks.Count; i++) {
+                WallPage.Show(_marks[i], i < all.Count);
+                if (i >= all.Count) continue;
+                var c = all[i] == p ? WallPage.Red : new Color(1f, 1f, 1f, 0.85f);
+                _marks[i].style.borderLeftColor = _marks[i].style.borderRightColor = _marks[i].style.borderTopColor = _marks[i].style.borderBottomColor = c;
+                Fit(_marks[i], new Vector2(all[i].x, all[i].y), SizeOf(all[i]), all[i].turn);
+            }
+            if (!here || size == Vector2.zero) return;
+            Fit(_box, o, size, turn);
             _box.MarkDirtyRepaint();
+        }
+
+        private static void Fit(VisualElement e, Vector2 at, Vector2 size, float turn) {
+            e.style.width = size.x;
+            e.style.height = size.y;
+            e.style.left = at.x - size.x * 0.5f;
+            e.style.top = at.y - size.y * 0.5f;
+            e.style.rotate = new Rotate(turn);
         }
 
         // Mouse em cima da foto ------------------------------------------------------------
@@ -236,14 +264,22 @@ namespace GodArtz.Forge.Play {
 
         /// <summary>Um clique na foto. Falso quando não pegou peça nenhuma e a câmera pode girar.</summary>
         /// <param name="at">De 0 a 1, com a origem em cima.</param>
-        public bool Press(Vector2 at) {
+        /// <param name="join">Junta a peça às já escolhidas, ou tira dela.</param>
+        public bool Press(Vector2 at, bool join = false) {
             at = new Vector2(at.x * ThumbArt.Wide, at.y * ThumbArt.High);
             _held = null;
             _grip = Grip.None;
+            _moved = false;
             var p = Thumb.Selected;
+            if (join) {
+                p = At(at);
+                if (p == null) return false;
+                Thumb.Join(p);
+                return true;
+            }
+            var (o, s, turn) = p != null ? Hold() : default;
             if (p != null && !p.hidden) {
-                var s = SizeOf(p);
-                var q = Inside(p, at) + s * 0.5f;
+                var q = (Vector2)(Quaternion.Euler(0f, 0f, -turn) * (at - o)) + s * 0.5f;
                 var r = new Rect(Vector2.zero, s);
                 // Numa peça pequena as bolinhas ficam juntas: vale a mais perto.
                 var near = 40f;
@@ -253,14 +289,16 @@ namespace GodArtz.Forge.Play {
             if (_grip == Grip.None) {
                 p = At(at);
                 if (p == null) { Thumb.Select(null); return false; }
-                Thumb.Select(p);
+                // Uma do grupo leva todas; só o clique parado fica com ela.
+                if (!Thumb.IsChosen(p)) Thumb.Select(p);
                 _grip = Grip.Body;
             }
             _held = p;
             _from = at;
-            _was = new Vector2(p.x, p.y);
-            _size0 = p.size;
-            _turn0 = p.turn;
+            _was = Hold().at;
+            _take++;
+            _start.Clear();
+            foreach (var c in Thumb.Chosen) _start.Add((c, new Vector2(c.x, c.y), c.size, c.turn));
             return true;
         }
 
@@ -268,32 +306,53 @@ namespace GodArtz.Forge.Play {
             if (_held == null) return;
             at = new Vector2(at.x * ThumbArt.Wide, at.y * ThumbArt.High);
             Vector2 a = _from - _was, b = at - _was;
+            if (!_moved && (b - a).magnitude < 6f) return;
+            _moved = true;
+            // Cada arrasto se desfaz sozinho, por mais que demore.
+            var key = " " + _take;
+            void All(string what, bool redraw, Action<ThumbPiece, Vector2, float, float> change) => Thumb.Edit(what + key, p => {
+                var i = _start.FindIndex(s => s.piece == p);
+                if (i >= 0) change(p, _start[i].at, _start[i].size, _start[i].turn);
+            }, redraw);
+            var many = _start.Count > 1;
+            void To(ThumbPiece p, Vector2 to) { p.x = Mathf.Clamp(to.x, 0f, ThumbArt.Wide); p.y = Mathf.Clamp(to.y, 0f, ThumbArt.High); }
             if (_grip == Grip.Body) {
                 var to = _was + at - _from;
                 // Perto do meio ela gruda nele.
                 if (Mathf.Abs(to.x - 800f) < Snap) to.x = 800f;
                 if (Mathf.Abs(to.y - 600f) < Snap) to.y = 600f;
-                to = new Vector2(Mathf.Clamp(to.x, 0f, ThumbArt.Wide), Mathf.Clamp(to.y, 0f, ThumbArt.High));
-                if (to == new Vector2(_held.x, _held.y)) return;
-                Thumb.Edit("mover", p => { p.x = to.x; p.y = to.y; }, false);
+                // O grupo para inteiro quando a primeira chega na beirada.
+                var by = to - _was;
+                by = new Vector2(Mathf.Clamp(by.x, -_start.Min(s => s.at.x), ThumbArt.Wide - _start.Max(s => s.at.x)), Mathf.Clamp(by.y, -_start.Min(s => s.at.y), ThumbArt.High - _start.Max(s => s.at.y)));
+                All("mover", false, (p, w, _, __) => To(p, w + by));
             } else if (_grip == Grip.Size) {
-                var size = Mathf.Clamp(_size0 * b.magnitude / Mathf.Max(20f, a.magnitude), 0.2f, 4f);
-                if (!Mathf.Approximately(size, _held.size)) Thumb.Edit("Tamanho", p => p.size = size);
+                var by = Thumb.Limit(b.magnitude / Mathf.Max(20f, a.magnitude), _start.Select(s => s.size));
+                All("Tamanho", true, (p, w, size, _) => { p.size = Mathf.Clamp(size * by, Thumb.MinSize, Thumb.MaxSize); if (many) To(p, _was + (w - _was) * by); });
             } else {
-                var turn = Mathf.Repeat(_turn0 + Vector2.SignedAngle(a, b) + 180f, 360f) - 180f;
+                var turn0 = many ? 0f : _start[0].turn;
+                var turn = Mathf.Repeat(turn0 + Vector2.SignedAngle(a, b) + 180f, 360f) - 180f;
                 // Reta de novo sem precisar acertar o grau.
                 if (Mathf.Abs(turn - Mathf.Round(turn / 45f) * 45f) < 3f) turn = Mathf.Round(turn / 45f) * 45f;
-                if (!Mathf.Approximately(turn, _held.turn)) Thumb.Edit("Giro", p => p.turn = turn, false);
+                var by = turn - turn0;
+                All("Giro", false, (p, w, _, old) => { p.turn = Mathf.Repeat(old + by + 180f, 360f) - 180f; if (many) To(p, _was + (Vector2)(Quaternion.Euler(0f, 0f, by) * (w - _was))); });
             }
         }
 
         public void Drop() {
             if (_held == null) return;
+            if (!_moved && _grip == Grip.Body && Thumb.Grouped) Thumb.Select(_held);
             _held = null;
             _grip = Grip.None;
             Thumb.Store();
             // As linhas do meio somem quando se solta.
             _fresh = Settle;
+        }
+
+        /// <summary>As peças que este retângulo toca, de 0 a 1. A moldura só entra se o clique for nela.</summary>
+        internal List<ThumbPiece> Within(Rect part) {
+            var r = new Rect(part.x * ThumbArt.Wide, part.y * ThumbArt.High, part.width * ThumbArt.Wide, part.height * ThumbArt.High);
+            // Uma faixa ou um fumê que atravessa a foto só entra quando o meio dele está dentro.
+            return Thumb.Pieces.Where(p => !p.hidden && p.kind != ThumbKind.Frame && (p.kind == ThumbKind.Band ? r.Contains(new Vector2(p.x, p.y)) : r.Overlaps(Thumb.Around(p)))).ToList();
         }
 
         // Foto gravada ---------------------------------------------------------------------
@@ -335,6 +394,7 @@ namespace GodArtz.Forge.Play {
         public void Lay(RenderTexture photo) => Graphics.Blit(_big != null ? _big : _shown, photo, _over);
 
         public void Dispose() {
+            if (Thumb.Measure == SizeOf) Thumb.Measure = null;
             Release();
             _ui.Target = null;
             _ui.Dispose();

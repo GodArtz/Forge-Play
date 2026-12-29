@@ -90,7 +90,7 @@ namespace GodArtz.Forge.Play {
         private static System.Reflection.MethodInfo[] _steps;
 
         /// <summary>
-        /// Desenha a página agora. Fora do Play o Unity não atualiza as páginas sozinho, e quem as desenha são três passos internos dele.
+        /// Desenha a página agora. Fora do Play o Unity não atualiza as páginas sozinho, e quem as desenha são passos internos dele: dois no 2022, três no 6.
         /// Falso quando este Unity não os tem.
         /// </summary>
         public static bool Now() {
@@ -98,7 +98,12 @@ namespace GodArtz.Forge.Play {
             if (_steps == null) {
                 var all = typeof(VisualElement).Assembly.GetType("UnityEngine.UIElements.UIElementsRuntimeUtility");
                 const System.Reflection.BindingFlags any = System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic;
-                _steps = Array.ConvertAll(new[] { "UpdatePanels", "RepaintPanels", "RenderOffscreenPanels" }, n => all?.GetMethod(n, any));
+#if UNITY_6000_0_OR_NEWER
+                var names = new[] { "UpdatePanels", "RepaintPanels", "RenderOffscreenPanels" };
+#else
+                var names = new[] { "UpdateRuntimePanels", "RepaintOffscreenPanels" };
+#endif
+                _steps = Array.ConvertAll(names, n => all?.GetMethod(n, any));
             }
             if (Array.Exists(_steps, s => s == null)) return false;
             foreach (var s in _steps) s.Invoke(null, s.GetParameters().Length == 0 ? null : new object[] { true });

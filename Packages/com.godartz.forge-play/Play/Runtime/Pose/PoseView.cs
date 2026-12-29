@@ -18,6 +18,7 @@ namespace GodArtz.Forge.Play {
         private readonly ScreenUi _ui;
         private readonly VisualElement _panel, _bar, _fill;
         private readonly Label _title, _who, _follow, _tag;
+        private readonly Label _said, _shelf, _ready;
         private readonly List<Spot> _spots = new List<Spot>();
         private readonly VisualElement[] _pictures = new VisualElement[PoseDesk.Slots];
         private readonly Label[] _numbers = new Label[PoseDesk.Slots];
@@ -79,6 +80,17 @@ namespace GodArtz.Forge.Play {
             _follow.style.width = 62f;
             var e = Row(6f);
             Add(e, "Limites do corpo", () => PoseDesk.Limits = !PoseDesk.Limits, () => PoseDesk.Limits);
+            Add(e, "Evitar atravessar", () => PoseDesk.Solid = !PoseDesk.Solid, () => PoseDesk.Solid);
+            var fix = Row(6f);
+            Add(fix, "Analisar e corrigir", () => { _said.text = _desk.Editor.Fix(); Show(_said, true); });
+            _panel.Add(_said = Left("", 14f));
+            _said.style.whiteSpace = WhiteSpace.Normal;
+            _said.style.marginTop = 5f;
+            Show(_said, false);
+
+            Head("Poses prontas");
+            _shelf = Step(5f, by => _desk.StepShelf(by));
+            _ready = Step(5f, by => _desk.StepPose(by));
 
             Head("Posições · clique guarda ou mostra, × apaga");
             var f = Row(6f);
@@ -138,6 +150,21 @@ namespace GodArtz.Forge.Play {
             ScreenUi.Round(l, 7f);
             row.Add(l);
             _spots.Add(new Spot { box = l, run = run, on = on, can = can });
+        }
+
+        /// <summary>Uma linha com seta para os dois lados e o nome no meio.</summary>
+        private Label Step(float top, Action<int> go) {
+            var r = Row(top);
+            Add(r, "‹", () => go(-1));
+            var name = ScreenUi.Text("", 17f, FontStyle.Bold);
+            name.style.flexGrow = 6f;
+            name.style.flexBasis = 0f;
+            name.style.height = 32f;
+            name.style.whiteSpace = WhiteSpace.NoWrap;
+            r.Add(name);
+            Add(r, "›", () => go(1));
+            foreach (var c in r.Children()) c.style.height = 32f;
+            return name;
         }
 
         private void Slot(VisualElement row, int index) {
@@ -215,6 +242,8 @@ namespace GodArtz.Forge.Play {
             _fill.style.width = new Length(PoseDesk.Follow * 100f, LengthUnit.Percent);
             var follow = Mathf.RoundToInt(PoseDesk.Follow * 100f) + "%";
             if (_follow.text != follow) _follow.text = follow;
+            if (_shelf.text != _desk.Shelf) _shelf.text = _desk.Shelf;
+            if (_ready.text != _desk.ReadyName) _ready.text = _desk.ReadyName;
             foreach (var s in _spots) {
                 var can = s.can == null || s.can();
                 var small = s.box.parent != null && Array.IndexOf(_pictures, s.box.parent) >= 0;

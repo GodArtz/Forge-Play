@@ -16,15 +16,17 @@ namespace GodArtz.Forge.Play {
     /// O estúdio do Modo foto: uma cena à parte, só na memória, com uma cópia do avatar.
     /// A cena aberta não recebe nada, e ao fechar tudo some. Só desenha quando alguém pede.
     /// </summary>
-    internal sealed class StillStage : IDisposable {
+    internal sealed partial class StillStage : IDisposable {
         private const float Aspect = 4f / 3f;
         private static readonly int ShaderMode = Shader.PropertyToID("_VRChatCameraMode");
 
         private readonly Scene _scene;
         private readonly VRCAvatarDescriptor _avatar;
         private readonly Transform _holder;
-        /// <summary>A primeira é a principal. As outras nascem quando uma dupla ou um trio pede.</summary>
+        /// <summary>A primeira é a principal. As outras nascem quando um clone, uma dupla ou um trio pede.</summary>
         private readonly List<StillSitter> _sitters = new List<StillSitter>();
+        /// <summary>De que avatar da cena é cada uma. Vazio: o da principal.</summary>
+        private readonly List<string> _from = new List<string>();
         private readonly SealPainter _painter;
         private readonly StudioSet _set;
         private readonly Camera _camera;
@@ -66,6 +68,7 @@ namespace GodArtz.Forge.Play {
                 SceneManager.MoveGameObjectToScene(holder, _scene);
                 _holder = holder.transform;
                 _sitters.Add(new StillSitter(avatar, _holder));
+                _from.Add("");
                 _eye = Main.Eye;
                 _painter = new SealPainter(_holder) { Used = t => _sitters.Any(c => c.Seal != null && c.Seal.Image == t) };
 
@@ -110,40 +113,74 @@ namespace GodArtz.Forge.Play {
 
         // Quem posa --------------------------------------------------------------------------
 
-        private PoseTwist _twist;
-        private string _twistText = "";
+        private readonly Dictionary<string, PoseTwist> _twists = new Dictionary<string, PoseTwist>();
 
-        private static PoseTwist Read(string twist) {
+        private PoseTwist Read(string twist) {
             if (string.IsNullOrEmpty(twist)) return null;
-            try { return JsonUtility.FromJson<PoseTwist>(twist); } catch (ArgumentException) { return null; }
+            if (_twists.TryGetValue(twist, out var known)) return known;
+            if (_twists.Count > 40) _twists.Clear();
+            try { known = JsonUtility.FromJson<PoseTwist>(twist); } catch (ArgumentException) { }
+            return _twists[twist] = known;
+        }
+
+        /// <summary>Uma cópia de verdade para este lugar, do avatar que ele pede.</summary>
+        private void Need(int i, string path) {
+            if (i > 0 && i < _sitters.Count && _from[i] == path) return;
+            var from = path == "" ? null : ForgePlayLauncher.Avatars().FirstOrDefault(a => SourceCheck.PathOf(a.transform) == path);
+            // O avatar da cena pode ter sido apagado: aí ficam as que já há.
+            if (from == null) from = _avatar;
+            if (i == 0 || from == null) return;
+            StillSitter made;
+            try {
+                made = new StillSitter(from, _holder);
+            } catch (Exception e) when (from != _avatar && _avatar != null) {
+                Debug.LogException(e);
+                made = new StillSitter(_avatar, _holder);
+            }
+            if (i < _sitters.Count) {
+                _sitters[i].Dispose();
+                (_sitters[i], _from[i]) = (made, path);
+            } else {
+                _sitters.Add(made);
+                _from.Add(path);
+            }
+        }
+
+        /// <summary>Todos na pose e no lugar deles, sem desenhar.</summary>
+        internal void Pose(StillShot s) {
+            Seat(s);
+            Look(s);
+        }
+
+        /// <summary>A dupla ou o trio vira gente solta, exatamente onde está.</summary>
+        internal void Loose(StillShot s) {
+            if (s.Team == null) return;
+            Pose(s);
+            s.Loose((seat, i) => seat.At(_sitters[Mathf.Min(i, _sitters.Count - 1)].Sculptor));
         }
 
         /// <summary>Põe cada uma na pose e no lugar, com o que segura.</summary>
         private void Seat(StillShot s) {
             var team = Human ? s.Team : null;
-            var count = team?.Count ?? 1;
-            // O avatar da cena pode ter sido apagado: aí ficam as que já há.
-            while (_sitters.Count < count && _avatar != null) {
-                var more = new StillSitter(_avatar, _holder);
-                _sitters.Add(more);
-            }
+            var count = team?.Count ?? 1 + s.clones.Count;
+            for (var i = 1; i < count; i++) Need(i, team != null ? "" : s.One(i).avatar);
             People = Mathf.Min(count, _sitters.Count);
-            if (s.twist != _twistText) (_twistText, _twist) = (s.twist, Read(s.twist));
-            var twist = team == null ? _twist : null;
             for (var i = 0; i < _sitters.Count; i++) {
                 var c = _sitters[i];
                 var here = i < People;
                 if (c.Body.gameObject.activeSelf != here) c.Body.gameObject.SetActive(here);
                 if (!here) { c.Bear(null, null, null); c.Drop(); continue; }
-                var asked = i == 0 ? new Vector2Int(s.left, s.right) : new Vector2Int(-1, -1);
-                if (team == null) c.Strike(Array.Find(StillSitter.Poses, p => p.name == s.pose), s.at, s.flip, twist, s.SealOf(i), asked, Vector3.zero, 0f);
+                var one = s.One(i);
+                var twist = team == null ? Read(one.twist) : null;
+                var asked = i == 0 || team == null ? new Vector2Int(one.left, one.right) : new Vector2Int(-1, -1);
+                if (team == null) c.Strike(one.Recipe, one.at, one.flip, twist, one.seal, asked, one.place * _eye, one.turn, s, i);
                 else {
                     var seat = team.seats[i];
                     var at = seat.At(c.Sculptor) * _eye;
-                    c.Strike(seat.pose, s.at, seat.flip, null, s.SealOf(i), asked, new Vector3(at.x, 0f, at.y), seat.turn);
+                    c.Strike(seat.pose, s.at, seat.flip, null, s.SealOf(i), asked, new Vector3(at.x, 0f, at.y), seat.turn, s, i);
                 }
-                c.Wear(s);
-                c.Carry(s.item, twist);
+                c.Wear(one);
+                c.Carry(one.item, twist);
             }
             // O que é de várias tem uma peça só, com a primeira delas.
             StillSitter owner = null;
@@ -167,31 +204,242 @@ namespace GodArtz.Forge.Play {
             var faces = _sitters.Take(People).Select(c => { c.Where(out var at, out _); return at; }).ToArray();
             for (var i = 0; i < People; i++) {
                 var c = _sitters[i];
+                var one = s.One(i);
                 var look = Vector2.zero;
-                if (team != null && team.faces) {
-                    var near = Enumerable.Range(0, People).Where(k => k != i).OrderBy(k => (_sitters[k].Body.position - c.Body.position).sqrMagnitude).First();
-                    look = c.Look(faces[near], 0.45f, s.eyes);
-                } else if ((team == null || !team.still) && s.looks) look = c.Look(_camera.transform.position, s.head, s.eyes);
-                c.Express(s, look);
-                c.Glance(look, s.card != "");
+                if (People > 1 && (team != null ? team.faces : one.mate)) look = c.Look(faces[Nearest(i)], team != null ? 0.45f : one.head, one.eyes);
+                else if ((team == null || !team.still) && one.looks) look = c.Look(_camera.transform.position, one.head, one.eyes);
+                c.Express(one, look);
+                c.Glance(look, one.card != "");
+                c.Shift(one);
             }
+        }
+
+        internal int Nearest(int who) => Enumerable.Range(0, People).Where(k => k != who).OrderBy(k => (_sitters[k].Body.position - _sitters[who].Body.position).sqrMagnitude).First();
+
+        // Lugar de cada um --------------------------------------------------------------------
+
+        /// <summary>O meio de alguém visto da câmera, e quanto ele ocupa para cada lado e para o fundo. Metros.</summary>
+        private Vector3 Seen(StillShot s, int who, out float side) {
+            _sitters[who].Extent(PhotoFrame.Body, s.orbit, out var middle, out _, out _, out side);
+            side = Mathf.Max(side, _eye * 0.18f);
+            return Quaternion.Euler(0f, -s.orbit, 0f) * middle;
+        }
+
+        /// <summary>Um lugar livre ao lado de quem já está na foto, para mais um igual a este. Em alturas dos olhos.</summary>
+        public Vector3 Free(StillShot s, int who) {
+            Pose(s);
+            float left = float.MaxValue, right = float.MinValue, sum = 0f;
+            for (var i = 0; i < People; i++) {
+                var p = Seen(s, i, out var w);
+                (left, right, sum) = (Mathf.Min(left, p.x - w), Mathf.Max(right, p.x + w), sum + p.x / People);
+            }
+            var mine = Seen(s, who, out var wide);
+            var at = Quaternion.Euler(0f, -s.orbit, 0f) * _sitters[who].Body.position;
+            // Do lado que deixa o grupo mais junto. No empate, à direita da foto.
+            float a = left - wide - _eye * 0.03f, b = right + wide + _eye * 0.03f;
+            var x = Mathf.Abs(a - sum) <= Mathf.Abs(b - sum) + _eye * 0.01f ? a : b;
+            at.x += x - mine.x;
+            var place = Quaternion.Euler(0f, s.orbit, 0f) * at / _eye;
+            place.y = 0f;
+            return place;
+        }
+
+        public static readonly (string name, string note)[] Forms = {
+            ("Lado a lado", "Uma fila de frente para a câmera, com a principal no meio"), ("Em V", "Os outros um passo atrás, dos dois lados"), ("Fila", "Um atrás do outro, saindo para o lado"), ("Roda", "Um círculo, cada um virado para o meio")
+        };
+
+        /// <summary>Arruma todos no chão, com o espaço que cada corpo pede. Já soltos: sem dupla nem trio.</summary>
+        public void Form(StillShot s, int form) {
+            if (People < 2 || s.team != "") return;
+            // Virados para a câmera, é essa a largura que vale.
+            for (var i = 0; i < People; i++) (s.One(i).place, s.One(i).turn) = (Vector3.zero, form == 3 ? 0f : s.orbit);
+            Pose(s);
+            var gap = _eye * 0.04f;
+            var wide = new float[People];
+            var off = new Vector3[People];
+            for (var i = 0; i < People; i++) off[i] = Seen(s, i, out wide[i]);
+            var at = new Vector3[People];
+            if (form == 3) {
+                var round = Mathf.Max(wide.Sum(w => w * 2f + gap) / (Mathf.PI * 2f), wide.Max() + gap);
+                for (var i = 0; i < People; i++) {
+                    // A principal fica no fundo, de frente para a câmera.
+                    var angle = 180f + i * 360f / People;
+                    at[i] = Quaternion.Euler(0f, angle, 0f) * Vector3.forward * round;
+                    s.One(i).turn = Mathf.Repeat(s.orbit + angle + 360f, 360f) - 180f;
+                }
+            } else {
+                float left = -wide[0], right = wide[0];
+                for (var i = 1; i < People; i++) {
+                    var back = form == 0 ? 0f : form == 1 ? (i + 1) / 2 * _eye * 0.32f : i * Mathf.Max(_eye * 0.45f, wide.Max() * 1.2f);
+                    float x;
+                    if (form == 2) x = i * (wide[0] + _eye * 0.06f);
+                    else if (i % 2 == 1) { x = left - gap - wide[i]; left = x - wide[i]; }
+                    else { x = right + gap + wide[i]; right = x + wide[i]; }
+                    at[i] = new Vector3(x - off[i].x, 0f, -back);
+                }
+                at[0].x -= off[0].x;
+            }
+            for (var i = 0; i < People; i++) {
+                var place = Quaternion.Euler(0f, s.orbit, 0f) * at[i] / _eye;
+                place.y = 0f;
+                s.One(i).place = place;
+            }
+            Pose(s);
+        }
+
+        /// <summary>Se alguém ficou cortado, a câmera volta a enquadrar todos.</summary>
+        /// <param name="always">Mesmo sem ninguém cortado.</param>
+        public void Fit(StillShot s, bool always = false) {
+            Pose(s);
+            Aim(s);
+            bool Cut(StillSitter c) {
+                c.Where(out var face, out _);
+                var v = _camera.WorldToViewportPoint(face);
+                if (v.z < 0f || v.x < 0.03f || v.x > 0.97f || v.y < 0.03f || v.y > 0.97f) return true;
+                if (s.frame != PhotoFrame.Body) return false;
+                v = _camera.WorldToViewportPoint(c.Body.position);
+                return v.x < 0.03f || v.x > 0.97f || v.y < -0.02f;
+            }
+            if (!always && !_sitters.Take(People).Any(Cut)) return;
+            (s.angle, s.slide, s.lift, s.distance) = ("", 0f, 0f, Mathf.Max(1f, s.distance));
+        }
+
+        /// <summary>O corpo de cada um gira até ficar de frente para quem está mais perto.</summary>
+        public void FaceEach(StillShot s, IEnumerable<int> who) {
+            Pose(s);
+            foreach (var i in who.ToList()) {
+                if (People < 2 || i >= People) return;
+                var to = _sitters[Nearest(i)].Body.position - _sitters[i].Body.position;
+                if (new Vector2(to.x, to.z).magnitude < _eye * 0.02f) continue;
+                s.One(i).turn = Mathf.DeltaAngle(0f, Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg);
+            }
+        }
+
+        /// <summary>A pele dos outros perto deste, para o gesto que vai começar não entrar neles.</summary>
+        internal void Company(int who, bool on) {
+            var c = _sitters[who];
+            if (!c.Human) return;
+            c.Joints.Leave();
+            if (!on || People < 2) return;
+            Around(c, c.Body.worldToLocalMatrix);
+        }
+
+        private void Around(StillSitter c, Matrix4x4 back) {
+            c.Joints.Leave();
+            foreach (var o in _sitters.Take(People)) if (o != c && o.Human) c.Joints.Meet(o.Joints, back * o.Body.localToWorldMatrix);
+        }
+
+        /// <summary>Quanto um corpo entra nos outros, em metros, com ele neste lugar e neste giro. Quem chama prepara a companhia.</summary>
+        private static float Deep(BodySkin skin, Matrix4x4 there, Matrix4x4 back, Vector3 by, out Vector3 way) {
+            var deep = skin.Against(true, back.MultiplyVector(by), out way) * there.lossyScale.y;
+            way = there.MultiplyVector(way) / there.lossyScale.y;
+            way.y = 0f;
+            return deep;
+        }
+
+        /// <summary>Quanto este já entra nos outros. É o que um gesto pode manter.</summary>
+        public float Touch(int who) {
+            var c = _sitters[who];
+            if (!c.Human || People < 2) return 0f;
+            var there = c.Body.localToWorldMatrix;
+            Around(c, there.inverse);
+            var deep = Mathf.Max(0f, Deep(c.Joints.Now(), there, there.inverse, Vector3.zero, out _));
+            c.Joints.Leave();
+            return deep;
+        }
+
+        /// <summary>Leva um corpo pelo chão até "goal" sem ele entrar nos outros: esbarra e desliza em volta deles. Metros.</summary>
+        /// <param name="allow">Quanto ele já entrava no começo.</param>
+        public Vector3 Walk(int who, Vector3 from, Vector3 goal, float turn, float allow) {
+            var c = _sitters[who];
+            if (!c.Human || People < 2) return goal;
+            var there = Matrix4x4.TRS(from, Quaternion.Euler(0f, turn, 0f), c.Body.lossyScale);
+            var back = there.inverse;
+            Around(c, back);
+            var skin = c.Joints.Now();
+            try {
+                var at = from;
+                var step = Mathf.Max(_eye * 0.05f, Vector3.Distance(from, goal) / 24f);
+                for (var i = 0; i < 40; i++) {
+                    var next = Vector3.MoveTowards(at, goal, step);
+                    var free = false;
+                    for (var k = 0; k < 5; k++) {
+                        var deep = Deep(skin, there, back, next - from, out var way) - allow;
+                        if (free = deep <= _eye * 0.002f) break;
+                        var flat = way.magnitude;
+                        // Por cima ou por baixo não se sai: vale o rumo contrário ao outro.
+                        if (flat < 0.3f) (way, flat) = (Away(c, next), 1f);
+                        next += way / flat * (deep / Mathf.Max(flat, 0.5f) + _eye * 0.002f);
+                    }
+                    if (!free) return at;
+                    var moved = Vector3.Distance(at, next);
+                    var nearer = Vector3.Distance(at, goal) - Vector3.Distance(next, goal);
+                    if (moved < _eye * 0.001f || i > 0 && nearer < _eye * 0.0005f) return nearer > 0f ? next : at;
+                    at = next;
+                }
+                return at;
+            } finally {
+                c.Joints.Leave();
+            }
+        }
+
+        private Vector3 Away(StillSitter c, Vector3 at) {
+            var near = _sitters.Take(People).Where(o => o != c).OrderBy(o => (o.Body.position - at).sqrMagnitude).First();
+            var way = at - near.Body.position;
+            way.y = 0f;
+            return way.magnitude < _eye * 0.02f ? Quaternion.Euler(0f, _camera.transform.eulerAngles.y, 0f) * Vector3.right : way.normalized;
+        }
+
+        /// <summary>Tira este de dentro dos outros, pelo caminho mais curto no chão.</summary>
+        /// <returns>Verdadeiro se ele precisou sair do lugar.</returns>
+        public bool Apart(StillShot s, int who) {
+            Pose(s);
+            var c = _sitters[who];
+            if (!c.Human || People < 2 || Touch(who) <= _eye * 0.01f) return false;
+            var from = c.Body.position;
+            var there = c.Body.localToWorldMatrix;
+            var back = there.inverse;
+            Around(c, back);
+            var skin = c.Joints.Now();
+            var way = Away(c, from);
+            var at = from;
+            for (var i = 0; i < 80; i++) {
+                var deep = Deep(skin, there, back, at - from, out _);
+                if (deep <= 0f) break;
+                at += way * Mathf.Max(deep * 0.6f, _eye * 0.01f);
+            }
+            // Um dedo de folga, para os braços não ficarem encostados.
+            at += way * _eye * 0.05f;
+            c.Joints.Leave();
+            var one = s.One(who);
+            one.place = new Vector3(at.x / _eye, one.place.y, at.z / _eye);
+            Pose(s);
+            return true;
         }
 
         // Variação -------------------------------------------------------------------------
 
         private readonly Dictionary<PoseRecipe, PoseCheck> _checks = new Dictionary<PoseRecipe, PoseCheck>();
         private float _loose = -1f;
+        /// <summary>De que corpo são as medidas acima.</summary>
+        private PoseSculptor _sized;
 
         /// <summary>Outra versão da mesma pose, que cabe no corpo deste avatar. Vazio quando a pose não varia.</summary>
-        public string Vary(StillShot s, float amount) {
-            var r = Array.Find(StillSitter.Poses, p => p.name == s.pose);
-            if (!Human || r == null || s.team != "") return "";
-            var from = Read(s.twist);
+        public string Vary(StillShot s, int who, float amount) {
+            var one = s.One(who);
+            var r = one.Recipe;
+            // A pose de um grupo é medida para quem está ao lado: variar sozinha a separaria dele.
+            if (who >= _sitters.Count || !_sitters[who].Human || r == null || s.team != "" || one.Teamed) return "";
+            var from = Read(one.twist);
             // A mão entraria na mesa e o corpo sairia do assento.
             var kept = VaryPart.Look | (r.item == PoseItem.Chair ? VaryPart.Body | VaryPart.Arms | VaryPart.Legs : 0);
-            var body = Main.Sculptor;
+            var body = _sitters[who].Sculptor;
+            if (_sized != body) {
+                (_sized, _loose) = (body, -1f);
+                _checks.Clear();
+            }
             if (_loose < 0f) _loose = Mathf.Max(body.Check(PoseBook.All.First(p => p.name == "Confiante"), null).torso);
-            if (r.seal) body.Use(s.seal);
+            if (r.seal) body.Use(one.seal);
             try {
                 if (r.seal || !_checks.TryGetValue(r, out var was)) { was = body.Check(r, null); if (!r.seal) _checks[r] = was; }
                 bool Fits(PoseTwist t) => body.Check(r, t).Natural(was, body, _loose);
@@ -212,10 +460,10 @@ namespace GodArtz.Forge.Play {
 
         // Enquadrar ------------------------------------------------------------------------
 
-        private void Aim(StillShot s) {
+        /// <summary>O meio do que é fotografado, metade da altura do quadro e metade da fundura.</summary>
+        private void Frame(StillShot s, out Vector3 middle, out float reach, out float deep) {
             var around = Quaternion.Euler(0f, s.orbit, 0f);
-            Vector3 middle;
-            float reach, deep = 0f;
+            deep = 0f;
             if (People > 1) {
                 Vector3 min = Vector3.positiveInfinity, max = Vector3.negativeInfinity;
                 foreach (var c in _sitters.Take(People)) {
@@ -235,6 +483,10 @@ namespace GodArtz.Forge.Play {
                 Main.Extent(s.frame, s.orbit, out middle, out var low, out var top, out var side);
                 reach = Mathf.Max((top - low) * 0.5f, side / Aspect) * 1.1f;
             }
+        }
+
+        private void Aim(StillShot s) {
+            Frame(s, out var middle, out var reach, out var deep);
             _camera.fieldOfView = s.fov;
             var angle = s.angle == "" ? null : CameraShot.Named(s.angle);
             if (angle != null && angle.shoulder && People > 1 && Shoulder(s, angle)) {
@@ -252,6 +504,59 @@ namespace GodArtz.Forge.Play {
             }
             _camera.transform.SetPositionAndRotation(from, turn * Quaternion.Euler(0f, 0f, s.roll));
             _focus = new Vector2(away + deep + _eye * 0.4f, _eye * 1.4f);
+        }
+
+        /// <summary>A câmera não se mexe enquanto um osso é arrastado.</summary>
+        public bool Still { get; set; }
+
+        /// <summary>O corpo mudou de tamanho no quadro: os ajustes da câmera mudam para ela continuar exatamente onde está.</summary>
+        public void Keep(StillShot s) {
+            if (!Human || s.angle != "" && CameraShot.Named(s.angle) is { shoulder: true } && People > 1) return;
+            var from = _camera.transform.position;
+            var turned = _camera.transform.rotation;
+            Seat(s);
+            Look(s);
+            Frame(s, out var middle, out var reach, out var deep);
+            var turn = Quaternion.Euler(0f, s.orbit + 180f, 0f) * Quaternion.Euler(s.pitch, 0f, 0f);
+            // Rente ao chão a câmera já não obedece a esta conta.
+            if (Quaternion.Angle(turn * Quaternion.Euler(0f, 0f, s.roll), turned) > 0.1f) return;
+            var v = Quaternion.Inverse(turn) * (from - middle);
+            s.slide = v.x;
+            s.lift = v.y;
+            s.distance = Mathf.Clamp((-v.z - deep) * Mathf.Tan(s.fov * 0.5f * Mathf.Deg2Rad) / reach, 0.05f, 6f);
+        }
+
+        /// <summary>O rosto volta para a câmera quando quase olhava para ela, e ninguém fica cortado na foto de corpo inteiro.</summary>
+        /// <returns>O que mudou.</returns>
+        public List<string> Face(StillShot s) {
+            var said = new List<string>();
+            Seat(s);
+            Aim(s);
+            Look(s);
+            if (People == 1 && Human && !s.bends.Any(b => b.bone == (int)Bone.Head || b.bone == (int)Bone.Neck)) {
+                Main.Where(out var at, out var turn);
+                var off = Vector3.Angle(turn * Vector3.forward, _camera.transform.position - at);
+                if (off > 25f && off < 75f && (!s.looks || s.head < 0.9f)) {
+                    (s.looks, s.head) = (true, Mathf.Max(s.head, 0.75f));
+                    if (s.eyes < 0.5f) s.eyes = 1f;
+                    said.Add("o rosto não estava virado para a câmera");
+                    Seat(s);
+                    Look(s);
+                }
+            }
+            if (s.frame != PhotoFrame.Body || s.angle != "" && CameraShot.Named(s.angle) is { } a && a.frame != PhotoFrame.Body) return said;
+            bool Cut() => _sitters.Take(People).Any(c => new[] { Bone.Head, Bone.LeftHand, Bone.RightHand, Bone.LeftFoot, Bone.RightFoot }.Any(b => {
+                if (c.BoneOf(b) is not { } t || t == null) return false;
+                var v = _camera.WorldToViewportPoint(t.position);
+                return v.z < 0f || v.x < 0.03f || v.x > 0.97f || v.y < 0.03f || v.y > 0.97f;
+            }));
+            var far = s.distance;
+            for (var i = 0; i < 24 && Cut(); i++) {
+                s.distance = Mathf.Min(6f, s.distance * 1.05f);
+                Aim(s);
+            }
+            if (Cut()) s.distance = far; else if (s.distance > far) said.Add("uma parte do corpo saía da foto");
+            return said;
         }
 
         /// <summary>Atrás da mais perto da principal, com o ombro dela na beira da foto.</summary>
@@ -380,10 +685,10 @@ namespace GodArtz.Forge.Play {
             var smooth = RenderTexture.GetTemporary(to.width, to.height, 0, format);
             try {
                 Seat(s);
-                Aim(s);
+                if (!Still) Aim(s);
                 Look(s);
                 // A cabeça virou: o quadro se ajeita nela, como no Estúdio.
-                Aim(s);
+                if (!Still) Aim(s);
                 Dress(s);
                 Studio.Measure = () => Human ? new Vector3(Main.Sculptor.Eye, Main.Sculptor.SeatHigh, Main.Sculptor.TableHigh) * Mathf.Max(0.0001f, Main.Body.lossyScale.y) : new Vector3(_eye, _eye * 0.28f, _eye * 0.45f);
                 _set.Still(s.look);
@@ -438,7 +743,7 @@ namespace GodArtz.Forge.Play {
                 image.ReadPixels(new Rect(0, 0, size.x, size.y), 0, 0, false);
                 RenderTexture.active = active;
                 Directory.CreateDirectory(folder);
-                var name = $"{Clean(Main.Name)} {Clean(s.mix != "" ? s.mix : s.team != "" ? s.team : s.pose == "" ? "como na cena" : s.pose)} {DateTime.Now:yyyy-MM-dd HH-mm-ss}";
+                var name = $"{Clean(Main.Name)} {Clean(s.mix != "" ? s.mix : s.team != "" ? s.team : s.PoseName)} {DateTime.Now:yyyy-MM-dd HH-mm-ss}";
                 var path = AssetDatabase.GenerateUniqueAssetPath($"{folder}/{name}.png");
                 File.WriteAllBytes(path, image.EncodeToPNG());
                 AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
@@ -454,8 +759,10 @@ namespace GodArtz.Forge.Play {
         public void Dispose() {
             _sheet?.Dispose();
             _painter?.Dispose();
+            Unpick();
             foreach (var c in _sitters) c.Dispose();
             _sitters.Clear();
+            _from.Clear();
             _set?.Dispose();
             _finish.Dispose();
             if (_bare != null) Object.DestroyImmediate(_bare);

@@ -20,7 +20,7 @@ namespace GodArtz.Forge.Play {
         [Serializable]
         private sealed class Data {
             public float follow = 0.6f;
-            public bool limits = true, live;
+            public bool limits = true, live, solid = true;
         }
 
         private static Data _data;
@@ -31,6 +31,8 @@ namespace GodArtz.Forge.Play {
         public static float Follow { get => Saved.follow; set { Saved.follow = Mathf.Clamp01(value); Save(); } }
         /// <summary>Limites naturais das articulações.</summary>
         public static bool Limits { get => Saved.limits; set { Saved.limits = value; Save(); } }
+        /// <summary>Braço, perna, tronco e cabeça não entram uns nos outros.</summary>
+        public static bool Solid { get => Saved.solid; set { Saved.solid = value; Save(); } }
         /// <summary>O outro lado do corpo copia o que se faz, na hora.</summary>
         public static bool Live { get => Saved.live; set { Saved.live = value; Save(); } }
         public static Knob Friends { get; } = new Knob {
@@ -92,6 +94,34 @@ namespace GodArtz.Forge.Play {
         public string TargetName => Target?.Name ?? "Você";
         /// <summary>Por que o último pedido não valeu, ou null.</summary>
         public string Note { get; private set; }
+
+        // Poses prontas ------------------------------------------------------------------
+
+        private int _shelf, _pose = -1;
+        public static IEnumerable<string> ShelfNames { get { foreach (var s in PoseBook.Shelves) yield return s.name; } }
+        public static IEnumerable<string> PosesOf(int shelf) { foreach (var p in PoseBook.Shelves[shelf].poses) yield return p.name; }
+        public string Shelf => PoseBook.Shelves[_shelf].name;
+        /// <summary>O nome da pose pronta em que o corpo está, ou o que falta fazer.</summary>
+        public string ReadyName => Editor.Ready ?? "Escolher";
+
+        public void StepShelf(int by) {
+            _shelf = (_shelf + by + PoseBook.Shelves.Length) % PoseBook.Shelves.Length;
+            _pose = -1;
+        }
+
+        public void StepPose(int by) {
+            var poses = PoseBook.Shelves[_shelf].poses;
+            _pose = _pose < 0 ? by > 0 ? 0 : poses.Length - 1 : (_pose + by + poses.Length) % poses.Length;
+            Strike(poses[_pose].name);
+        }
+
+        public void Strike(string name) {
+            for (var i = 0; i < PoseBook.Shelves.Length; i++) {
+                var at = Array.FindIndex(PoseBook.Shelves[i].poses, p => p.name == name);
+                if (at >= 0) (_shelf, _pose) = (i, at);
+            }
+            Editor.Strike(name);
+        }
 
         // Posições ---------------------------------------------------------------------
 

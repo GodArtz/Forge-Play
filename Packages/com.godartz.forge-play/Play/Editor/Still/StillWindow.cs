@@ -10,14 +10,21 @@ using VRC.SDK3.Avatars.Components;
 
 namespace GodArtz.Forge.Play {
     /// <summary>Modo foto: fotografa uma cópia do avatar sem entrar no Play. A foto fica sempre à vista, com os ajustes ao lado.</summary>
-    public sealed class StillWindow : ForgeWindow {
+    public sealed partial class StillWindow : ForgeWindow {
         private const int MaxShapes = 30, MaxPast = 60;
         private const string TabKey = "GodArtz.Forge.Play.StillTab";
         private const int FramePage = 7;
+        private const string FlatKey = "GodArtz.Forge.Play.StillFlat";
         private static readonly string[] Tabs = { "Prontas", "Pose", "Rosto", "Câmera", "Fundo", "Luz", "Filtros", "Moldura", "Peças" };
         private static readonly string[] TabNotes = {
             "Fotos prontas, fotos por palavras e a montagem do Estúdio", "Poses, dupla, trio, selo, mãos e olhar", "Expressões e formas do rosto", "Enquadramento, ângulos e tamanho do arquivo", "Visuais, lugares, céus, efeitos e cores", "Luzes prontas e cada luz por si",
-            "Cor, desfoque, brilho e efeitos", "Ícones, moldura, selos e textos por cima da foto", "Ligar e desligar peças, trocar material e textura"
+            "Cor, desfoque, brilho e efeitos", "Ícones, moldura, selos e textos por cima da foto", "Clicar na roupa para tirar, mover e trocar a textura, e os botões do menu do avatar"
+        };
+        /// <summary>As abas de cada modo e as páginas dentro delas. Prontas serve aos dois: troca a foto inteira.</summary>
+        private static readonly (string name, string note, int[] pages)[] Solid = {
+            ("Prontas", TabNotes[0], new[] { 0 }), ("Personagem", "Pose, mãos, olhar e rosto", new[] { 1, 2 }), ("Roupas", TabNotes[8], new[] { 8 }), ("Câmera", TabNotes[3], new[] { 3 }), ("Cenário", "O que fica atrás e as luzes", new[] { 4, 5 })
+        }, Flat = {
+            ("Prontas", TabNotes[0], new[] { 0 }), ("Elementos", TabNotes[FramePage], new[] { FramePage }), ("Filtros", TabNotes[6], new[] { 6 })
         };
 
         [SerializeField] private VRCAvatarDescriptor _avatar;
@@ -41,18 +48,25 @@ namespace GodArtz.Forge.Play {
         private string _last, _note = "";
         private double _when;
         private int _tab;
+        /// <summary>Modo 2D: a foto responde aos textos, selos e molduras. Fora dele, ao personagem e à câmera.</summary>
+        private bool _flat;
+        private int _lastSolid = 1, _lastFlat = FramePage;
+        private Label _mode, _how;
+
+        internal bool FlatMode => _flat;
+        internal int Page => _tab;
 
         private readonly List<(Button button, Func<bool> on)> _states = new List<(Button, Func<bool>)>();
         private readonly List<(KnobRow row, Func<bool> shown)> _bars = new List<(KnobRow, Func<bool>)>();
         private readonly List<Action> _paints = new List<Action>();
         private readonly VisualElement[] _pages = new VisualElement[Tabs.Length];
         private ThumbBox _thumbs;
-        private VisualElement _frame, _main, _side, _shapes, _pieces, _cards;
+        private VisualElement _frame, _main, _side, _shapes, _cards;
         private Image _view;
         private Label _status, _empty;
         private DropdownField _who;
         private Button _undo, _redo, _save, _confirm, _all;
-        private TextField _shapeFind, _pieceFind;
+        private TextField _shapeFind;
         private VRCAvatarDescriptor[] _avatars = Array.Empty<VRCAvatarDescriptor>();
 
         protected override string Title => "Forge Modo foto";
@@ -73,6 +87,7 @@ namespace GodArtz.Forge.Play {
             base.OnEnable();
             minSize = new Vector2(360f, 520f);
             _tab = Mathf.Clamp(SessionState.GetInt(TabKey, 0), 0, Tabs.Length - 1);
+            _flat = _tab == 0 ? SessionState.GetBool(FlatKey, false) : IsFlat(_tab);
             EditorApplication.playModeStateChanged += OnPlay;
         }
 
@@ -92,6 +107,7 @@ namespace GodArtz.Forge.Play {
         private void Close_() {
             _stage?.Dispose();
             _stage = null;
+            Unthumb();
             Thumb.GiveBack();
         }
 
@@ -106,9 +122,10 @@ namespace GodArtz.Forge.Play {
             if (_view == null) return;
             if (EditorApplication.isPlayingOrWillChangePlaymode) { Say("Pare o Play para usar o Modo foto. No Play, use o Estúdio."); return; }
             Sync();
-            if (Thumb.Lent) Thumb.Editing = _tab == FramePage;
+            if (Thumb.Lent) Thumb.Editing = _flat;
             if (_stage != null && !_stage.Alive) Close_();
             if (_stage == null && !_failed) Begin();
+            if (_stage != null && !_dirty && !_lay) Dress();
             if (_stage == null || !_dirty && !_lay) return;
             var wide = Mathf.Clamp(Mathf.RoundToInt(_view.layout.width * EditorGUIUtility.pixelsPerPoint), 0, 1440);
             // A janela ainda não tem tamanho.
@@ -123,7 +140,11 @@ namespace GodArtz.Forge.Play {
                 if (_dirty || !_stage.Again(_shot, _picture)) {
                     // As partículas de uma cópia nova só aparecem alguns quadros depois.
                     _dirty = _again-- > 0;
+                    _stage.Still = _rig.Dragging;
                     _stage.Draw(_shot, _picture);
+                    _rig.MarkDirtyRepaint();
+                    _stage.Moved();
+                    _stale = true;
                 }
                 _lay = false;
                 if (!_stage.Laid) _status.text = "Este Unity não desenhou a moldura fora do Play. No Estúdio, no Play, ela aparece.";
@@ -181,13 +202,19 @@ namespace GodArtz.Forge.Play {
             if (_stage == null) return;
             Sync();
             var now = EditorApplication.timeSinceStartup;
-            if (key == null || key != _last || now - _when > 0.9) {
+            if (key == null || key != _last || now - _when > 0.9 && _rig?.Dragging != true && !Holding) {
                 _past.Add(JsonUtility.ToJson(_shot));
                 if (_past.Count > MaxPast) _past.RemoveAt(0);
                 _next.Clear();
             }
             (_last, _when) = (key, now);
+            var team = _shot.team;
             what(_shot);
+            // Um grupo novo começa com rosto e roupa iguais para todos.
+            if (_shot.team != "" && _shot.team != team) _every = true;
+            else if (_shot.Count < 2) _every = false;
+            // O que foi corrigido deixa de valer quando a pose muda.
+            if (_fixed != null) _fixed.text = "";
             _dirty = true;
             Paint();
         }
@@ -223,8 +250,11 @@ namespace GodArtz.Forge.Play {
             _last = null;
             _dirty = true;
             Lend();
-            Shapes();
-            Pieces();
+            if (_shot.Count < 2) _every = false;
+            // Os clones que voltaram precisam existir antes de alguém escolher um.
+            _stage?.Pose(_shot);
+            _rig.Settle();
+            FillOne();
             Paint();
         }
 
@@ -260,7 +290,7 @@ namespace GodArtz.Forge.Play {
             // Outra versão da mesma foto mantém os ajustes; uma foto nova só leva o que foi confirmado.
             Change(null, s => {
                 s.Use(m, parts, _stage.Eye, another, dress);
-                if (another && (parts & MixPart.Pose) != 0) s.twist = _stage.Vary(s, 0.5f);
+                if (another && (parts & MixPart.Pose) != 0) s.twist = _stage.Vary(s, 0, 0.5f);
                 if (!another) s.finish = _kept == "" ? new PhotoFinish() : JsonUtility.FromJson<PhotoFinish>(_kept);
             });
             if ((parts & MixPart.Thumb) != 0) {
@@ -356,7 +386,7 @@ namespace GodArtz.Forge.Play {
                 if (_who.index < 0 || _who.index >= _avatars.Length || _avatars[_who.index] == _avatar) return;
                 _avatar = _avatars[_who.index];
                 // Peças e formas são do avatar anterior.
-                if (_shot != null) { _shot.on.Clear(); _shot.off.Clear(); _shot.swaps.Clear(); _shot.shapes.Clear(); }
+                if (_shot != null) foreach (var one in _shot.Everyone) if (one.avatar == "") one.Undress();
                 _base = _first = "";
                 _past.Clear();
                 _next.Clear();
@@ -376,6 +406,16 @@ namespace GodArtz.Forge.Play {
             left.style.flexShrink = 1f;
             left.style.minWidth = 0f;
             _main.Add(left);
+            var modes = new VisualElement();
+            modes.AddToClassList("forge-modes");
+            left.Add(modes);
+            foreach (var (flat, name, note) in new[] { (false, "3D · Personagem e câmera", "A foto responde ao personagem, à roupa, ao cenário e à câmera. Tecla Tab"), (true, "2D · Textos e imagens", "A foto responde a textos, selos, molduras e imagens. A câmera fica travada. Tecla Tab") }) {
+                var f = flat;
+                var b = Press(name, note, () => Mode(f));
+                b.AddToClassList("forge-mode");
+                modes.Add(b);
+                _paints.Add(() => b.EnableInClassList("forge-tab--on", _flat == f));
+            }
             left.Add(_empty = ForgeTheme.Text("", "forge-hint"));
             _frame = new VisualElement();
             _frame.style.flexGrow = 1f;
@@ -385,8 +425,14 @@ namespace GodArtz.Forge.Play {
             _frame.style.justifyContent = Justify.Center;
             _frame.style.backgroundColor = new Color(0.08f, 0.08f, 0.09f);
             left.Add(_frame);
-            _frame.Add(_view = new Image { scaleMode = ScaleMode.StretchToFill, tooltip = "Arraste para girar em volta. Botão direito ou Shift: levar para os lados. Roda: aproximar. Na aba Moldura, a peça vem primeiro" });
+            _frame.Add(_view = new Image { scaleMode = ScaleMode.StretchToFill, });
             _view.focusable = true;
+            _view.Add(_rig = new StillRig(() => _stage, () => _shot, Change) { Picked = OnBone, Bones = () => Boning });
+            Glow(_view);
+            Ropes(_view);
+            _view.Add(_mode = ForgeTheme.Text("", "forge-mode-tag"));
+            _mode.pickingMode = PickingMode.Ignore;
+            left.Add(_how = ForgeTheme.Text("", "forge-hint"));
             _frame.RegisterCallback<GeometryChangedEvent>(e => Fit());
             Drags();
 
@@ -397,13 +443,21 @@ namespace GodArtz.Forge.Play {
             act.Add(_undo = Press("Desfazer", "Volta a última mudança", Undo));
             act.Add(_redo = Press("Refazer", "Faz de novo o que foi desfeito", Redo));
             act.Add(_all = Press("Desfazer tudo", "Volta ao último Confirmar, à última foto pronta ou ao começo. Desfazer traz a edição de volta", UndoAll));
-            act.Add(_confirm = Press("Confirmar", "O que se vê agora vira o ponto de volta. O filtro e os ícones confirmados continuam ao trocar de foto pronta. Aceso: há edição nova", Confirm));
             act.Add(Press("Tudo do início", "A foto como quem acaba de abrir, sem nada confirmado. Desfazer traz de volta", Fresh));
+            var done = new VisualElement();
+            done.AddToClassList("forge-wrap");
+            left.Add(done);
+            done.Add(_confirm = Press("Confirmar", "O que se vê agora vira o ponto de volta. O filtro e os ícones confirmados continuam ao trocar de foto pronta. Aceso: há edição nova", Confirm));
+            var frames = new VisualElement();
+            frames.AddToClassList("forge-wrap");
+            done.Insert(0, frames);
+            // Enquadrar é da câmera: no modo 2D ela está travada.
+            When(frames, () => !_flat);
             for (var i = 0; i < PhotoCamera.FrameNames.Length; i++) {
                 var f = (PhotoFrame)i;
-                State(act, PhotoCamera.FrameNames[i], "Enquadra e zera os ajustes da câmera", () => _shot.frame == f && _shot.angle == "", s => s.Frame(f));
+                State(frames, PhotoCamera.FrameNames[i], "Enquadra e zera os ajustes da câmera", () => _shot.frame == f && _shot.angle == "", s => s.Frame(f));
             }
-            act.Add(_save = ForgeTheme.Button("Salvar foto", () => Save(ModelCamera.Folder), true));
+            done.Add(_save = ForgeTheme.Button("Salvar foto", () => Save(ModelCamera.Folder), true));
             _save.tooltip = "Grava em " + ModelCamera.Folder;
             left.Add(_status = ForgeTheme.Text("", "forge-hint"));
 
@@ -411,15 +465,8 @@ namespace GodArtz.Forge.Play {
             _side.style.flexShrink = 0f;
             _side.style.minHeight = 0f;
             _main.Add(_side);
-            var tabs = new VisualElement();
-            tabs.AddToClassList("forge-wrap");
-            _side.Add(tabs);
-            for (var i = 0; i < Tabs.Length; i++) {
-                var k = i;
-                var b = Press(Tabs[i], TabNotes[i], () => Go(k));
-                tabs.Add(b);
-                _paints.Add(() => b.EnableInClassList("forge-tab--on", _tab == k));
-            }
+            foreach (var flat in new[] { false, true }) Shelf(flat);
+            CrowdBar(_side);
             var scroll = new ScrollView(ScrollViewMode.Vertical) { horizontalScrollerVisibility = ScrollerVisibility.Hidden };
             scroll.style.flexGrow = 1f;
             _side.Add(scroll);
@@ -435,9 +482,86 @@ namespace GodArtz.Forge.Play {
             PiecePage(_pages[8]);
             Go(_tab);
             body.RegisterCallback<GeometryChangedEvent>(e => Arrange(e.newRect.width, e.newRect.height));
+            Keys(body);
             _failed = false;
             if (_stage != null) { Fill(); Paint(); }
             _dirty = true;
+        }
+
+        /// <summary>As abas de um modo. As que têm duas páginas mostram uma segunda linha.</summary>
+        private void Shelf(bool flat) {
+            var all = flat ? Flat : Solid;
+            var tabs = Wrap(_side);
+            _paints.Add(() => tabs.style.display = _flat == flat ? DisplayStyle.Flex : DisplayStyle.None);
+            foreach (var (name, note, pages) in all) {
+                // Volta para a página em que se estava dentro da aba.
+                var last = pages[0];
+                var b = Press(name, note, () => Go(last));
+                tabs.Add(b);
+                _paints.Add(() => {
+                    var on = Array.IndexOf(pages, _tab) >= 0;
+                    if (on) last = _tab;
+                    b.EnableInClassList("forge-tab--on", on);
+                });
+                if (pages.Length < 2) continue;
+                var under = new VisualElement();
+                under.AddToClassList("forge-under");
+                _side.Add(under);
+                _paints.Add(() => under.style.display = _flat == flat && Array.IndexOf(pages, _tab) >= 0 ? DisplayStyle.Flex : DisplayStyle.None);
+                foreach (var p in pages) {
+                    var k = p;
+                    var u = Press(Tabs[k], TabNotes[k], () => Go(k));
+                    under.Add(u);
+                    _paints.Add(() => u.EnableInClassList("forge-tab--on", _tab == k));
+                }
+            }
+        }
+
+        /// <summary>Tab troca de modo. Dentro de um campo de escrever ela continua sendo do campo.</summary>
+        private void Keys(VisualElement body) {
+            body.focusable = true;
+            body.RegisterCallback<KeyDownEvent>(e => {
+                if (e.keyCode != KeyCode.Tab && e.character != '\t' || e.ctrlKey || e.altKey) return;
+                var at = e.target as VisualElement;
+                if (at is TextField || at?.GetFirstAncestorOfType<TextField>() != null) return;
+                // O Unity manda a mesma tecla duas vezes, uma com o código e outra com a letra.
+                if (e.keyCode == KeyCode.Tab) Mode(!_flat);
+                e.StopImmediatePropagation();
+#if UNITY_6000_0_OR_NEWER
+                body.focusController?.IgnoreEvent(e);
+#else
+                e.PreventDefault();
+#endif
+            }, TrickleDown.TrickleDown);
+        }
+
+        private static bool IsFlat(int page) => Flat.Any(t => t.pages.Contains(page)) && page != 0;
+
+        /// <summary>Troca o que a foto e os ajustes mexem. Cada modo volta à página em que estava.</summary>
+        internal void Mode(bool flat) {
+            if (_flat == flat) return;
+            _flat = flat;
+            Go(_tab == 0 ? 0 : flat ? _lastFlat : _lastSolid);
+        }
+
+        /// <summary>Dois cliques: em cima de um texto ou selo abre o 2D com ele escolhido; fora deles, volta ao 3D.</summary>
+        internal void Twice(Vector2 at) {
+            if (_stage == null) return;
+            var p = _shot.thumbOn ? _stage.Sheet.At(new Vector2(at.x * ThumbArt.Wide, at.y * ThumbArt.High)) : null;
+            if (p != null && _flat) {
+                // Dois cliques num texto que já está no 2D: escrever nele.
+                if (!Thumb.Worded(p)) return;
+                Go(FramePage);
+                Thumb.Select(p);
+                Sync();
+                _thumbs.Refresh();
+                _thumbs.Write();
+                return;
+            }
+            if (p == null && !_flat) return;
+            _flat = p != null;
+            Go(_flat ? FramePage : _lastSolid);
+            if (_flat) Thumb.Select(p);
         }
 
         /// <summary>Larga: a foto ao lado dos ajustes. Estreita: a foto em cima, sempre à vista.</summary>
@@ -473,45 +597,97 @@ namespace GodArtz.Forge.Play {
             Vector2 At(Vector2 p) => new Vector2(p.x / Mathf.Max(1f, _view.layout.width), p.y / Mathf.Max(1f, _view.layout.height));
             _view.RegisterCallback<PointerDownEvent>(e => {
                 if (_stage == null || hold >= 0) return;
-                hold = e.button;
                 _view.Focus();
-                _piece = hold == 0 && Grab(At(e.localPosition));
+                if (e.button == 0 && e.clickCount == 2 && !Dressing) {
+                    var was = _flat;
+                    Twice(At(e.localPosition));
+                    if (was != _flat) { e.StopPropagation(); return; }
+                    // Dois cliques no corpo, de qualquer página do 3D: a pose, com aquela parte escolhida.
+                    if (!_flat && _tab != 1 && _stage.Human && _rig.Pick(e.localPosition)) { RigOn = true; Go(1); e.StopPropagation(); return; }
+                }
+                hold = e.button;
+                // Cada arrasto é um passo só para desfazer, e não se junta com o de antes.
+                _last = null;
+                _moved = 0f;
+                _bone = hold == 0 && !e.shiftKey && Rigging && _rig.Press(e.localPosition);
+                var join = e.shiftKey || e.ctrlKey || e.commandKey;
+                // A moldura cerca a foto: um arrasto que começa nela é para escolher as de dentro.
+                _edge = hold == 0 && !join && OnFrame(At(e.localPosition));
+                _piece = hold == 0 && !_edge && Grab(At(e.localPosition), join);
+                if (_edge) Thumb.Select(null);
+                if (hold == 0 && !_piece && _flat) Lasso(At(e.localPosition), join);
+                if (hold == 0 && !_bone && Dressing) Seize(At(e.localPosition));
+                Holding = true;
                 _view.CapturePointer(e.pointerId);
                 e.StopPropagation();
             });
             _view.RegisterCallback<PointerMoveEvent>(e => {
+                if (hold < 0 && Rigging) _rig.Hover(e.localPosition);
+                if (hold < 0 && Dressing) Over(At(e.localPosition), e.localPosition);
                 if (hold < 0 || !_view.HasPointerCapture(e.pointerId)) return;
+                if (_bone) { _rig.Pull(e.localPosition); return; }
+                _moved += e.deltaPosition.magnitude;
+                if (_carried) { if (_moved >= 4f) Haul(At(e.localPosition)); return; }
                 if (_piece) { _stage?.Sheet.Drag(At(e.localPosition)); return; }
+                if (_roped) { if (_moved >= 4f) Rope(At(e.localPosition)); return; }
                 var by = new Vector2(e.deltaPosition.x / Mathf.Max(1f, _view.layout.width), e.deltaPosition.y / Mathf.Max(1f, _view.layout.height));
                 Pull(by, hold != 0 || e.shiftKey);
             });
             _view.RegisterCallback<PointerUpEvent>(e => {
                 if (hold != e.button) return;
+                // Um clique fora do corpo larga o osso; um arrasto é só a câmera.
+                if (hold == 0 && Dressing && !_bone && _moved < 4f) Click(At(e.localPosition));
+                else if (hold == 0 && Rigging && !_bone && !_piece && _moved < 4f) {
+                    var on = Crowded ? _rig.PersonAt(e.localPosition) : -1;
+                    if (on >= 0) Choose(on); else _rig.Select(Who, HumanBodyBones.LastBone);
+                }
+                if (_edge && _moved < 4f && Grab(At(e.localPosition))) Release();
                 hold = -1;
                 _view.ReleasePointer(e.pointerId);
             });
             _view.RegisterCallback<PointerCaptureOutEvent>(e => {
                 hold = -1;
+                Holding = _carried = false;
+                Unrope();
                 if (_piece) Release();
+                if (_bone) { _bone = false; _rig.Drop(); }
             });
+            _view.RegisterCallback<PointerLeaveEvent>(e => { _rig.Leave(); Off(); });
             _view.RegisterCallback<KeyDownEvent>(e => {
-                if (_tab != FramePage || Thumb.Selected == null || e.keyCode != KeyCode.Delete && e.keyCode != KeyCode.Backspace) return;
-                Thumb.Remove(Thumb.Selected);
-                e.StopPropagation();
+                if (Dressing && _openPiece != "" && (e.keyCode == KeyCode.Delete || e.keyCode == KeyCode.Backspace || e.keyCode == KeyCode.Escape)) {
+                    if (e.keyCode == KeyCode.Escape) Open("");
+                    else if (Them.Find(_openPiece) is { } gone) Show(gone, false);
+                    e.StopPropagation();
+                    return;
+                }
+                if (Rigging && _rig.Selected != HumanBodyBones.LastBone && !_rig.Dragging) {
+                    if (e.keyCode == KeyCode.Delete || e.keyCode == KeyCode.Backspace) _rig.Release(_rig.Selected);
+                    else if (e.keyCode == KeyCode.Escape) _rig.Select(Who, HumanBodyBones.LastBone);
+                    else return;
+                    e.StopPropagation();
+                    return;
+                }
+                if (_flat && Press2(e)) e.StopPropagation();
             });
+            // O Unity transforma Ctrl+A e Ctrl+D em ordens para a janela que está na frente.
+            _view.RegisterCallback<ValidateCommandEvent>(e => { if (_flat && (e.commandName == "SelectAll" || e.commandName == "Duplicate" || e.commandName == "Delete" || e.commandName == "SoftDelete")) e.StopPropagation(); });
+            _view.RegisterCallback<ExecuteCommandEvent>(e => { if (_flat && Order(e.commandName)) e.StopPropagation(); });
             _view.RegisterCallback<WheelEvent>(e => {
-                if (Resize(-Mathf.Sign(e.delta.y))) { e.StopPropagation(); return; }
+                if (_carried) { Grow(-Mathf.Sign(e.delta.y)); e.StopPropagation(); return; }
+                if (_bone && _rig.Wheel(-Mathf.Sign(e.delta.y)) || Resize(-Mathf.Sign(e.delta.y)) || _flat) { e.StopPropagation(); return; }
                 Change("roda", s => s.distance = Mathf.Clamp(s.distance * Mathf.Pow(1.06f, Mathf.Sign(e.delta.y)), 0.3f, 3f));
                 e.StopPropagation();
             });
         }
 
         /// <summary>Um clique na foto, de 0 a 1 com a origem em cima. Verdadeiro se pegou uma peça da moldura.</summary>
-        internal bool Grab(Vector2 at) {
-            if (_stage == null || _tab != FramePage || !_shot.thumbOn) return false;
-            if (!_stage.Sheet.Press(at)) return false;
+        internal bool Grab(Vector2 at, bool join = false) {
+            if (_stage == null || !_flat || !_shot.thumbOn) return false;
+            if (!_stage.Sheet.Press(at, join)) return false;
+            // Quem clicou numa peça vai querer os ajustes dela.
+            if (_tab != FramePage) Go(FramePage);
             if (!_stage.Sheet.Erasing) return true;
-            Thumb.Remove(Thumb.Selected);
+            Thumb.Erase();
             return true;
         }
 
@@ -523,13 +699,15 @@ namespace GodArtz.Forge.Play {
 
         /// <summary>A roda, com uma peça escolhida, muda o tamanho dela.</summary>
         internal bool Resize(float way) {
-            if (_tab != FramePage || !_shot.thumbOn || Thumb.Selected == null) return false;
+            if (!_flat || !_shot.thumbOn || Thumb.Selected == null) return false;
             Thumb.Knobs.First(k => k.name == "Tamanho").Nudge(way);
             return true;
         }
 
         /// <param name="by">Quanto o ponteiro andou, em partes da foto.</param>
         internal void Pull(Vector2 by, bool slide) {
+            // No 2D a câmera fica travada: arrastar fora de uma peça não estraga o enquadramento.
+            if (_flat) return;
             if (slide) {
                 // O avatar anda junto com o ponteiro.
                 var room = _stage.Eye * _shot.distance;
@@ -545,7 +723,13 @@ namespace GodArtz.Forge.Play {
 
         internal void Go(int tab) {
             _tab = tab;
+            if (tab != 0) {
+                _flat = IsFlat(tab);
+                if (_flat) _lastFlat = tab; else _lastSolid = tab;
+            }
             SessionState.SetInt(TabKey, tab);
+            SessionState.SetBool(FlatKey, _flat);
+            _lay = true;
             for (var i = 0; i < _pages.Length; i++) _pages[i].style.display = i == tab ? DisplayStyle.Flex : DisplayStyle.None;
             Paint();
         }
@@ -553,6 +737,17 @@ namespace GodArtz.Forge.Play {
         private void Paint() {
             if (_view == null) return;
             foreach (var p in _paints) p();
+            _mode.text = _flat ? "2D" : "3D";
+            _mode.EnableInClassList("forge-mode-tag--flat", _flat);
+            _rig.style.display = Rigging ? DisplayStyle.Flex : DisplayStyle.None;
+            _rig.MarkDirtyRepaint();
+            _how.text = Dressing ? "Clique numa roupa para escolher. Arraste a escolhida para levar; a roda, enquanto arrasta, muda o tamanho. Delete: tira. Fora dela: gira a câmera." + (Crowded ? " Número: leva o personagem." : "")
+                : Rigging && !Boning ? "Clique num personagem para escolher. Arraste o número dele para levar pelo chão e a bolinha para girar. Fora deles: gira a câmera."
+                : Rigging ? "Clique numa parte do corpo e arraste, ou gire pelos aros. Fora dele: gira a câmera. Botão direito: leva para os lados. Roda: aproxima. Delete: solta o osso." + (Crowded ? " Número: leva o personagem pelo chão. Bolinha: gira." : "")
+                : !_flat ? "Arraste: gira em volta. Botão direito ou Shift: leva para os lados. Roda: aproxima. Dois cliques no corpo: muda a pose; num texto ou selo: vai para o 2D."
+                : _shot != null && !_shot.thumbOn ? "Os elementos 2D não estão na foto. Ligue em Elementos > Na foto, ou escolha um modelo."
+                : Thumb.Grouped ? Thumb.Chosen.Count + " escolhidas: arraste uma e todas vão. Bolinha do canto ou roda: tamanho de todas. Setas: ajuste fino. Delete: apaga. Esc: solta."
+                : "Clique num texto, selo ou imagem para mexer nele. Shift, ou um arrasto no vazio, escolhe vários. Dois cliques num texto: escreve. Dois cliques fora deles: volta ao 3D.";
             if (_shot == null) return;
             foreach (var (b, on) in _states) b.EnableInClassList("forge-on", on());
             foreach (var (row, shown) in _bars) {
@@ -575,6 +770,11 @@ namespace GodArtz.Forge.Play {
         private static Button Press(string text, string tip, Action click) {
             var b = ForgeTheme.Button(text, click);
             b.tooltip = tip;
+            return b;
+        }
+
+        private Button Lit(Button b, Func<bool> on) {
+            _states.Add((b, on));
             return b;
         }
 
@@ -604,7 +804,7 @@ namespace GodArtz.Forge.Play {
         private void When(VisualElement e, Func<bool> shown) => _paints.Add(() => e.style.display = _shot != null && shown() ? DisplayStyle.Flex : DisplayStyle.None);
 
         private void MixPages(VisualElement page) {
-            page.Add(ForgeTheme.Text("Tudo do Estúdio vale aqui, menos o que precisa do Play: física do cabelo e da roupa, menu do avatar, gestos do FX, elenco livre, ossos girados à mão e plataforma girando. Para isso, use Estúdio no Play, no alto.", "forge-hint"));
+            page.Add(ForgeTheme.Text("Clique numa foto pronta e depois mude o que quiser nas outras abas.", "forge-hint"));
             var act = Wrap(page);
             act.Add(Press("Gerar outra", "A mesma ideia com outra pose, ângulo, luz e moldura. Desfazer volta à anterior", Another));
             var last = Press("Montagem do Estúdio", "", FromStudio);
@@ -645,10 +845,17 @@ namespace GodArtz.Forge.Play {
             }
         }
 
-        private IEnumerable<PoseRecipe> Now => _shot == null ? Enumerable.Empty<PoseRecipe>() : _shot.Team is { } t ? t.seats.Select(p => p.pose) : StillSitter.Poses.Where(p => p.name == _shot.pose).Take(1);
+        private IEnumerable<PoseRecipe> Now => _shot == null ? Enumerable.Empty<PoseRecipe>() : _shot.Team is { } t ? t.seats.Select(p => p.pose) : Whom(_shot).Select(i => _shot.One(i).Recipe).Where(p => p != null);
 
-        private SealLook Seal => _shot.SealOf(_sealOf);
+        private SealLook Seal => _shot.team != "" ? _shot.SealOf(_sealOf) : One.seal;
         private void Reseal(string key, Action<SealLook> what) => Change(key, s => {
+            if (s.team == "") {
+                var ones = Whom(s).Select(s.One).ToList();
+                // Um selo que várias seguram é um só.
+                if (ones.Any(o => o.Recipe is { shares: true })) ones = ones.Union(s.Everyone.Where(o => o.Recipe is { shares: true })).ToList();
+                foreach (var o in ones) o.seal = o.seal.With(what);
+                return;
+            }
             var at = Mathf.Clamp(_sealOf, 0, Mathf.Max(0, s.seals.Count - 1));
             var next = s.SealOf(at).With(what);
             if (at == 0 || s.SealOf(at) == s.seal) s.seal = next;
@@ -682,8 +889,8 @@ namespace GodArtz.Forge.Play {
             _paints.Add(() => {
                 if (_shot == null) return;
                 pick.SetValueWithoutNotify(pick.choices[Mathf.Max(0, ids.IndexOf(Seal.id))]);
-                text.style.display = Seal.id == SealLook.OfText ? DisplayStyle.Flex : DisplayStyle.None;
-                if (text.value != Seal.text) text.SetValueWithoutNotify(Seal.text ?? "");
+                // Escrever por cima do nome ou de um selo pronto já o torna um texto livre.
+                if (text.value != Seal.Said) text.SetValueWithoutNotify(Seal.Said ?? "");
             });
             var size = new KnobRow(new Knob { name = "Tamanho do selo", unit = "×", min = SealLook.MinScale, max = SealLook.MaxScale, normal = 1f, step = 0.05f, tip = "As mãos se ajeitam para o tamanho novo", get = () => _shot == null ? 1f : Seal.size, set = v => Reseal("tamanho do selo", l => l.size = v) });
             _bars.Add((size, null));
@@ -691,7 +898,7 @@ namespace GodArtz.Forge.Play {
             var item = Wrap(page, "Cor do guarda-chuva ou da flor");
             When(item, () => Now.Any(r => r.item == PoseItem.Umbrella || r.item == PoseItem.Rose));
             When(page[page.IndexOf(item) - 1], () => Now.Any(r => r.item == PoseItem.Umbrella || r.item == PoseItem.Rose));
-            for (var i = 0; i < PoseProp.Paints.Length; i++) { var k = i; State(item, SealLook.Colors[i % SealLook.Colors.Length].name, "A cor do objeto da pose", () => _shot.item == k, s => s.item = k); }
+            for (var i = 0; i < PoseProp.Paints.Length; i++) { var k = i; StateOf(item, SealLook.Colors[i % SealLook.Colors.Length].name, "A cor do objeto da pose", () => One.item == k, (s, w) => s.One(w).item = k, false); }
         }
 
         private void Bar(VisualElement parent, string name, float min, float max, float normal, float step, string unit, Func<StillShot, float> get, Action<StillShot, float> set, string tip = null, Func<bool> shown = null, float show = 1f) {
@@ -705,12 +912,16 @@ namespace GodArtz.Forge.Play {
             Bar(parent, name, min, max, normal, 1f, "%", get, set, tip, shown, 100f);
 
         private void PosePage(VisualElement page) {
+            PlacePart(page);
+            RigPart(page);
+            page.Add(ForgeTheme.Text("Escolher a pose", "forge-section"));
             var any = Wrap(page);
-            State(any, "Como está na cena", "O corpo do jeito que está na sua cena", () => _shot.pose == "" && _shot.team == "", s => s.Pose(""));
-            State(any, "Espelhar", "O que o braço direito fazia passa para o esquerdo. Não vale em dupla nem em trio", () => _shot.flip, s => { if (s.team == "") s.flip = !s.flip; });
-            State(any, "Variar a pose", "Outra versão da mesma pose, que cabe no corpo do seu avatar. Não vale em dupla nem em trio", () => _shot.twist != "", s => s.twist = _stage.Vary(s, 0.5f));
-            State(any, "Pose original", "Tira a variação", () => false, s => s.twist = "");
-            Percent(page, "Momento", 0.25f, s => s.at, (s, v) => s.at = v, "Em que ponto do movimento a foto para", () => Now.Any(r => r.moves));
+            StateOf(any, "Como está na cena", "O corpo do jeito que está na sua cena", () => One.pose == "" && _shot.team == "", (s, i) => s.Pose(i, ""));
+            StateOf(any, "Espelhar", "O que o braço direito fazia passa para o esquerdo, com o que você mudou nela", () => One.flip && _shot.team == "", (s, i) => s.Flip(i));
+            var vary = StateOf(any, "Variar a pose", "Outra versão da mesma pose, que cabe no corpo do seu avatar. Não vale para pose de dupla nem de trio", () => One.twist != "", (s, i) => { var t = _stage.Vary(s, i, 0.5f); if (t != "") s.One(i).twist = t; });
+            _paints.Add(() => vary.SetEnabled(_shot != null && _shot.team == "" && !One.Teamed));
+            StateOf(any, "Pose original", "Tira a variação", () => false, (s, i) => s.One(i).twist = "", false);
+            PercentOf(page, "Momento", 0.25f, s => s.at, (s, v) => s.at = v, "Em que ponto do movimento a foto para", () => Now.Any(r => r.moves));
             SealPart(page);
             foreach (var (name, teams) in new[] { ("Duplas", StudioModel.Duos), ("Trios", StudioModel.Trios), ("Dupla e trio com selo", StudioModel.SealTeams), ("Românticas", StudioModel.Loves), ("De filme", StudioModel.Films) }) {
                 var shelf = Wrap(page, name);
@@ -718,29 +929,32 @@ namespace GodArtz.Forge.Play {
             }
             foreach (var (name, poses) in StillSitter.Shelves) {
                 var shelf = Wrap(page, name);
-                foreach (var p in poses) State(shelf, p.name, p.moves ? "Movimento: escolha o momento na barra de cima" : "Pose do Forge", () => _shot.team == "" && _shot.pose == p.name, s => s.Pose(p.name));
+                foreach (var p in poses) StateOf(shelf, p.name, p.moves ? "Movimento: escolha o momento na barra de cima" : "Pose do Forge", () => _shot.team == "" && One.pose == p.name, (s, i) => s.Pose(i, p.name));
             }
             foreach (var left in new[] { true, false }) {
                 var hand = Wrap(page, left ? "Mão esquerda" : "Mão direita");
-                State(hand, "Da pose", "A mão que combina com a pose", () => (left ? _shot.left : _shot.right) < 0, s => { if (left) s.left = -1; else s.right = -1; });
+                StateOf(hand, "Da pose", "A mão que combina com a pose", () => (left ? One.left : One.right) < 0, (s, w) => { Loosen(s, w, left); if (left) s.One(w).left = -1; else s.One(w).right = -1; });
                 for (var i = 0; i < HandShape.All.Length; i++) {
                     var k = i;
-                    State(hand, HandShape.All[i].name, "Fica assim em qualquer pose", () => (left ? _shot.left : _shot.right) == k, s => { if (left) s.left = k; else s.right = k; });
+                    StateOf(hand, HandShape.All[i].name, "Fica assim em qualquer pose", () => (left ? One.left : One.right) == k, (s, w) => { Loosen(s, w, left); if (left) s.One(w).left = k; else s.One(w).right = k; });
                 }
             }
             var gaze = Wrap(page, "Olhar");
-            State(gaze, "Para a câmera", "A cabeça e os olhos seguem a câmera", () => _shot.looks, s => s.looks = !s.looks);
-            Percent(page, "Cabeça", 0.35f, s => s.head, (s, v) => s.head = v, "Quanto a cabeça vira para a câmera", () => _shot.looks);
-            Percent(page, "Olhos", 1f, s => s.eyes, (s, v) => s.eyes = v, "Quanto os olhos viram para a câmera", () => _shot.looks);
+            gaze.Add(Lit(Press("Para a câmera", "A cabeça e os olhos seguem a câmera", () => { var on = !One.looks || One.mate; Each(null, (s, i) => (s.One(i).looks, s.One(i).mate) = (on, false), _shot.Team is { Close: true }); }), () => One.looks && !One.mate));
+            var mate = Lit(Press("Para quem está perto", "A cabeça e os olhos vão para o personagem mais próximo", () => { var on = !One.mate; Each(null, (s, i) => s.One(i).mate = on, true); }), () => One.mate);
+            gaze.Add(mate);
+            When(mate, () => _shot.Count > 1);
+            PercentOf(page, "Cabeça", 0.35f, s => s.head, (s, v) => s.head = v, "Quanto a cabeça vira", () => One.looks || One.mate);
+            PercentOf(page, "Olhos", 1f, s => s.eyes, (s, v) => s.eyes = v, "Quanto os olhos viram", () => One.looks || One.mate);
         }
 
         private void FacePage(VisualElement page) {
             _cards = Wrap(page, "Expressões");
-            Percent(page, "Força", 1f, s => s.cardPower, (s, v) => s.cardPower = v, "Quanto da expressão aparece", () => _shot.card != "");
+            PercentOf(page, "Força", 1f, s => s.cardPower, (s, v) => s.cardPower = v, "Quanto da expressão aparece", () => One.card != "");
             page.Add(ForgeTheme.Text("Formas do rosto", "forge-section"));
             page.Add(_shapeFind = new TextField("Buscar") { tooltip = "Parte do nome da forma" });
             _shapeFind.RegisterValueChangedCallback(_ => Shapes());
-            Wrap(page).Add(Press("Limpar formas", "As formas mexidas à mão voltam ao que eram", () => { Change(null, s => s.shapes.Clear()); Shapes(); }));
+            Wrap(page).Add(Press("Limpar formas", "As formas mexidas à mão voltam ao que eram", () => { Each(null, (s, i) => s.One(i).shapes.Clear(), false); Shapes(); }));
             page.Add(_shapes = new VisualElement());
         }
 
@@ -756,7 +970,7 @@ namespace GodArtz.Forge.Play {
             foreach (var a in CameraShot.All) {
                 var b = State(angles, a.name, a.note, () => _shot.angle == a.name, s => s.Angle(a, _stage.Eye));
                 // Por cima do ombro precisa de dupla.
-                if (a.shoulder) _paints.Add(() => b.SetEnabled(_shot != null && _shot.team != ""));
+                if (a.shoulder) _paints.Add(() => b.SetEnabled(_shot != null && _shot.Count > 1));
             }
             var file = Wrap(page, "Arquivo");
             for (var i = 0; i < ModelCamera.Sizes.Length; i++) {
@@ -871,28 +1085,16 @@ namespace GodArtz.Forge.Play {
             for (var i = 0; i < Finish.Effects.Length; i++) { var k = i; Percent(page, Finish.Effects[i].name, 0.5f, s => s.finish.power[k], (s, v) => s.finish.power[k] = v, null, () => _shot.finish.Has(k)); }
         }
 
-        private void PiecePage(VisualElement page) {
-            page.Add(ForgeTheme.Text("Vale só na foto. O avatar e os materiais dele não mudam.", "forge-hint"));
-            page.Add(_pieceFind = new TextField("Buscar") { tooltip = "Parte do nome da peça" });
-            _pieceFind.RegisterValueChangedCallback(_ => Pieces());
-            Wrap(page).Add(Press("Peças como na cena", "Volta a mostrar o que está à vista na cena, com os materiais dele", () => { Change(null, s => { s.on.Clear(); s.off.Clear(); s.swaps.Clear(); }); Pieces(); }));
-            page.Add(_pieces = new VisualElement());
-        }
-
         // O que depende do avatar ----------------------------------------------------------
 
         private void Fill() {
             _avatars = ForgePlayLauncher.Avatars();
             _who.choices = _avatars.Select((a, i) => (i + 1) + ". " + a.name).ToList();
             _who.SetValueWithoutNotify(Array.IndexOf(_avatars, _avatar) is var at && at >= 0 ? _who.choices[at] : _avatar.name);
-            // As expressões são as que este avatar consegue fazer.
-            _states.RemoveAll(s => _cards.Contains(s.button));
-            _cards.Clear();
-            State(_cards, "Como na cena", "Sem expressão do Forge", () => _shot.card == "", s => s.card = "");
-            foreach (var c in _stage.cards) State(_cards, c.title, "Expressão pronta, com as formas do seu avatar", () => _shot.card == c.title, s => s.card = c.title);
-            if (_stage.cards.Count == 0) _cards.Add(ForgeTheme.Text("O avatar não tem formas de Face Tracking que o Forge conheça. Use as formas por nome, abaixo.", "forge-hint"));
-            Shapes();
-            Pieces();
+            // Uma cópia nova nasce só com a principal: os clones da foto vêm agora.
+            _stage.Pose(_shot);
+            _rig.Settle();
+            FillOne();
         }
 
         private void Shapes() {
@@ -900,16 +1102,16 @@ namespace GodArtz.Forge.Play {
             _shapes.Clear();
             _bars.RemoveAll(b => b.row.panel == null && b.row.parent == null || b.row.userData as string == "forma");
             var find = _shapeFind.value.Trim();
-            var all = _stage.pieces.Where(p => p.renderer is SkinnedMeshRenderer s && s.sharedMesh != null).SelectMany(p => Enumerable.Range(0, ((SkinnedMeshRenderer)p.renderer).sharedMesh.blendShapeCount)
+            var all = Them.pieces.Where(p => p.renderer is SkinnedMeshRenderer s && s.sharedMesh != null).SelectMany(p => Enumerable.Range(0, ((SkinnedMeshRenderer)p.renderer).sharedMesh.blendShapeCount)
                 .Select(i => (piece: p, index: i, name: ((SkinnedMeshRenderer)p.renderer).sharedMesh.GetBlendShapeName(i)))).Where(x => x.name.Any(char.IsLetter));
-            bool Touched((StillSitter.Piece piece, int index, string name) x) => _shot.shapes.Any(h => h.piece == x.piece.id && h.name == x.name);
+            bool Touched((StillSitter.Piece piece, int index, string name) x) => One.shapes.Any(h => h.piece == x.piece.id && h.name == x.name);
             var show = all.Where(x => Touched(x) || find != "" && x.name.IndexOf(find, StringComparison.OrdinalIgnoreCase) >= 0).OrderByDescending(Touched).ToArray();
             foreach (var x in show.Take(MaxShapes)) {
                 var (piece, index, name) = x;
                 var mesh = (SkinnedMeshRenderer)piece.renderer;
-                var normal = _stage.Natural(mesh, index);
-                StillShot.Shape Mine(StillShot s) => s.shapes.Find(h => h.piece == piece.id && h.name == name);
-                Percent(_shapes, name, normal, s => Mine(s)?.value ?? normal, (s, v) => {
+                var normal = Them.Natural(mesh, index);
+                StillShot.Shape Mine(StillOne s) => s.shapes.Find(h => h.piece == piece.id && h.name == name);
+                PercentOf(_shapes, name, normal, s => Mine(s)?.value ?? normal, (s, v) => {
                     var had = Mine(s);
                     if (had == null) s.shapes.Add(had = new StillShot.Shape { piece = piece.id, name = name });
                     had.value = v;
@@ -919,56 +1121,6 @@ namespace GodArtz.Forge.Play {
             }
             if (show.Length > MaxShapes) _shapes.Add(ForgeTheme.Text($"Mais {show.Length - MaxShapes}. Escreva mais do nome.", "forge-hint"));
             else if (show.Length == 0) _shapes.Add(ForgeTheme.Text(find == "" ? "Escreva parte do nome para ver as barras." : "Nenhuma forma com esse nome.", "forge-hint"));
-        }
-
-        private bool Shown(StillSitter.Piece p) => p.shown ? !_shot.off.Contains(p.id) : _shot.on.Contains(p.id);
-
-        internal void Toggle(StillSitter.Piece p) {
-            Change(null, s => {
-                var list = p.shown ? s.off : s.on;
-                if (!list.Remove(p.id)) list.Add(p.id);
-            });
-            Pieces();
-        }
-
-        private void Pieces() {
-            if (_pieces == null || _stage == null) return;
-            _pieces.Clear();
-            var find = _pieceFind.value.Trim();
-            foreach (var p in _stage.pieces) {
-                if (find != "" && p.name.IndexOf(find, StringComparison.OrdinalIgnoreCase) < 0 && p.home.IndexOf(find, StringComparison.OrdinalIgnoreCase) < 0) continue;
-                var row = new VisualElement();
-                row.AddToClassList("forge-row");
-                var on = Shown(p);
-                var eye = Press(on ? "À vista" : "Escondida", on ? "Esconder na foto" : "Mostrar na foto", () => Toggle(p));
-                eye.style.width = 88f;
-                eye.EnableInClassList("forge-on", on);
-                row.Add(eye);
-                var name = ForgeTheme.Text(p.name, "forge-param-name");
-                name.tooltip = p.id;
-                row.Add(name);
-                var open = _openPiece == p.id;
-                row.Add(Press(open ? "Fechar" : "Materiais", "Trocar material ou textura desta peça, só na foto", () => { _openPiece = open ? "" : p.id; Pieces(); }));
-                _pieces.Add(row);
-                if (!open) continue;
-                for (var i = 0; i < p.materials.Length; i++) {
-                    var k = i;
-                    var box = ForgeTheme.Card(p.materials[i] != null ? p.materials[i].name : "Sem material");
-                    var had = _shot.SwapOf(p.id, i);
-                    var skin = new ObjectField("Material") { objectType = typeof(Material), allowSceneObjects = false, value = had?.material != null ? had.material : p.materials[i] };
-                    skin.RegisterValueChangedCallback(e => { Change(null, s => s.SwapOf(p.id, k, true).material = e.newValue == p.materials[k] ? null : e.newValue as Material); Pieces(); });
-                    box.Add(skin);
-                    var worn = had?.material != null ? had.material : p.materials[i];
-                    if (StillSitter.Paints(worn)) {
-                        var image = new ObjectField("Textura principal") { objectType = typeof(Texture), allowSceneObjects = false, value = had?.texture != null ? had.texture : worn.mainTexture };
-                        image.RegisterValueChangedCallback(e => { Change(null, s => s.SwapOf(p.id, k, true).texture = e.newValue == worn.mainTexture ? null : e.newValue as Texture); Pieces(); });
-                        box.Add(image);
-                    }
-                    box.Add(Press("Voltar ao do avatar", "Tira a troca deste material", () => { Change(null, s => s.swaps.RemoveAll(w => w.piece == p.id && w.slot == k)); Pieces(); }));
-                    _pieces.Add(box);
-                }
-            }
-            if (_pieces.childCount == 0) _pieces.Add(ForgeTheme.Text("Nenhuma peça com esse nome.", "forge-hint"));
         }
     }
 }

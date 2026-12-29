@@ -245,9 +245,12 @@ namespace GodArtz.Forge.Play {
                     Do("Esquerda\npara direita", Glyph.Right, () => desk.Editor.Mirror(true)), Do("Direita para\nesquerda", Glyph.Left, () => desk.Editor.Mirror(false)),
                     Switch("Ao vivo", Glyph.SideFlip, () => PoseDesk.Live, () => PoseDesk.Live = !PoseDesk.Live)
                 }),
+                Page("Poses\nprontas", Glyph.Person, () => PoseDesk.ShelfNames.Select((shelf, i) => (Control)Page(shelf, Glyph.Person, () =>
+                    PoseDesk.PosesOf(i).Select(pose => (Control)Switch(pose, Glyph.Person, () => desk.ReadyName == pose, () => desk.Strike(pose))).ToArray())).ToArray()),
                 Page("Posições", Glyph.Stack, BoneSlots),
                 Page("Ajustes", Glyph.Gear, () => new Control[] {
-                    Switch("Limites\ndo corpo", Glyph.Bone, () => PoseDesk.Limits, () => PoseDesk.Limits = !PoseDesk.Limits), Of(PoseDesk.Friends, Glyph.Follow)
+                    Switch("Limites\ndo corpo", Glyph.Bone, () => PoseDesk.Limits, () => PoseDesk.Limits = !PoseDesk.Limits),
+                    Switch("Evitar\natravessar", Glyph.Person, () => PoseDesk.Solid, () => PoseDesk.Solid = !PoseDesk.Solid), Do("Analisar\ne corrigir", Glyph.Gear, () => desk.Editor.Fix()), Of(PoseDesk.Friends, Glyph.Follow)
                 }),
                 Page("Quem", Glyph.Person, () => {
                     var all = new List<Control> { Switch("Você", Glyph.Person, () => desk.Target == null, () => desk.Target = null) };
@@ -297,7 +300,7 @@ namespace GodArtz.Forge.Play {
 
         private SystemItem LabPage() {
             var lab = Page("Laboratório", Glyph.Globe, () => new Control[] {
-                Place(0, "Voltar ao\ncentro", Glyph.Home), Page("Mapa", Glyph.Pin, Map), Page("Clima", Glyph.Globe, Climate), Page("Hora", Glyph.Timer, Hours),
+                Place(0, "Respawn", Glyph.Home), Page("Mapa", Glyph.Pin, Map), Page("Clima", Glyph.Globe, Climate), Page("Hora", Glyph.Timer, Hours),
                 Page("Comparar", Glyph.Flip, Compare), Page("Espelho\nda sala", Glyph.Mirror, RoomPage), Page("Luz", Glyph.Lens, LightPage), Page("Estúdio", Glyph.Aperture, StudioPage)
             });
             lab.local = true;

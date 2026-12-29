@@ -11,7 +11,7 @@ using Object = UnityEngine.Object;
 namespace GodArtz.Forge.Play {
     /// <summary>
     /// Uma cópia do avatar que posa no Modo foto: corpo, rosto, roupa e o que ela segura.
-    /// Em dupla ou trio há uma para cada lugar.
+    /// Com clones, em dupla ou em trio, há uma para cada lugar.
     /// </summary>
     internal sealed class StillSitter : IDisposable {
         /// <summary>Uma malha do avatar, com o nome que a identifica entre uma cópia e outra.</summary>
@@ -50,6 +50,9 @@ namespace GodArtz.Forge.Play {
         public readonly List<Piece> pieces = new List<Piece>();
         public readonly List<FaceStep> cards = new List<FaceStep>();
         public ClothJoin.Report Joined { get; }
+        /// <summary>Os botões do menu deste avatar que mudam o que se vê.</summary>
+        public StillMenu Menu { get; }
+        private readonly Dictionary<string, PieceMover> _movers = new Dictionary<string, PieceMover>();
         /// <summary>Altura dos olhos em pé.</summary>
         public float Eye => _eye;
         public bool Human => _sculptor != null;
@@ -73,9 +76,13 @@ namespace GodArtz.Forge.Play {
                 root.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
                 root.localScale = avatar.transform.lossyScale;
                 foreach (var t in _body.GetComponentsInChildren<Transform>(true)) if (t != null && t != root && t.CompareTag("EditorOnly")) Object.DestroyImmediate(t.gameObject);
-                Collect(root);
-
                 var own = _body.GetComponent<VRCAvatarDescriptor>();
+                Menu = new StillMenu(root);
+                Collect(root);
+                Menu.Read(own);
+                // O Modular Avatar já muda peças com o avatar parado: é assim que ele nasce no jogo.
+                var born = Menu.Wear(new StillOne());
+                foreach (var p in pieces) p.renderer.enabled = p.shown = born.shown.Contains(p.id);
                 _animator = _body.GetComponent<Animator>();
                 _eye = Mathf.Max(0.05f, own.ViewPosition.y);
                 if (_animator != null && _animator.isHuman) {
@@ -119,8 +126,11 @@ namespace GodArtz.Forge.Play {
                 var id = AnimationUtility.CalculateTransformPath(r.transform, root);
                 seen[id] = seen.TryGetValue(id, out var n) ? n + 1 : 0;
                 if (n > 0 || seen[id] > 0) id += "#" + seen[id];
+                // Sem malha não há o que ver, escolher ou mover.
+                if ((r is SkinnedMeshRenderer soft ? soft.sharedMesh : r.GetComponent<MeshFilter>() is var f && f != null ? f.sharedMesh : null) == null) continue;
                 var home = r.transform.parent;
                 pieces.Add(new Piece { id = id, name = r.name, home = home == null || home == root ? "" : home.name, renderer = r, shown = r.enabled && r.gameObject.activeInHierarchy, materials = r.sharedMaterials });
+                Menu.Add(pieces[pieces.Count - 1]);
                 if (!(r is SkinnedMeshRenderer s)) continue;
                 s.updateWhenOffscreen = true;
                 // Duas fotos no mesmo quadro do editor não podem mostrar a pose de antes.
@@ -194,8 +204,9 @@ namespace GodArtz.Forge.Play {
         }
 
         /// <param name="look">Para onde os olhos foram, de -1 a 1.</param>
-        public void Express(StillShot s, Vector2 look) {
+        public void Express(StillOne s, Vector2 look) {
             foreach (var u in _under) if (u.Key.Item1 != null) u.Key.Item1.SetBlendShapeWeight(u.Key.Item2, u.Value);
+            foreach (var w in Menu.Wear(s).shapes) if (w.Key.mesh != null) Shape(w.Key.mesh, w.Key.mesh.sharedMesh.GetBlendShapeIndex(w.Key.name), w.Value);
             var card = cards.Find(c => c.title == s.card);
             if (card != null) {
                 var face = Array.ConvertAll(card.face, v => v * s.cardPower);
@@ -250,13 +261,14 @@ namespace GodArtz.Forge.Play {
 
         /// <summary>Põe o corpo na pose e no lugar dele. Null: como está na cena.</summary>
         /// <param name="asked">A mão que o usuário pediu, a esquerda e a direita. -1: a da pose.</param>
-        public void Strike(PoseRecipe recipe, float moment, bool flip, PoseTwist twist, SealLook seal, Vector2Int asked, Vector3 at, float turn) {
+        public void Strike(PoseRecipe recipe, float moment, bool flip, PoseTwist twist, SealLook seal, Vector2Int asked, Vector3 at, float turn, StillShot shot, int who) {
             // A pose é calculada no meio do estúdio, e só depois o corpo vai para o lugar.
             Body.SetLocalPositionAndRotation(Vector3.zero, Quaternion.identity);
             (_recipe, _flip, Track) = (null, flip, null);
             if (Human) {
                 foreach (var (bone, p, q) in _rest) bone.SetLocalPositionAndRotation(p, q);
                 if (recipe != null) Pose(recipe, moment, twist, seal, asked);
+                Bend(shot, who);
             }
             Body.SetLocalPositionAndRotation(at, Quaternion.Euler(0f, turn, 0f));
         }
@@ -279,9 +291,10 @@ namespace GodArtz.Forge.Play {
                 var first = left != _flip;
                 var name = first ? recipe.left : recipe.right;
                 var free = asked[side] < 0;
-                var hand = !free ? HandShape.All[asked[side]]
+                var rested = free ? _sculptor.Rested[first ? 0 : 1] : null;
+                var hand = rested ?? (!free ? HandShape.All[asked[side]]
                     : name == PoseBook.SealHand ? _sculptor.Grip(first ? -1 : 1, seal.Size(_sculptor.Eye).z).shape
-                    : HandShape.All[Mathf.Max(0, HandShape.Find(twist?.Fingers(first ? 0 : 1) ?? name))];
+                    : HandShape.All[Mathf.Max(0, HandShape.Find(twist?.Fingers(first ? 0 : 1) ?? name))]);
                 // Só a mão aberta varia: o gesto de paz tem de continuar sendo paz.
                 var soft = twist != null && free && (hand.name == "Reta" || hand.name == "Aberta") ? twist.Close(first ? 0 : 1) : 1f;
                 for (var f = 0; f < 5; f++) {
@@ -294,6 +307,83 @@ namespace GodArtz.Forge.Play {
             // Olhos e queixo não são da pose: zerados, a boca abriria.
             foreach (var (bone, at, turn) in _rest)
                 if (bone == BoneOf(Bone.LeftEye) || bone == BoneOf(Bone.RightEye) || bone == BoneOf(Bone.Jaw)) bone.SetLocalPositionAndRotation(at, turn);
+        }
+
+        // O que foi mudado à mão -----------------------------------------------------------
+
+        private readonly Dictionary<Bone, Quaternion> _posed = new Dictionary<Bone, Quaternion>(), _struck = new Dictionary<Bone, Quaternion>();
+        private readonly float[] _closed = new float[10];
+        private Vector3 _posedHips;
+        private PoseBody _joints;
+
+        /// <summary>A conta das articulações, a mesma do Play. Só nasce quando alguém mexe num osso.</summary>
+        public PoseBody Joints => _joints ??= new PoseBody(_animator);
+        /// <summary>O osso com a pose e os ajustes, antes de a cabeça seguir a câmera.</summary>
+        public Quaternion Struck(Bone b) => _struck.TryGetValue(b, out var q) ? q : BoneOf(b).localRotation;
+        public Vector3 StruckHips { get; private set; }
+        /// <summary>O osso só com a pose, sem o que foi mudado à mão. Com o corpo como está na cena não há pose que sirva de medida.</summary>
+        public Func<Bone, Quaternion> Pure => _recipe == null ? null : b => _posed.TryGetValue(b, out var q) ? q : BoneOf(b).localRotation;
+        public Vector3 PureHips => _posedHips;
+        /// <summary>Quanto o dedo está fechado, de 0 a 1.</summary>
+        public float Closed(int finger) => _closed[finger];
+
+        /// <summary>O giro deste osso em relação à pose, nos eixos do corpo em pose T.</summary>
+        public Quaternion Turned(Bone b, Quaternion local) {
+            var rest = Joints.Rest(b);
+            return rest * (Quaternion.Inverse(_posed[b]) * local) * Quaternion.Inverse(rest);
+        }
+
+        /// <summary>Quanto o quadril saiu do lugar da pose, em alturas dos olhos.</summary>
+        public Vector3 Moved(Vector3 local) {
+            var up = BoneOf(Bone.Hips).parent;
+            return Quaternion.Inverse(Body.rotation) * (up.TransformPoint(local) - up.TransformPoint(_posedHips)) / _eye;
+        }
+
+        private void Bend(StillShot s, int who) {
+            Close(s, who);
+            foreach (var b in _bones) _posed[b.Key] = b.Value.localRotation;
+            var hips = BoneOf(Bone.Hips);
+            _posedHips = hips.localPosition;
+            foreach (var b in s.bends) {
+                if (b.who != who || !_bones.TryGetValue((Bone)b.bone, out var t)) continue;
+                var rest = Joints.Rest((Bone)b.bone);
+                t.localRotation = _posed[(Bone)b.bone] * (Quaternion.Inverse(rest) * b.turn * rest);
+                // Aqui o corpo ainda está no meio do estúdio, sem giro.
+                if (t == hips) t.position += b.move * _eye;
+            }
+            foreach (var b in _bones) _struck[b.Key] = b.Value.localRotation;
+            StruckHips = hips.localPosition;
+        }
+
+        /// <summary>Fecha só os dedos pedidos. O resto do corpo não passa pela conta.</summary>
+        private void Close(StillShot s, int who) {
+            var now = new HumanPose();
+            _poser.GetHumanPose(ref now);
+            var any = false;
+            for (var i = 0; i < 10; i++) {
+                var name = (i < 5 ? "Left " : "Right ") + Fingers[i % 5];
+                float open = i % 5 == 0 ? 0.7f : 0.85f, shut = i % 5 == 0 ? -0.7f : -0.95f;
+                var f = s.FingerOf(who, i);
+                var sum = 0f;
+                for (var k = 0; k < 3; k++) {
+                    var m = Muscle($"{name} {k + 1} Stretched");
+                    if (f != null) { now.muscles[m] = Mathf.Lerp(open, shut, f.close); any = true; }
+                    sum += now.muscles[m] / 3f;
+                }
+                _closed[i] = Mathf.InverseLerp(open, shut, sum);
+            }
+            if (!any) return;
+            var kept = _rest.Select(r => (r.bone, at: r.bone.localPosition, turn: r.bone.localRotation)).ToList();
+            var fingers = new HashSet<Transform>(_bones.Where(b => PoseEditor.IsFinger(b.Key)).Select(b => b.Value));
+            _poser.SetHumanPose(ref now);
+            foreach (var (bone, at, turn) in kept) if (!fingers.Contains(bone)) bone.SetLocalPositionAndRotation(at, turn);
+        }
+
+        /// <summary>Para que lado o peito aponta, com o corpo sem giro.</summary>
+        public float Facing() {
+            var b = BoneOf(Bone.UpperChest) != null ? Bone.UpperChest : BoneOf(Bone.Chest) != null ? Bone.Chest : Bone.Spine;
+            var way = Quaternion.Inverse(Body.rotation) * BoneOf(b).rotation * Quaternion.Inverse(Joints.Rest(b)) * Vector3.forward;
+            return new Vector2(way.x, way.z).magnitude < 0.2f ? 0f : Mathf.Atan2(way.x, way.z) * Mathf.Rad2Deg;
         }
 
         // O que ela segura -----------------------------------------------------------------
@@ -365,20 +455,27 @@ namespace GodArtz.Forge.Play {
 
         // Peças ----------------------------------------------------------------------------
 
-        public void Wear(StillShot s) {
-            foreach (var p in pieces) p.renderer.enabled = p.shown ? !s.off.Contains(p.id) : s.on.Contains(p.id);
+        public void Wear(StillOne s) {
+            var worn = Menu.Wear(s);
+            foreach (var p in pieces) p.renderer.enabled = worn.shown.Contains(p.id);
             // Só refaz os materiais quando a troca muda.
-            var now = JsonUtility.ToJson(new Worn { swaps = s.swaps });
+            var now = JsonUtility.ToJson(new Worn { swaps = s.swaps }) + string.Join(";", worn.materials.Select(m => m.Key.mesh.GetInstanceID() + "/" + m.Key.slot + "/" + m.Value.GetInstanceID())) + string.Join(";", worn.values.Select(v => v.Key.mesh.GetInstanceID() + "/" + v.Key.name + "/" + v.Value));
             if (now == _worn) return;
             _worn = now;
             foreach (var p in pieces) p.renderer.sharedMaterials = p.materials;
             foreach (var m in _made) Object.DestroyImmediate(m);
             _made.Clear();
+            foreach (var m in worn.materials) {
+                if (m.Key.slot < 0 || m.Key.slot >= m.Key.mesh.sharedMaterials.Length) continue;
+                var mats = m.Key.mesh.sharedMaterials;
+                mats[m.Key.slot] = m.Value;
+                m.Key.mesh.sharedMaterials = mats;
+            }
             foreach (var w in s.swaps) {
                 var p = Find(w.piece);
                 if (p == null || w.slot >= p.materials.Length || w.material == null && w.texture == null) continue;
                 var all = p.renderer.sharedMaterials;
-                var from = w.material != null ? w.material : p.materials[w.slot];
+                var from = w.material != null ? w.material : all[w.slot];
                 if (from == null) continue;
                 if (w.texture != null) {
                     // Um material novo, só da foto: o seu arquivo não muda.
@@ -389,6 +486,50 @@ namespace GodArtz.Forge.Play {
                 all[w.slot] = from;
                 p.renderer.sharedMaterials = all;
             }
+            Tint(worn);
+        }
+
+        private readonly HashSet<Renderer> _tinted = new HashSet<Renderer>();
+
+        /// <summary>Cor e matiz que o menu muda, por cima dos materiais e sem mexer neles.</summary>
+        private void Tint(StillMenu.Outfit worn) {
+            foreach (var r in _tinted) if (r != null) r.SetPropertyBlock(null);
+            _tinted.Clear();
+            foreach (var mesh in worn.values.GroupBy(v => v.Key.mesh)) {
+                var block = new MaterialPropertyBlock();
+                var mats = mesh.Key.sharedMaterials.Where(m => m != null).ToArray();
+                var parts = new Dictionary<string, Vector4>();
+                foreach (var v in mesh) {
+                    var name = v.Key.name;
+                    var dot = name.LastIndexOf('.');
+                    var part = dot > 0 && dot == name.Length - 2 ? "rgbaxyzw".IndexOf(name[dot + 1]) : -1;
+                    if (part < 0) { block.SetFloat(name, v.Value); continue; }
+                    var head = name.Substring(0, dot);
+                    if (!parts.TryGetValue(head, out var all)) all = mats.FirstOrDefault(m => m.HasProperty(head)) is { } of ? of.GetVector(head) : Vector4.one;
+                    all[part % 4] = v.Value;
+                    parts[head] = all;
+                }
+                foreach (var p in parts) {
+                    // Uma cor passa pela conversão do espaço linear; um vetor, não.
+                    var of = mats.FirstOrDefault(m => m.HasProperty(p.Key));
+                    var at = of != null ? of.shader.FindPropertyIndex(p.Key) : -1;
+                    if (at >= 0 && of.shader.GetPropertyType(at) == ShaderPropertyType.Color) block.SetColor(p.Key, p.Value); else block.SetVector(p.Key, p.Value);
+                }
+                mesh.Key.SetPropertyBlock(block);
+                _tinted.Add(mesh.Key);
+            }
+        }
+
+        /// <summary>As peças fora do lugar vão atrás do corpo, já na pose dele.</summary>
+        public void Shift(StillOne s) {
+            foreach (var m in _movers) if (s.MoveOf(m.Key) is not { } still || still.Nothing) m.Value.Rest();
+            foreach (var m in s.moves) if (!m.Nothing && MoverOf(m.piece) is { } by) by.Put(m, _eye);
+        }
+
+        public PieceMover MoverOf(string piece) {
+            if (_movers.TryGetValue(piece, out var known)) return known;
+            var p = Find(piece);
+            return p == null ? null : _movers[piece] = new PieceMover(p.renderer, Body, _bones, b => Joints.Rest(b));
         }
 
         [Serializable]
@@ -400,6 +541,7 @@ namespace GodArtz.Forge.Play {
         // Enquadrar ------------------------------------------------------------------------
 
         private readonly List<Vector3> _corners = new List<Vector3>();
+        private readonly Dictionary<string, (Bounds box, Matrix4x4 stand)> _spots = new Dictionary<string, (Bounds, Matrix4x4)>();
 
         /// <summary>O que o enquadramento pede desta pessoa: o meio, o mais baixo, o mais alto e quanto ela ocupa para cada lado. As mesmas contas da câmera do Estúdio.</summary>
         public void Extent(PhotoFrame frame, float orbit, out Vector3 middle, out float low, out float top, out float side) {
@@ -420,8 +562,25 @@ namespace GodArtz.Forge.Play {
                     min = Vector3.Min(min, p);
                     max = Vector3.Max(max, p);
                 }
-                // Sem ossos de gente não há corpo para medir.
-                if (min.y > max.y) min = max = Vector3.zero;
+                // Sem ossos de gente, vale o que as malhas ocupam.
+                if (min.y > max.y) {
+                    min = max = Vector3.zero;
+                    foreach (var p in pieces) {
+                        if (!p.renderer.enabled) continue;
+                        // Uma peça levada à mão conta onde nasceu: a câmera não corre atrás dela.
+                        // Guardado enquanto o corpo não sai do lugar, porque o Unity só refaz os limites no desenho seguinte.
+                        var stand = Body.localToWorldMatrix;
+                        if (!_spots.TryGetValue(p.id, out var spot) || spot.stand != stand) _spots[p.id] = spot = (p.renderer.bounds, stand);
+                        var b = spot.box;
+                        for (var k = 0; k < 4; k++) {
+                            var q = back * (b.center + new Vector3(k % 2 == 0 ? b.extents.x : -b.extents.x, 0f, k < 2 ? b.extents.z : -b.extents.z) - at);
+                            // Uma malha com limites exagerados não pode levar a câmera para longe.
+                            q = new Vector3(Mathf.Clamp(q.x, -_eye * 0.8f, _eye * 0.8f), 0f, Mathf.Clamp(q.z, -_eye * 0.8f, _eye * 0.8f));
+                            min = Vector3.Min(min, q);
+                            max = Vector3.Max(max, q);
+                        }
+                    }
+                }
                 low = Mathf.Min(at.y + min.y - _eye * 0.05f, at.y);
                 top = Mathf.Max(top, at.y + max.y + _eye * 0.05f);
                 side = Mathf.Max(max.x - min.x, max.z - min.z) * 0.5f + _eye * 0.08f;
@@ -458,6 +617,7 @@ namespace GodArtz.Forge.Play {
         public void Dispose() {
             _seal?.Dispose();
             _item?.Dispose();
+            _joints?.Dispose();
             _sculptor?.Dispose();
             _poser?.Dispose();
             foreach (var m in _made) Object.DestroyImmediate(m);

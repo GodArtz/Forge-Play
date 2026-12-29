@@ -489,6 +489,7 @@ namespace GodArtz.Forge.Play {
                 _baked[(r, _now.flip)] = clip = Sculptor.Bake("Forge · " + r.name, r.seconds, r.moves ? 24 : 8, r.shape, _now.flip);
             }
             if (clip == null) return "o arquivo não está mais no projeto";
+            _now.posed = Move.recipe != null ? clip : null;
             AnimationClip left = Finger(0), right = Finger(1);
             var no = Copy.Stage(clip, Move.name, Move.recipe == null, left, right);
             if (no == null) Fingers();
@@ -512,6 +513,7 @@ namespace GodArtz.Forge.Play {
             var first = side == 0 != _now.flip;
             var name = r == null ? null : first ? r.left : r.right;
             if (name == PoseBook.SealHand) return Sculptor.Grip(first ? -1 : 1, Seal.Size(Sculptor.Eye).z).shape;
+            if (r != null && Sculptor.RestedIn(_now.posed, first ? 0 : 1) is { } rested) return rested;
             var i = r == null ? -1 : HandShape.Find(_now.twist?.Fingers(first ? 0 : 1) ?? name);
             return i < 0 ? null : HandShape.All[i];
         }

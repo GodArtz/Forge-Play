@@ -267,10 +267,11 @@ namespace GodArtz.Forge.Play {
             var root = _page.Root;
             WallPage.Area(root, 0f, 0f, Wide, Tall, WallPage.Back);
             WallPage.Area(root, 0f, 0f, Rail, Tall, new Color(1f, 1f, 1f, 0.035f));
-            _title = WallPage.Line(root, "", 36f, Left, 14f, 410f, 60f, FontStyle.Bold);
-            _status = WallPage.Line(root, "", 25f, Left + 410f, 16f, Inner - 410f - 100f, 60f);
+            _title = WallPage.Line(root, "", 36f, Left, 8f, Inner - 290f, 46f, FontStyle.Bold);
+            _status = WallPage.Line(root, "", 23f, Left, 52f, Inner - 290f, 32f);
             _status.style.color = WallPage.Dim;
-            _status.style.unityTextAlign = TextAnchor.MiddleRight;
+            var back = Wide - 26f - 72f - 16f - 174f;
+            _page.Button(root, ref back, "Respawn", "Volta à entrada do mapa, de onde você estiver. Tecla Home", () => { Close(false); _walk.GoTo(0); }, 14f, 174f, 60f, 27f);
             var at = Wide - 26f - 72f;
             Icon(root, ref at, Glyph.Close, "Fechar", () => Close(), null);
             var tabs = new[] { ("Lugar", Glyph.Globe, "O quarto e os lugares do mapa"), ("Quarto", Glyph.Home, "Os botões do quarto, e a cor dele"), ("Luz", Glyph.Sun, "As luzes e a hora de apagar"), ("Chuva e sons", Glyph.Drop, "O tempo lá fora e o volume de cada som"),

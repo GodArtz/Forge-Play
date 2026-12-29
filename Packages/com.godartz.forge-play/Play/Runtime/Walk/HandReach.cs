@@ -39,6 +39,7 @@ namespace GodArtz.Forge.Play {
         public bool Right => Now == State.Moving && _arms[1].on;
         /// <summary>Algum braço está fora da animação.</summary>
         public bool Visible => _arms[0].weight > 0f || _arms[1].weight > 0f;
+        public bool Raised(bool left) => _arms[left ? 0 : 1].weight > 0f;
         private bool Possible => _arms[0].limb != null && _arms[1].limb != null;
 
         /// <summary>Braço, antebraço e mão dos dois lados, para copiar a pose em outro avatar igual.</summary>

@@ -11,7 +11,7 @@ namespace GodArtz.Forge.Play {
     /// Lê o que o VRCFury e o Modular Avatar já dizem na cena e só troca o pai dos ossos. Nada é gravado em arquivo.
     /// </summary>
     internal static class ClothJoin {
-        private const BindingFlags Any = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+        internal const BindingFlags Any = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
 
         public sealed class Report {
             public int links, bones;
@@ -56,7 +56,7 @@ namespace GodArtz.Forge.Play {
             return report;
         }
 
-        private static object Get(object of, string name) {
+        internal static object Get(object of, string name) {
             var t = of.GetType();
             var f = t.GetField(name, Any);
             if (f != null) return f.GetValue(of);

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.TextCore.Text;
 using UnityEngine.UIElements;
@@ -7,12 +8,12 @@ namespace GodArtz.Forge.Play {
     /// <summary>Uma peça da thumbnail como elemento de página, igual na foto, no mapa e nas miniaturas.</summary>
     internal static class ThumbView {
         private const float FontSize = 120f;
-        private static readonly Dictionary<int, FontAsset> Letters = new Dictionary<int, FontAsset>();
+        private static readonly Dictionary<int, FontAsset> Assets = new Dictionary<int, FontAsset>();
 
         /// <summary>Letras do Windows, carregadas só quando alguém usa.</summary>
         internal static FontAsset Font(int k) {
             k = Mathf.Clamp(k, 0, Thumb.Fonts.Length - 1);
-            if (Letters.TryGetValue(k, out var f) && f != null) return f;
+            if (Assets.TryGetValue(k, out var f) && f != null) return f;
             // A Arial Black é um estilo da Arial, e não uma família.
             var family = Thumb.Fonts[k] == "Arial Black" ? "Arial" : Thumb.Fonts[k];
             foreach (var style in family != Thumb.Fonts[k] ? new[] { "Black", "Bold" } : new[] { "Bold", "Regular" }) {
@@ -25,12 +26,12 @@ namespace GodArtz.Forge.Play {
                 if (f.material != null) Gone.Hold(f.material);
                 foreach (var t in f.atlasTextures) if (t != null) Gone.Hold(t);
             }
-            return Letters[k] = f;
+            return Assets[k] = f;
         }
 
         public static void Forget() {
-            foreach (var f in Letters.Values) if (f != null) Gone.Drop(f);
-            Letters.Clear();
+            foreach (var f in Assets.Values) if (f != null) Gone.Drop(f);
+            Assets.Clear();
         }
 
         /// <summary>O desenho parado no lugar certo da folha. Mover, girar e espelhar é com Place.</summary>
@@ -84,18 +85,82 @@ namespace GodArtz.Forge.Play {
             };
         }
 
+        private static Label Bare(string text, int font, float size, Color c) {
+            var l = new Label(text) { pickingMode = PickingMode.Ignore, enableRichText = false };
+            if (Font(font) is FontAsset f) l.style.unityFontDefinition = FontDefinition.FromSDFFont(f);
+            l.style.fontSize = size;
+            l.style.whiteSpace = WhiteSpace.NoWrap;
+            l.style.color = c;
+            l.style.marginLeft = l.style.marginRight = l.style.marginTop = l.style.marginBottom = 0f;
+            l.style.paddingLeft = l.style.paddingRight = l.style.paddingTop = l.style.paddingBottom = 0f;
+            l.style.flexShrink = 0f;
+            return l;
+        }
+
+        /// <summary>Um texto com linhas ou trechos: cada trecho é um rótulo, e todos os de uma linha assentam na mesma base.</summary>
+        /// <param name="one">Contorno e sombra: tudo de uma cor.</param>
+        private static VisualElement Block(ThumbPiece p, float size, Color main, float apart, Color? one) {
+            var block = new VisualElement { pickingMode = PickingMode.Ignore };
+            block.style.alignItems = p.align == 1 ? Align.FlexStart : p.align == 2 ? Align.FlexEnd : Align.Center;
+            var how = Thumb.Spread(p);
+            var home = Thumb.FontOf(p);
+            var from = 0;
+            foreach (var line in p.text.Split('\n')) {
+                var row = new VisualElement { pickingMode = PickingMode.Ignore };
+                row.style.flexDirection = FlexDirection.Row;
+                row.style.flexShrink = 0f;
+                var runs = new List<(Label label, float up, float down)>();
+                var i = 0;
+                do {
+                    var s = i < line.Length ? how[from + i] : new ThumbSpan();
+                    var end = i;
+                    while (end < line.Length && how[from + end].Same(s)) end++;
+                    var said = line.Substring(i, end - i).TrimEnd(' ');
+                    // O espaço no fim de um rótulo não é medido: vira margem.
+                    var blank = end - i - said.Length;
+                    var (font, high) = (s.font < 0 ? home : s.font, size * s.size);
+                    var l = Bare(said == "" && line.Trim(' ') == "" ? " " : said.Replace(' ', '\u00A0'), font, high, one ?? (s.inked ? s.ink : main));
+                    l.style.marginRight = blank * (Advance(font, ' ', 0.25f) + apart) * high;
+                    if (apart != 0f) l.style.letterSpacing = apart * high;
+                    var face = Font(font) is FontAsset f && f.faceInfo.pointSize > 0 ? (f.faceInfo.ascentLine / f.faceInfo.pointSize, -f.faceInfo.descentLine / f.faceInfo.pointSize) : (1f, 0.25f);
+                    runs.Add((l, face.Item1 * high, face.Item2 * high));
+                    row.Add(l);
+                    i = Mathf.Max(end, i + 1);
+                } while (i < line.Length);
+                var top = runs.Max(q => q.up);
+                foreach (var q in runs) q.label.style.marginTop = top - q.up;
+                if (from > 0) row.style.marginTop = (p.line - 1f) * (top + runs.Max(q => q.down));
+                block.Add(row);
+                from += line.Length + 1;
+            }
+            return block;
+        }
+
+        /// <summary>Quanto a letra ocupa na linha, em partes do tamanho dela.</summary>
+        private static float Advance(int font, char c, float lost) =>
+            Font(font) is FontAsset f && f.faceInfo.pointSize > 0 && f.HasCharacter(c, false, true) && f.characterLookupTable.TryGetValue(c, out var ch) && ch.glyph != null ? ch.glyph.metrics.horizontalAdvance / f.faceInfo.pointSize : lost;
+
+        /// <summary>A largura das letras de um selo antes de ele existir na página. Com a letra dele, a conta é a de sempre.</summary>
+        internal static float Letters(ThumbPiece p) {
+            var how = Thumb.Spread(p);
+            var wide = 0f;
+            for (var i = 0; i < p.text.Length; i++) {
+                var font = how[i].font < 0 ? Thumb.FontOf(p) : how[i].font;
+                wide += font == 2 ? 19.5f : Mathf.Max(8f, Advance(font, p.text[i], 0.507f) * 37f * 1.04f);
+            }
+            return wide;
+        }
+
         private static void Text(VisualElement e, ThumbPiece p, bool small) {
             var size = FontSize * p.size;
             var said = p.text == "" ? " " : p.text;
+            var plain = p.spans.Count == 0 && said.IndexOf('\n') < 0;
             void Copy(float x, float y, Color c, bool main = false) {
-                var l = new Label(said) { pickingMode = PickingMode.Ignore, enableRichText = false };
-                if (Font(p.style) is FontAsset f) l.style.unityFontDefinition = FontDefinition.FromSDFFont(f);
-                l.style.fontSize = size;
-                l.style.whiteSpace = WhiteSpace.NoWrap;
-                l.style.color = c;
-                l.style.letterSpacing = (p.wide - 1f) * size * 0.5f;
-                l.style.marginLeft = l.style.marginRight = l.style.marginTop = l.style.marginBottom = 0f;
-                l.style.paddingLeft = l.style.paddingRight = l.style.paddingTop = l.style.paddingBottom = 0f;
+                VisualElement l;
+                if (plain) {
+                    l = Bare(said, p.style, size, c);
+                    l.style.letterSpacing = (p.wide - 1f) * size * 0.5f;
+                } else l = Block(p, size, c, (p.wide - 1f) * 0.5f, main ? (Color?)null : c);
                 if (!main) {
                     l.style.position = Position.Absolute;
                     l.style.left = x;
@@ -147,8 +212,15 @@ namespace GodArtz.Forge.Play {
             var ink = p.b;
             icon.generateVisualContent += to => ThumbArt.Paint(to, inks, ink, ink);
             if (p.style == 1) return;
+            if (p.spans.Count > 0) {
+                var words = Block(p, (p.style == 2 ? 27f : 37f) * u, p.b, 0f, null);
+                WallPage.Put(e, words, p.style == 2 ? 0f : 78f * u, p.style == 2 ? 88f * u : 0f, p.style == 2 ? s.x : s.x - 100f * u, p.style == 2 ? 34f * u : s.y);
+                words.style.alignItems = Align.Center;
+                words.style.justifyContent = Justify.Center;
+                return;
+            }
             var label = new Label(p.text) { pickingMode = PickingMode.Ignore, enableRichText = false };
-            if (Font(2) is FontAsset f) label.style.unityFontDefinition = FontDefinition.FromSDFFont(f);
+            if (Font(Thumb.FontOf(p)) is FontAsset f) label.style.unityFontDefinition = FontDefinition.FromSDFFont(f);
             WallPage.Put(e, label, p.style == 2 ? 0f : 78f * u, p.style == 2 ? 88f * u : 0f, p.style == 2 ? s.x : s.x - 100f * u, p.style == 2 ? 34f * u : s.y);
             label.style.fontSize = (p.style == 2 ? 27f : 37f) * u;
             label.style.color = p.b;

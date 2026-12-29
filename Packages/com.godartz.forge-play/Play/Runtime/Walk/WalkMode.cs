@@ -60,6 +60,7 @@ namespace GodArtz.Forge.Play {
         private bool _tabFree, _walkHeld, _flying;
         private readonly BoneGrabber _grabber;
         internal HandReach Hands { get; }
+        internal SolidArms Solid { get; }
 
         public PlayerBody Body { get; }
         public PlayerCamera View { get; }
@@ -139,6 +140,7 @@ namespace GodArtz.Forge.Play {
             _grabber = new BoneGrabber(View.Camera);
             _stage = new MediaStage(session, _root.transform, _room?.Root);
             Hands = new HandReach(session);
+            Solid = new SolidArms(session);
             Sounds = new WeatherSounds(_root.transform);
             _echo = new Echo(_root.transform);
             WallPage.Sound = session.Menu.Play;
@@ -1095,6 +1097,7 @@ namespace GodArtz.Forge.Play {
             View.LateTick(dt);
             Handy.LateTick(dt);
             Hands.LateTick();
+            Solid.LateTick(dt, View.Camera != null ? View.Camera.transform : null);
             _grabber.LateTick();
             if (_things.Held != null && !_things.Held.Root.gameObject.activeInHierarchy) _things.Drop(false);
             var ray = FreeCursor ? View.Camera.ScreenPointToRay(_pointerNow) : new Ray(View.Camera.transform.position, View.Camera.transform.forward);
@@ -1110,6 +1113,7 @@ namespace GodArtz.Forge.Play {
 
         public void Dispose() {
             PlayInput.SetLock(false);
+            Solid.Dispose();
             WallPage.Sound = null;
             _mark.Dispose();
             Mirrors.Streaming = false;

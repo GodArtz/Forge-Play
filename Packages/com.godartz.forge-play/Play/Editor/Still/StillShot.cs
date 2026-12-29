@@ -5,9 +5,99 @@ using UnityEditor;
 using UnityEngine;
 
 namespace GodArtz.Forge.Play {
-    /// <summary>Tudo o que define uma foto do Modo foto. Só números e nomes: desfazer é voltar ao texto de antes.</summary>
+    /// <summary>Uma pessoa da foto: pose, mãos, lugar, olhar, rosto e roupa.</summary>
     [Serializable]
-    internal sealed class StillShot {
+    internal class StillOne {
+        /// <summary>O avatar da cena, pelo caminho dele. Vazio: o mesmo da principal.</summary>
+        public string avatar = "";
+        /// <summary>Vazio: o corpo como está na cena. "@lugar@grupo": o que alguém fazia numa dupla ou num trio.</summary>
+        public string pose = "Relaxado";
+        public bool flip;
+        /// <summary>O momento da animação, de 0 a 1.</summary>
+        public float at = 0.25f;
+        /// <summary>-1: a mão da pose.</summary>
+        public int left = -1, right = -1;
+        /// <summary>A variação da pose, em texto. Vazio: a pose como ela é.</summary>
+        public string twist = "";
+        /// <summary>Onde está no chão, em alturas dos olhos da principal.</summary>
+        public Vector3 place;
+        /// <summary>Quanto o corpo está girado no chão.</summary>
+        public float turn;
+        public SealLook seal = new SealLook();
+        /// <summary>A cor do guarda-chuva e da flor.</summary>
+        public int item;
+        /// <summary>Olha para a câmera, ou para quem está mais perto.</summary>
+        public bool looks = true, mate;
+        public float head = 0.35f, eyes = 1f;
+
+        public string card = "";
+        public float cardPower = 1f;
+        public List<StillShot.Shape> shapes = new List<StillShot.Shape>();
+
+        /// <summary>Peças que mudaram em relação à cena.</summary>
+        public List<string> on = new List<string>(), off = new List<string>();
+        public List<StillShot.Swap> swaps = new List<StillShot.Swap>();
+        /// <summary>Os botões do menu do avatar que foram mexidos.</summary>
+        public List<StillShot.Choice> menu = new List<StillShot.Choice>();
+        /// <summary>Peças tiradas do lugar.</summary>
+        public List<StillShot.Move> moves = new List<StillShot.Move>();
+
+        /// <summary>A pose e o contato com os outros vêm de uma dupla ou de um trio.</summary>
+        public bool Teamed => pose.StartsWith("@", StringComparison.Ordinal);
+
+        public PoseRecipe Recipe {
+            get {
+                if (!Teamed) return Array.Find(StillSitter.Poses, p => p.name == pose);
+                var part = pose.Split(new[] { '@' }, 3);
+                var team = part.Length < 3 ? null : StudioModel.Teams.FirstOrDefault(t => t.name == part[2]);
+                return team != null && int.TryParse(part[1], out var i) && i >= 0 && i < team.Count ? team.seats[i].pose : null;
+            }
+        }
+
+        public string PoseName => Teamed ? pose.Split(new[] { '@' }, 3).Last() : pose == "" ? "como na cena" : pose;
+
+        /// <summary>Outra igual, sem nada em comum com esta.</summary>
+        public StillOne Copy() => JsonUtility.FromJson<StillOne>(JsonUtility.ToJson(this));
+
+        /// <summary>Peças e formas são do avatar: outro avatar não tem as mesmas.</summary>
+        public void Undress() {
+            on.Clear();
+            off.Clear();
+            swaps.Clear();
+            shapes.Clear();
+            menu.Clear();
+            moves.Clear();
+        }
+
+        /// <summary>A roupa como está na cena: o que é do menu, da mão e dos materiais.</summary>
+        public void Redress() {
+            var face = shapes.ToList();
+            Undress();
+            shapes.AddRange(face);
+        }
+
+        public StillShot.Move MoveOf(string piece, bool make = false) {
+            var m = moves.Find(x => x.piece == piece);
+            if (m == null && make) moves.Add(m = new StillShot.Move { piece = piece });
+            return m;
+        }
+
+        public StillShot.Swap SwapOf(string piece, int slot, bool make = false) {
+            var s = swaps.Find(x => x.piece == piece && x.slot == slot);
+            if (s == null && make) swaps.Add(s = new StillShot.Swap { piece = piece, slot = slot });
+            return s;
+        }
+    }
+
+    /// <summary>
+    /// Tudo o que define uma foto do Modo foto. Só números e nomes: desfazer é voltar ao texto de antes.
+    /// A principal é a própria foto; os clones ficam na lista.
+    /// </summary>
+    [Serializable]
+    internal sealed class StillShot : StillOne {
+        /// <summary>Quantos cabem além da principal: cada um é um avatar inteiro para desenhar.</summary>
+        public const int MostClones = 5;
+
         /// <summary>Uma forma do rosto mexida à mão: peça, nome e valor de 0 a 1.</summary>
         [Serializable]
         public sealed class Shape {
@@ -24,6 +114,51 @@ namespace GodArtz.Forge.Play {
             public Texture texture;
         }
 
+        /// <summary>Um botão do menu, com o valor que a foto lhe deu.</summary>
+        [Serializable]
+        public sealed class Choice {
+            public string id;
+            public float value;
+        }
+
+        /// <summary>Uma peça fora do lugar. Lado, altura e frente são os do corpo em pose T, em alturas dos olhos: ela continua presa à parte em que está.</summary>
+        [Serializable]
+        public sealed class Move {
+            public string piece;
+            public Vector3 at, turn;
+            public float size = 1f;
+            public bool Nothing => at.sqrMagnitude < 1e-8f && turn.sqrMagnitude < 1e-4f && Mathf.Abs(size - 1f) < 1e-3f;
+        }
+
+        /// <summary>
+        /// Um osso virado à mão por cima da pose. O giro é nos eixos do corpo em pose T, e não nos do osso: serve em outro avatar e dá para espelhar.
+        /// </summary>
+        [Serializable]
+        public sealed class Bend {
+            /// <summary>De quem é, na ordem dos lugares.</summary>
+            public int who;
+            public int bone;
+            public Quaternion turn = Quaternion.identity;
+            /// <summary>Só no quadril: quanto o corpo andou, em alturas dos olhos.</summary>
+            public Vector3 move;
+
+            public Bend Copy() => (Bend)MemberwiseClone();
+            public bool Nothing => move.sqrMagnitude < 1e-8f && Quaternion.Angle(turn, Quaternion.identity) < 0.05f;
+
+            public static Bend Of(List<Bend> all, int who, HumanBodyBones bone) {
+                var b = all.Find(k => k.who == who && k.bone == (int)bone);
+                if (b == null) all.Add(b = new Bend { who = who, bone = (int)bone });
+                return b;
+            }
+        }
+
+        /// <summary>Um dedo fechado à mão, de 0 (reto) a 1 (fechado). De 0 a 4 na esquerda e de 5 a 9 na direita, a partir do polegar.</summary>
+        [Serializable]
+        public sealed class Finger {
+            public int who, finger;
+            public float close;
+        }
+
         /// <summary>Falso: o Unity criou um vazio ao abrir a janela, e ainda não há foto.</summary>
         public bool made;
 
@@ -33,26 +168,13 @@ namespace GodArtz.Forge.Play {
         /// <summary>Dupla ou trio, pelo nome. Com ele, quem faz a pose de cada uma é o grupo.</summary>
         public string team = "";
 
-        /// <summary>Vazio: o corpo como está na cena.</summary>
-        public string pose = "Relaxado";
-        public bool flip;
-        /// <summary>O momento da animação, de 0 a 1.</summary>
-        public float at = 0.25f;
-        /// <summary>-1: a mão da pose.</summary>
-        public int left = -1, right = -1;
-        /// <summary>A variação da pose, em texto. Vazio: a pose como ela é.</summary>
-        public string twist = "";
-        public SealLook seal = new SealLook();
+        /// <summary>Os outros da foto, na ordem deles. Com um grupo não há clones: cada lugar já é de alguém.</summary>
+        public List<StillOne> clones = new List<StillOne>();
+        /// <summary>O que foi mudado à mão por cima da pose.</summary>
+        public List<Bend> bends = new List<Bend>();
+        public List<Finger> fingers = new List<Finger>();
         /// <summary>O selo de cada uma do grupo, na ordem dos lugares.</summary>
         public List<SealLook> seals = new List<SealLook>();
-        /// <summary>A cor do guarda-chuva e da flor.</summary>
-        public int item;
-        public bool looks = true;
-        public float head = 0.35f, eyes = 1f;
-
-        public string card = "";
-        public float cardPower = 1f;
-        public List<Shape> shapes = new List<Shape>();
 
         public PhotoFrame frame = PhotoFrame.Body;
         public string angle = "";
@@ -68,10 +190,6 @@ namespace GodArtz.Forge.Play {
         public string thumb = "";
         public bool thumbOn;
 
-        /// <summary>Peças que mudaram em relação à cena.</summary>
-        public List<string> on = new List<string>(), off = new List<string>();
-        public List<Swap> swaps = new List<Swap>();
-
         public static StillShot Fresh() {
             var s = new StillShot { made = true };
             s.Dress(0);
@@ -86,19 +204,121 @@ namespace GodArtz.Forge.Play {
 
         public PoseTeam Team => team == "" ? null : StudioModel.Teams.FirstOrDefault(t => t.name == team);
 
-        /// <summary>Uma pose de uma pessoa só. A variação era da pose de antes.</summary>
-        public void Pose(string name) => (team, pose, twist, mix) = ("", name, "", "");
+        /// <summary>Quantas pessoas a foto pede.</summary>
+        public int Count => Team?.Count ?? 1 + clones.Count;
+
+        /// <summary>Quem está neste lugar. Num grupo, rosto e roupa são os mesmos para todos.</summary>
+        public StillOne One(int who) => who <= 0 || team != "" || clones.Count == 0 ? this : clones[Mathf.Min(who, clones.Count) - 1];
+
+        public IEnumerable<StillOne> Everyone => team != "" ? new StillOne[] { this } : new StillOne[] { this }.Concat(clones);
+
+        /// <summary>Uma foto de uma pessoa só, nesta pose.</summary>
+        public void Alone(string name) {
+            Only();
+            Pose(0, name);
+        }
+
+        /// <summary>Fica só a principal.</summary>
+        public void Only() {
+            team = "";
+            clones.Clear();
+            bends.RemoveAll(b => b.who > 0);
+            fingers.RemoveAll(f => f.who > 0);
+            (place, mate) = (Vector3.zero, false);
+        }
+
+        /// <summary>Outra pose para uma pessoa. A variação era da pose de antes.</summary>
+        public void Pose(int who, string name) {
+            var one = One(who);
+            (one.pose, one.twist, mix) = (name, "", "");
+            Unbend(who);
+        }
+
+        /// <summary>O corpo volta a ser só o da pose.</summary>
+        public void Unbend(int who) {
+            bends.RemoveAll(b => b.who == who);
+            fingers.RemoveAll(f => f.who == who);
+        }
+
+        /// <summary>Mais um, com tudo o que este tem.</summary>
+        /// <returns>O lugar dele na ordem, ou -1 se não cabe mais ninguém.</returns>
+        public int Clone(int who, Vector3 where) {
+            if (team != "" || clones.Count >= MostClones) return -1;
+            var made = One(who).Copy();
+            made.place = where;
+            clones.Add(made);
+            var now = clones.Count;
+            foreach (var b in bends.Where(b => b.who == who).ToList()) { var c = b.Copy(); c.who = now; bends.Add(c); }
+            foreach (var f in fingers.Where(f => f.who == who).ToList()) fingers.Add(new Finger { who = now, finger = f.finger, close = f.close });
+            return now;
+        }
+
+        public void Remove(int who) {
+            if (who < 1 || who > clones.Count || team != "") return;
+            clones.RemoveAt(who - 1);
+            Unbend(who);
+            foreach (var b in bends) if (b.who > who) b.who--;
+            foreach (var f in fingers) if (f.who > who) f.who--;
+            if (clones.Count == 0) Only();
+        }
+
+        /// <summary>A dupla ou o trio vira gente solta, na mesma pose e no mesmo lugar: daí em diante cada um se mexe sozinho.</summary>
+        /// <param name="at">Onde fica cada lugar, em alturas dos olhos.</param>
+        public void Loose(Func<TeamSeat, int, Vector2> at) {
+            var t = Team;
+            if (t == null) { team = ""; return; }
+            var held = Enumerable.Range(0, t.Count).Select(SealOf).ToArray();
+            var name = team;
+            var made = Enumerable.Range(0, t.Count).Select(i => i == 0 ? this : Copy()).ToArray();
+            for (var i = 0; i < made.Length; i++) {
+                var (one, seat) = (made[i], t.seats[i]);
+                var p = at(seat, i);
+                (one.pose, one.twist, one.flip, one.turn, one.seal) = ("@" + i + "@" + name, "", seat.flip, seat.turn, held[i]);
+                one.place = new Vector3(p.x, 0f, p.y);
+                if (i > 0) (one.left, one.right) = (-1, -1);
+                one.mate = t.faces;
+                if (t.faces) one.head = 0.45f;
+                if (t.faces || t.still) one.looks = false;
+            }
+            team = "";
+            clones = made.Skip(1).ToList();
+        }
+
+        /// <summary>A pose e o que foi mudado nela, do outro lado.</summary>
+        public void Flip(int who) {
+            var one = One(who);
+            one.flip = !one.flip;
+            one.turn = -one.turn;
+            (one.left, one.right) = (one.right, one.left);
+            foreach (var b in bends) {
+                if (b.who != who) continue;
+                b.bone = (int)PoseBody.Other((HumanBodyBones)b.bone);
+                b.turn = new Quaternion(b.turn.x, -b.turn.y, -b.turn.z, b.turn.w);
+                b.move.x = -b.move.x;
+            }
+            foreach (var f in fingers) if (f.who == who) f.finger = (f.finger + 5) % 10;
+        }
+
+        public Finger FingerOf(int who, int finger, bool make = false) {
+            var f = fingers.Find(k => k.who == who && k.finger == finger);
+            if (f == null && make) fingers.Add(f = new Finger { who = who, finger = finger });
+            return f;
+        }
 
         public void Group(PoseTeam t) {
+            // Quem saiu de um grupo ficou com a pose dele: sozinha ela não diz nada.
+            if (Teamed) pose = "Relaxado";
+            Only();
             (team, twist, flip, mix) = (t.name, "", false, "");
-            (left, right) = (-1, -1);
+            (left, right, turn) = (-1, -1, 0f);
+            Unbend(0);
             // Quem segura o mesmo selo tem o mesmo; as outras, cada uma o seu.
             seals = Enumerable.Range(1, t.Count).Select(i => t.seats[i - 1].pose.shares ? seal : StudioModel.First(i, null)).ToList();
             if (t.Count > 0) seals[0] = seal;
         }
 
         /// <summary>O selo de quem está neste lugar.</summary>
-        public SealLook SealOf(int who) => who == 0 || who >= seals.Count || Team is { } t && t.seats[who].pose.shares ? seal : seals[who];
+        public SealLook SealOf(int who) => team == "" ? One(who).seal : who == 0 || who >= seals.Count || Team is { } t && t.seats[who].pose.shares ? seal : seals[who];
 
         /// <summary>Uma foto pronta inteira, ou só as partes pedidas.</summary>
         /// <param name="dress">O visual da foto feita por palavras.</param>
@@ -106,7 +326,7 @@ namespace GodArtz.Forge.Play {
             bool Changes(MixPart p) => (parts & p) != 0;
             var t = m.Team;
             if (Changes(MixPart.Pose)) {
-                if (t != null) Group(t); else { Pose(m.pose); flip = m.flip; }
+                if (t != null) Group(t); else { Alone(m.pose); (flip, turn) = (m.flip, 0f); }
                 (left, right) = (-1, -1);
                 item = m.root == null ? 0 : (int)Studio.Roll(0f, PoseProp.Paints.Length - 0.01f);
                 if (m.seal != null) {
@@ -160,7 +380,8 @@ namespace GodArtz.Forge.Play {
                     }
                 } else {
                     var name = one.move.StartsWith("f:", StringComparison.Ordinal) || one.move.StartsWith("s:", StringComparison.Ordinal) ? one.move.Substring(2) : "";
-                    Pose(name);
+                    Alone(name);
+                    turn = 0f;
                     (flip, twist, seal) = (one.flip, one.twist, Of(one) ?? seal);
                 }
                 int Hand(int i) => one.auto != null && one.auto.Length > i && !one.auto[i] && one.hands != null && one.hands.Length > i ? one.hands[i] : -1;
@@ -191,12 +412,6 @@ namespace GodArtz.Forge.Play {
 
         public void Frame(PhotoFrame f) {
             (frame, angle, distance, lift, slide, orbit, pitch, roll, fov) = (f, "", 1f, 0f, 0f, 0f, 3f, 0f, 28f);
-        }
-
-        public Swap SwapOf(string piece, int slot, bool make = false) {
-            var s = swaps.Find(x => x.piece == piece && x.slot == slot);
-            if (s == null && make) swaps.Add(s = new Swap { piece = piece, slot = slot });
-            return s;
         }
     }
 }

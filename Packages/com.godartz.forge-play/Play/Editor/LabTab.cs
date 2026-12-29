@@ -25,7 +25,7 @@ namespace GodArtz.Forge.Play {
             var go = Wrap(_all, "Mapa");
             for (var i = 0; i < WalkMode.Places.Count; i++) {
                 var k = i;
-                var b = ForgeTheme.Button(i == 0 ? "Voltar ao centro" : WalkMode.Places[i].name, () => Walk?.GoTo(k), i == 0);
+                var b = ForgeTheme.Button(i == 0 ? "Respawn" : WalkMode.Places[i].name, () => Walk?.GoTo(k), i == 0);
                 b.tooltip = WalkMode.Places[i].note;
                 go.Add(b);
                 _places.Add(b);

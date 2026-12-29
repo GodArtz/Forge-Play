@@ -43,7 +43,8 @@ namespace GodArtz.Forge.Play {
         private readonly VisualElement _held, _controls, _targets;
         private readonly Label _note, _none;
         private readonly KnobRow _follow;
-        private readonly Button _limits, _live;
+        private readonly Button _limits, _live, _solid;
+        private readonly Label _said;
         private readonly Button[] _shots = new Button[PoseDesk.Slots], _aways = new Button[PoseDesk.Slots];
         private readonly List<(Button button, FixedCopy copy)> _who = new List<(Button, FixedCopy)>();
         private int _copies = -1;
@@ -67,8 +68,24 @@ namespace GodArtz.Forge.Play {
             var how = Wrap(_controls, null);
             _limits = Set(how, "Limites do corpo", "Cotovelos, joelhos e as outras juntas não passam do natural", () => PoseDesk.Limits = !PoseDesk.Limits);
             _live = Set(how, "Espelhar ao vivo", "O outro lado copia o que você faz, na hora", () => PoseDesk.Live = !PoseDesk.Live);
+            _solid = Set(how, "Evitar atravessar", "O corpo é sólido: o que você puxa para dentro dele desliza em volta, e a mão e os dedos se moldam ao que tocam", () => PoseDesk.Solid = !PoseDesk.Solid);
+            var fix = Act("Analisar e corrigir", "Arruma a pose sem trocá-la: o que se atravessa, pé no chão, equilíbrio e a mão na frente dos olhos", p => _said.text = p.Fix());
+            how.Add(fix);
             how.Add(Act("Esquerda para direita", "Copia braço, perna e dedos da esquerda para a direita", p => p.Mirror(true)));
             how.Add(Act("Direita para esquerda", "Copia braço, perna e dedos da direita para a esquerda", p => p.Mirror(false)));
+            _controls.Add(_said = ForgeTheme.Text("", "forge-hint"));
+            var ready = new DropdownField("Pose pronta", PoseDesk.ShelfNames.SelectMany((shelf, i) => PoseDesk.PosesOf(i).Select(pose => shelf + "/" + pose)).ToList(), -1) {
+                tooltip = "As poses do Modo foto, montadas para este corpo: a mão na cintura chega à cintura dele. Dá para andar com ela."
+            };
+            ready.AddToClassList("forge-short");
+            ready.style.flexGrow = 0f;
+            ready.style.flexBasis = StyleKeyword.Auto;
+            ready.RegisterValueChangedCallback(e => {
+                if (string.IsNullOrEmpty(e.newValue)) return;
+                PlaySession.Current?.Bones.Strike(e.newValue.Substring(e.newValue.IndexOf('/') + 1));
+                SceneView.RepaintAll();
+            });
+            _controls.Add(ready);
             _controls.Add(_bone = new DropdownField("Osso"));
             _bone.AddToClassList("forge-short");
             _bone.style.flexGrow = 0f;
@@ -159,6 +176,7 @@ namespace GodArtz.Forge.Play {
             _edit.text = d.On ? "✓ Mexendo nos ossos" : "Mexer nos ossos";
             _follow.Tick();
             _limits.EnableInClassList("forge-on", PoseDesk.Limits);
+            _solid.EnableInClassList("forge-on", PoseDesk.Solid);
             _live.EnableInClassList("forge-on", PoseDesk.Live);
             if (_copies != FixedCopies.Version) {
                 _copies = FixedCopies.Version;

@@ -54,7 +54,7 @@ namespace GodArtz.Forge.Play {
         public static (string title, string[][] keys)[] Groups => new[] {
             ("Andar", new[] {
                 new[] { "WASD", "andar" }, new[] { "Shift", "correr" }, new[] { "Espaço", "pular" }, new[] { "C / Z", "agachar / deitar" },
-                new[] { "Home", "voltar à entrada do mapa" }, new[] { "End", "AFK" }
+                new[] { "Home", "respawn: volta à entrada" }, new[] { "End", "AFK" }
             }),
             ("Menus", new[] {
                 new[] { Quick.Main, PanelText }, new[] { "R", "menu radial" }, new[] { "Tab (segurar)", "cursor ou girar câmera" },

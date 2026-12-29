@@ -10,7 +10,7 @@ namespace GodArtz.Forge.Play {
     /// limites das articulações e espelho. Tudo parte sempre da pose do começo do gesto, por isso ir e voltar dá no mesmo lugar.
     /// Posições e giros são no espaço do avatar.
     /// </summary>
-    internal sealed class PoseBody : IDisposable {
+    internal sealed partial class PoseBody : IDisposable {
         private const float Straight = 176f, Folded = 18f, ArmTwist = 85f, LegTwist = 25f, March = 12f, Slack = 0.02f;
 
         /// <summary>Cotovelo ou joelho: dobra num eixo só e torce um pouco.</summary>
@@ -24,8 +24,6 @@ namespace GodArtz.Forge.Play {
             // Como estava no começo do gesto.
             public Quaternion lean;
             public float bend, twist;
-            /// <summary>Quanto cotovelo, antebraço e punho já estavam dentro do tronco; 1 é encostado.</summary>
-            public readonly float[] clear = new float[3];
         }
 
         /// <summary>Quem acompanha cada osso, e quanto, com a intensidade no máximo. Negativo gira ao contrário, para compensar.</summary>
@@ -74,6 +72,7 @@ namespace GodArtz.Forge.Play {
         public Vector3 HipsLocal => _bones[Bone.Hips].localPosition;
 
         public PoseBody(Animator animator) {
+            _animator = animator;
             _ghost = new GameObject("Forge rascunho da pose") { hideFlags = HideFlags.HideAndDontSave };
             _ghost.SetActive(false);
             try {
@@ -94,7 +93,7 @@ namespace GodArtz.Forge.Play {
                 var rest = new Dictionary<string, SkeletonBone>();
                 foreach (var b in animator.avatar.humanDescription.skeleton) if (!rest.ContainsKey(b.name)) rest[b.name] = b;
                 foreach (var (_, t) in _pairs) if (rest.TryGetValue(t.name, out var r)) t.localRotation = r.rotation;
-                foreach (var b in _bones) _rest[b.Key] = b.Value.rotation;
+                foreach (var b in _bones) (_rest[b.Key], _restAt[b.Key], _stand[b.Key]) = (b.Value.rotation, b.Value.position, b.Value.localToWorldMatrix);
 
                 AddJoint(true, -1f, Bone.LeftUpperArm, Bone.LeftLowerArm, Bone.LeftHand, "Left Forearm Stretch");
                 AddJoint(true, 1f, Bone.RightUpperArm, Bone.RightLowerArm, Bone.RightHand, "Right Forearm Stretch");
@@ -162,15 +161,24 @@ namespace GodArtz.Forge.Play {
                 mine.localRotation = real.localRotation;
                 mine.localScale = real.localScale;
             }
-            foreach (var b in _order) _start[b] = _bones[b].localRotation = target(b);
-            _bones[Bone.Hips].localPosition = _hipsLocal = hips;
+            foreach (var b in _order) _bones[b].localRotation = target(b);
+            _bones[Bone.Hips].localPosition = hips;
+            _swivel = 0f;
+            _free = null;
+            Mark();
+            if (PoseDesk.Solid) Remember();
+        }
+
+        /// <summary>O começo do gesto passa a ser como o rascunho está agora.</summary>
+        private void Mark() {
+            foreach (var b in _order) _start[b] = _bones[b].localRotation;
+            _hipsLocal = _bones[Bone.Hips].localPosition;
             foreach (var b in _order) {
                 _world[b] = _bones[b].rotation;
                 _at[b] = _bones[b].position;
             }
             foreach (var j in _joints) {
                 j.lean = Split(j, out j.bend, out j.twist);
-                if (j.arm) for (var i = 0; i < 3; i++) j.clear[i] = Mathf.Min(1f, Clear(ArmPoint(j, i), out _, out _));
             }
             _handler.GetHumanPose(ref _first);
         }
@@ -181,6 +189,15 @@ namespace GodArtz.Forge.Play {
         }
 
         public Quaternion StartWorld(Bone b) => _world[b];
+        /// <summary>Giro do osso na pose T.</summary>
+        public Quaternion Rest(Bone b) => _rest[b];
+        /// <summary>Giro do osso agora, depois da conta.</summary>
+        public Quaternion World(Bone b) => _bones[b].rotation;
+        /// <summary>Estes ossos vão para estes giros; os outros, para o começo do gesto.</summary>
+        public void Set(Dictionary<Bone, Quaternion> locals) {
+            Restore();
+            foreach (var k in locals) if (_bones.TryGetValue(k.Key, out var t)) t.localRotation = k.Value;
+        }
         public Quaternion StartLocal(Bone b) => _start[b];
         public bool MovedHips => (HipsLocal - _hipsLocal).sqrMagnitude > 1e-12f;
 
@@ -221,24 +238,45 @@ namespace GodArtz.Forge.Play {
         /// <param name="follow">0 mexe só no osso; 1 leva os vizinhos ao máximo.</param>
         /// <returns>Quantos graus deu para girar.</returns>
         public float Turn(Bone bone, Vector3 axis, float degrees, float follow, bool limits) {
-            if (!limits) {
+            if (PoseDesk.Solid && !PoseEditor.IsFinger(bone) && !PoseEditor.IsEnd(bone)) return Roll(bone, axis, degrees, follow, limits);
+            return Stop(bone, axis, degrees, follow, limits, PoseDesk.Solid);
+        }
+
+        /// <summary>Gira tudo o que foi pedido; o que ficaria dentro do corpo desliza em volta dele. Só para onde não há saída.</summary>
+        private float Roll(Bone bone, Vector3 axis, float degrees, float follow, bool limits) {
+            degrees = Stop(bone, axis, degrees, follow, limits, false);
+            if (!Crossing || Slide(limits)) return degrees;
+            float good = 0f, bad = 1f;
+            for (var k = 0; k < 5; k++) {
+                var half = (good + bad) * 0.5f;
+                Spin(bone, axis, degrees * half, follow, limits);
+                if (!Crossing || Slide(limits)) good = half; else bad = half;
+            }
+            Spin(bone, axis, degrees * good, follow, limits);
+            if (good > 0f && Crossing) Slide(limits);
+            return degrees * good;
+        }
+
+        /// <summary>Gira até onde dá e para ali.</summary>
+        private float Stop(Bone bone, Vector3 axis, float degrees, float follow, bool limits, bool solid) {
+            if (!limits && !solid) {
                 Spin(bone, axis, degrees, follow, false);
                 return degrees;
             }
             // Anda aos poucos e para no primeiro limite: pular direto para o fim daria a volta e sairia do outro lado.
-            var steps = Mathf.Max(1, Mathf.CeilToInt(Mathf.Abs(degrees) / March));
+            var steps = Mathf.Max(1, Mathf.CeilToInt(Mathf.Abs(degrees) / (solid ? March * 0.5f : March)));
             var good = 0f;
             for (var i = 1; i <= steps; i++) {
                 var t = (float)i / steps;
-                Spin(bone, axis, degrees * t, follow, true);
-                if (Allowed(bone)) { good = t; continue; }
+                Spin(bone, axis, degrees * t, follow, limits);
+                if (Allowed(bone, limits, solid)) { good = t; continue; }
                 var bad = t;
                 for (var k = 0; k < 7; k++) {
                     var half = (good + bad) * 0.5f;
-                    Spin(bone, axis, degrees * half, follow, true);
-                    if (Allowed(bone)) good = half; else bad = half;
+                    Spin(bone, axis, degrees * half, follow, limits);
+                    if (Allowed(bone, limits, solid)) good = half; else bad = half;
                 }
-                Spin(bone, axis, degrees * good, follow, true);
+                Spin(bone, axis, degrees * good, follow, limits);
                 break;
             }
             return degrees * good;
@@ -285,20 +323,44 @@ namespace GodArtz.Forge.Play {
         /// <summary>Leva a mão ou o pé até "goal" com o membro inteiro; longe demais, ombro e coluna ajudam. No quadril, o corpo desce e os pés ficam.</summary>
         public void Drag(Bone bone, Vector3 goal, float follow, bool limits) {
             Restore();
-            if (bone == Bone.Hips) { Shift(goal); return; }
+            var solid = PoseDesk.Solid;
+            if (bone == Bone.Hips) {
+                Shift(goal);
+                if (!solid || !Crossing || Slide(limits)) return;
+                // O corpo desce até as pernas encostarem nele.
+                var from = _at[Bone.Hips];
+                float good = 0f, bad = 1f;
+                for (var i = 0; i < 7; i++) {
+                    var t = (good + bad) * 0.5f;
+                    Restore();
+                    Shift(Vector3.Lerp(from, goal, t));
+                    if (Crossing) bad = t; else good = t;
+                }
+                Restore();
+                Shift(Vector3.Lerp(from, goal, good));
+                return;
+            }
             var j = _joints.Find(x => x.end == bone);
             if (j == null) return;
             if (j.arm && follow > 0f) Lean(j, goal, follow, limits);
             if (limits) goal = Cone(j, goal);
-            if (j.arm && limits) goal = Around(goal, j.clear[2]);
-            Reach(j, goal, follow);
-            if (limits) Hinge(j.lower, true, true);
-            // O pé tende a continuar no nível em que estava.
-            if (!j.arm) {
+            Quaternion u = _bones[j.upper].rotation, l = _bones[j.lower].rotation, e = _bones[j.end].localRotation;
+            void Place(Vector3 at, float turn) {
+                _bones[j.upper].rotation = u;
+                _bones[j.lower].rotation = l;
+                _bones[j.end].localRotation = e;
+                Reach(j, at, follow);
+                Swivel(j, turn);
+                if (limits) Hinge(j.lower, true, true);
+                // O pé tende a continuar no nível em que estava.
+                if (j.arm) return;
                 var off = Quaternion.Angle(_bones[j.end].rotation, _world[j.end]);
                 _bones[j.end].rotation = Quaternion.Slerp(_bones[j.end].rotation, _world[j.end], 0.6f * Fade(off));
                 if (limits) Clamp(j.end);
             }
+            if (!solid) { Place(goal, 0f); return; }
+            Around(j, goal, Place);
+            Mold(j, limits);
         }
 
         private void Shift(Vector3 goal) {
@@ -458,45 +520,10 @@ namespace GodArtz.Forge.Play {
         private int[] Muscles(Bone b) => _muscles.TryGetValue(b, out var m) ? m : _muscles[b] = MusclesOf(b);
 
         // A animação do avatar pode já passar do natural: o que ela faz continua valendo.
-        private float Low(int m) => Mathf.Min(-1f, _first.muscles[m]);
-        private float High(int m) => Mathf.Max(1f, _first.muscles[m]);
+        private float Low(int m) => Mathf.Min(-1f - _give, _first.muscles[m]);
+        private float High(int m) => Mathf.Max(1f + _give, _first.muscles[m]);
 
-        private Vector3 ArmPoint(Joint j, int i) => Vector3.Lerp(_bones[j.lower].position, _bones[j.end].position, i * 0.5f);
-
-        /// <summary>O tronco como um cilindro oval do quadril aos ombros. Menos de 1 é dentro dele.</summary>
-        /// <param name="spot">Lado, altura e frente, em partes do tamanho do tronco.</param>
-        private float Clear(Vector3 at, out Vector3 spot, out Vector3 size) {
-            Vector3 l = _bones[Bone.LeftUpperArm].position, r = _bones[Bone.RightUpperArm].position, hips = _bones[Bone.Hips].position;
-            var up = (l + r) * 0.5f - hips;
-            var wide = (r - l).magnitude * 0.5f;
-            size = new Vector3(wide, up.magnitude, wide * 0.7f);
-            var p = Quaternion.Inverse(Trunk(up)) * (at - hips);
-            spot = new Vector3(p.x / size.x, p.y / size.y, p.z / size.z);
-            var inside = Mathf.SmoothStep(0f, 1f, Mathf.Min(Mathf.InverseLerp(1.05f, 0.85f, spot.y), Mathf.InverseLerp(-0.6f, -0.35f, spot.y)));
-            return inside <= 0f ? 1f : new Vector2(spot.x, spot.z).magnitude / inside;
-        }
-
-        private Quaternion Trunk(Vector3 up) => Quaternion.LookRotation(Vector3.ProjectOnPlane(Frame(Chest()) * Vector3.forward, up), up);
-
-        /// <summary>A mão que atravessaria o tronco passa pela frente dele, ou por trás se já ia por lá.</summary>
-        private Vector3 Around(Vector3 goal, float least) {
-            var clear = Clear(goal, out var spot, out var size);
-            if (clear >= least) return goal;
-            var need = least * new Vector2(spot.x, spot.z).magnitude / Mathf.Max(clear, 1e-4f);
-            var z = Mathf.Sqrt(Mathf.Max(0f, need * need - spot.x * spot.x));
-            spot.z = spot.z > -0.45f ? Mathf.Max(spot.z, z) : Mathf.Min(spot.z, -z);
-            var hips = _bones[Bone.Hips].position;
-            var up = (_bones[Bone.LeftUpperArm].position + _bones[Bone.RightUpperArm].position) * 0.5f - hips;
-            return hips + Trunk(up) * Vector3.Scale(spot, size);
-        }
-
-        private bool Allowed(Bone b) {
-            foreach (var a in _joints) {
-                if (!a.arm || b != a.upper && b != a.lower && b != (a.side < 0f ? Bone.LeftShoulder : Bone.RightShoulder)) continue;
-                for (var i = 0; i < 3; i++) if (Clear(ArmPoint(a, i), out _, out _) < a.clear[i] - 0.02f) return false;
-            }
-            return Natural(b);
-        }
+        private bool Allowed(Bone b, bool limits, bool solid) => (!limits || Natural(b)) && (!solid || !Crossing);
 
         private bool Natural(Bone b) {
             var j = _joints.Find(x => x.lower == b);

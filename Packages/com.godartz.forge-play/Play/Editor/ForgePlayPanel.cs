@@ -16,7 +16,7 @@ namespace GodArtz.Forge.Play {
         private readonly ForgePlayer _player;
         private readonly VisualElement _media = new VisualElement();
         private readonly DropdownField _avatar;
-        private readonly Button _main, _photo, _back, _walk, _still;
+        private readonly Button _main, _photo, _back, _walk, _still, _respawn;
         private readonly Label _title, _state, _status, _menuHint, _test;
         private readonly VisualElement _top, _testRow, _running, _before, _favorites;
         private readonly Toggle _start;
@@ -53,6 +53,8 @@ namespace GodArtz.Forge.Play {
             _walk.tooltip = "Primeira pessoa, na aba Game";
             row.Add(_still = ForgeTheme.Button("Gestos", () => { if (PlaySession.Current?.Walk != null) ForgePlayLauncher.SetWalking(false); }));
             _still.tooltip = "O avatar parado, com este painel";
+            row.Add(_respawn = ForgeTheme.Button("Respawn", () => PlaySession.Current?.Walk?.GoTo(0)));
+            _respawn.tooltip = "Volta à entrada do mapa, de onde você estiver. Tecla Home";
             row.Add(_photo = ForgeTheme.Button("Modo foto", () => StillWindow.Open(Target)));
             _photo.tooltip = "Fotografa uma cópia do avatar sem entrar no Play: pose, rosto, câmera, fundo, luz, peças e texturas";
             row.Add(_main = ForgeTheme.Button("Testar", OnMain, true));
@@ -216,11 +218,24 @@ namespace GodArtz.Forge.Play {
             });
             Tips(help, "Modo foto, sem Play", new[] {
                 ("Abrir", "Botão Modo foto, ao lado de Testar. Fotografa uma cópia que só existe na memória: a cena, o avatar e os materiais não mudam"),
-                ("Mexer na foto", "Arraste para girar em volta, roda para aproximar, botão direito ou Shift para levar para os lados. A foto fica à vista enquanto você usa as abas"),
+                ("3D e 2D", "Os dois botões acima da foto, ou a tecla Tab. No 3D a foto mexe no personagem, na roupa, no cenário e na câmera. No 2D mexe nos textos, selos e molduras, e a câmera fica travada. Dois cliques num texto levam ao 2D; dois cliques fora deles levam ao 3D"),
+                ("Mexer no corpo", "Em Personagem > Pose: clique numa parte do corpo e arraste, ou gire pelos aros. Mão, pé e quadril levam o resto junto. Delete solta o osso. Dois cliques no corpo, de qualquer página do 3D, abrem a pose naquela parte"),
+                ("Mostrar a pata", "Vira a sola do pé escolhido para a câmera sem mudar a pose. Ao lado ficam Olhar para a câmera e Virar o corpo para a câmera"),
+                ("Evitar atravessar", "O corpo fica sólido: a mão que você puxa para dentro dele desliza em volta, e os dedos se moldam ao que tocam. Vale também no Play, com os ossos abertos (tecla B) ou andando com uma pose"),
+                ("Analisar e corrigir", "Arruma a pose sem trocá-la: o que se atravessa, juntas forçadas, pé no chão, equilíbrio e a mão na frente dos olhos"),
+                ("Clones na foto", "No Modo foto, em Personagem, use + Clone: outra cópia nasce ao lado, com pose, rosto e roupa à parte. Cabem 6 pessoas. Com dois avatares ativos na cena, um clone pode ser o outro avatar"),
+                ("Levar e girar cada um", "Com mais de uma pessoa na foto, arraste o número debaixo dela para levar pelo chão (roda do mouse: longe ou perto) e a bolinha para girar. Todos muda pose, rosto e roupa de uma vez. Lado a lado, Em V, Fila e Roda arrumam o grupo"),
+                ("Poses que se ajustam", "A mão na cintura, no rosto ou no joelho procura a pele deste avatar, fino ou largo. No Play as mesmas poses ficam em Ossos (tecla B) > Poses prontas, e dá para andar com elas"),
+                ("Minhas poses", "Dê um nome e guarde a pose com o que você mudou nela. Serve em outros avatares e projetos deste computador"),
+                ("Mexer na câmera", "No 3D: arraste para girar em volta, roda para aproximar, botão direito ou Shift para levar para os lados"),
                 ("Fotos prontas", "Aba Prontas: as mesmas do Estúdio, com pose, rosto, câmera, luz e moldura. Gerar outra faz uma nova versão. Mais embaixo, marque palavras e clique em Fazer a foto"),
-                ("Dupla, trio e selo", "Aba Pose. Também estão ali as de guarda-chuva, flor e cadeira, e Variar a pose. Com selo, a cor, a forma e o texto dele ficam na mesma aba"),
-                ("Ícones, moldura e textos", "Aba Moldura. Na foto, arraste a peça; a bolinha do canto muda o tamanho, a de cima gira e o X apaga. Com a peça escolhida, a roda muda o tamanho e Delete apaga"),
-                ("Outras abas", "Rosto, Câmera, Fundo, Luz, Filtros e Peças. Em Peças dá para esconder, mostrar e trocar material ou textura, só na foto"),
+                ("Dupla, trio e selo", "3D, aba Personagem > Pose. Também estão ali as de guarda-chuva, flor e cadeira, e Variar a pose. Com selo, a cor, a forma e o texto dele ficam na mesma aba"),
+                ("Ícones, moldura e textos", "2D, aba Elementos. Na foto, arraste a peça; a bolinha do canto muda o tamanho, a de cima gira e o X apaga. Com a peça escolhida, a roda muda o tamanho e Delete apaga"),
+                ("Mexer em várias", "No 2D: Shift ou Ctrl junta peças, e um arrasto no vazio escolhe as que ele toca. Arraste uma e todas vão; a bolinha do canto, a roda ou a barra mudam o tamanho de todas na mesma proporção. Mesmo tamanho iguala, Alinhar encosta e Espalhar deixa o mesmo vão. Setas: ajuste fino. Ctrl+A: todas. Ctrl+D: copia"),
+                ("Escrever e pintar trechos", "Dois cliques num texto ou selo e escreva; Enter faz outra linha. Clique numa palavra em Mudar só um trecho, ou marque letras no campo, para dar cor, letra e tamanho só a elas"),
+                ("Outras abas", "No 3D: Personagem, Roupas, Câmera e Cenário. No 2D: Elementos e Filtros."),
+                ("Roupas pelo clique", "3D, aba Roupas: clique numa roupa na foto. Arraste a escolhida para levar, use a roda durante o arrasto para o tamanho e Delete para tirar. Ela continua presa ao corpo quando a pose muda. Em Materiais, troque o material ou a textura. Tudo vale só na foto"),
+                ("Botões do menu na foto", "A aba Roupas lê os botões de roupa do avatar, sem Play: menu comum, VRCFury e Modular Avatar. Cada botão muda as peças e a forma do corpo debaixo delas, como no jogo. Muitos avatares usam o botão aceso para esconder. O que não for entendido aparece escrito embaixo dos botões"),
                 ("Montagem do Estúdio", "Aba Prontas: traz o que você deixou no Estúdio, no Play. A folha de ícones guardada lá não muda"),
                 ("Voltar atrás", "Desfazer e Refazer guardam as últimas 60 mudanças. Desfazer tudo volta ao último Confirmar ou à última foto pronta. Confirmar fica aceso quando há edição nova. Tudo do início limpa a foto"),
                 ("Mudei o avatar", "Clique em Atualizar para a cópia ficar como ele está agora na cena"),
@@ -508,6 +523,7 @@ namespace GodArtz.Forge.Play {
             RefreshAvatars();
             _main.text = s != null ? "Parar" : "Testar";
             _walk.style.display = _still.style.display = s != null ? DisplayStyle.Flex : DisplayStyle.None;
+            _respawn.style.display = s?.Walk != null ? DisplayStyle.Flex : DisplayStyle.None;
             _walk.EnableInClassList("forge-on", s?.Walk != null);
             _still.EnableInClassList("forge-on", s != null && s.Walk == null);
             _photo.style.display = _media.style.display = _before.style.display = s == null ? DisplayStyle.Flex : DisplayStyle.None;

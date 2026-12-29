@@ -82,7 +82,7 @@ namespace GodArtz.Forge.Play {
                 Put(_tools, ref x, 396f, "Trás", "Uma camada para trás", () => Thumb.Raise(-1), null, 104f, 62f, 26f);
                 Put(_tools, ref x, 396f, "No meio", "No meio da largura e sem giro", Thumb.Middle, null, 136f, 62f, 26f);
                 Put(_tools, ref x, 396f, "Espelhar", "Vira para o outro lado", Thumb.Flip, null, 142f, 62f, 26f);
-                Put(_tools, ref x, 396f, "Apagar", "Tira a peça", () => Thumb.Remove(Thumb.Selected), null, 130f, 62f, 26f);
+                Put(_tools, ref x, 396f, "Apagar", "Tira a peça", Thumb.Erase, null, 130f, 62f, 26f);
                 x = Side;
                 for (var i = 0; i < Thumb.Inks.Length; i++) {
                     var k = i;

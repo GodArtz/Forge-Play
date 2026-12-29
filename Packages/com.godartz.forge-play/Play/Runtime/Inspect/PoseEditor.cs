@@ -40,6 +40,7 @@ namespace GodArtz.Forge.Play {
         private Vector3? _shownHips;
         private Vector3 _belowHips;
         private PoseBody _body;
+        private PoseSculptor _sculptor;
         private HumanBodyBones _last = HumanBodyBones.LastBone;
         private float _lastTime;
         private bool _dragging;
@@ -60,7 +61,7 @@ namespace GodArtz.Forge.Play {
         internal bool Settled { get; private set; } = true;
         internal Animator Animator => _animator;
         /// <summary>O que o aviso amarelo diz, ou null.</summary>
-        internal string Notice => !Active ? null : _state.under != null ? "pose manual: posição guardada" + (Count > 0 ? $" e {Count} ossos" : "") : Count == 1 ? "pose manual: 1 osso" : $"pose manual: {Count} ossos";
+        internal string Notice => !Active ? null : _state.under != null ? "pose manual: " + (Ready ?? "posição guardada") + (Count > 0 ? $" e {Count} ossos" : "") : Count == 1 ? "pose manual: 1 osso" : $"pose manual: {Count} ossos";
 
         internal PoseEditor(PlaySession session, FixedCopy copy = null) {
             _session = session;
@@ -98,7 +99,12 @@ namespace GodArtz.Forge.Play {
         private Quaternion Goal(HumanBodyBones b, Transform t) =>
             _state.held.TryGetValue(b, out var h) ? h.Value : _state.under != null && _state.under.TryGetValue(b, out var u) ? u : _below.TryGetValue(b, out var q) && _shown.ContainsKey(b) ? q : t.localRotation;
 
-        private void Load() => Body.Load(b => _bones.TryGetValue(b, out var t) ? Goal(b, t) : _animator.GetBoneTransform(b).localRotation, _state.hips ?? (_shownHips != null ? _belowHips : _hips.localPosition));
+        private void Load() {
+            Body.Both = PoseDesk.Live;
+            var eye = _session.Walk?.View.Camera;
+            Body.Toward = eye != null ? Quaternion.Inverse(_animator.transform.rotation) * -eye.transform.forward : Vector3.zero;
+            Body.Load(b => _bones.TryGetValue(b, out var t) ? Goal(b, t) : _animator.GetBoneTransform(b).localRotation, _state.hips ?? (_shownHips != null ? _belowHips : _hips.localPosition));
+        }
 
         private void Before(HumanBodyBones bone) {
             if (_dragging) return;
@@ -137,9 +143,9 @@ namespace GodArtz.Forge.Play {
         }
 
         /// <summary>Guarda o resultado da conta: quem mudou passa a ser osso manual.</summary>
-        private void Take(HumanBodyBones exact = HumanBodyBones.LastBone, Vector3 degrees = default) {
+        private void Take(HumanBodyBones exact = HumanBodyBones.LastBone, Vector3 degrees = default, bool both = true) {
             var changed = Body.Changed().ToList();
-            if (PoseDesk.Live) {
+            if (both && PoseDesk.Live) {
                 var sides = new HashSet<HumanBodyBones>(changed.Select(c => c.bone).Where(PoseBody.IsSide));
                 // No quadril os dois pés se mexem por conta própria; espelhar um no outro os tiraria do chão.
                 if (sides.Count > 0 && !sides.Any(b => sides.Contains(PoseBody.Other(b)))) {
@@ -202,6 +208,25 @@ namespace GodArtz.Forge.Play {
             Take();
         }
 
+        /// <summary>Arruma a pose sem trocá-la: o que se atravessa, juntas forçadas, pé no chão, equilíbrio e a mão na frente dos olhos.</summary>
+        /// <returns>O que foi corrigido, em uma linha.</returns>
+        public string Fix() {
+            if (_bones.Count == 0) return "Este avatar não é humanoide";
+            _last = HumanBodyBones.LastBone;
+            _lastTime = float.NegativeInfinity;
+            var camera = _copy == null ? _session.Walk?.View.Camera : null;
+            var had = _undo.Count;
+            Before(HumanBodyBones.LastBone);
+            var said = Body.Fix(new HashSet<HumanBodyBones>(_state.held.Keys), b => _below.TryGetValue(b, out var q) && _shown.ContainsKey(b) ? q : _animator.GetBoneTransform(b).localRotation, BelowHips, camera != null ? _animator.transform.InverseTransformPoint(camera.transform.position) : (Vector3?)null);
+            _last = HumanBodyBones.LastBone;
+            if (said.Count == 0) {
+                if (_undo.Count > had) _undo.RemoveAt(_undo.Count - 1);
+                return "Nada para corrigir: a pose está boa";
+            }
+            Take(HumanBodyBones.LastBone, default, false);
+            return "Corrigido: " + string.Join("; ", said);
+        }
+
         // Posições guardadas -----------------------------------------------------------
 
         internal PoseShot Shoot() {
@@ -215,6 +240,20 @@ namespace GodArtz.Forge.Play {
             Record();
             Hush();
             _state = new State { under = shot.turns, hips = shot.hips };
+        }
+
+        private PoseShot _ready;
+        private string _readyName;
+        /// <summary>A pose pronta em que este corpo está, ou null.</summary>
+        public string Ready => _ready != null && _state.under == _ready.turns ? _readyName : null;
+
+        /// <summary>Uma pose pronta do Modo foto, montada para este corpo: a mão na cintura chega à cintura dele.</summary>
+        public void Strike(string name) {
+            var recipe = Array.Find(PoseBook.All, r => r.name == name);
+            if (recipe == null || _bones.Count == 0) return;
+            _sculptor ??= new PoseSculptor(_animator, _session.EyesFromHead * (_session.Body.EyeHeight / _session.Body.DefaultEyeHeight));
+            Show(_ready = _sculptor.Shot(recipe));
+            _readyName = name;
         }
 
         internal bool Shows(PoseShot shot) => _state.under == shot.turns && _state.held.Count == 0;
@@ -310,6 +349,8 @@ namespace GodArtz.Forge.Play {
         internal void Dispose() {
             _body?.Dispose();
             _body = null;
+            _sculptor?.Dispose();
+            _sculptor = null;
         }
 
         private static List<(HumanBodyBones, string)> MakeNames() {

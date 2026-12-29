@@ -47,8 +47,11 @@ namespace GodArtz.Forge.Play {
         private static void Hang(PoseSculptor s, int side, float breath, float ahead = 0f) =>
             s.ArmTo(side, V(0.3f + 0.012f * breath, -1f, -0.04f + ahead), V(0.13f, -1f, 0.2f + ahead), V(-1f, 0f, -0.15f));
 
-        private static void OnHip(PoseSculptor s, int side, float breath = 0f) =>
+        /// <summary>A receita dá o jeito do braço; a cintura de verdade é a deste avatar.</summary>
+        private static void OnHip(PoseSculptor s, int side, float breath = 0f) {
             s.Reach(side, s.NearHips(side, s.Wide * 1.6f, s.Leg * 0.2f, -s.Deep * 0.25f), V(1f, 0.05f, -0.6f), V(-0.5f, -0.45f, 0.75f), V(-0.85f, -0.1f, -0.5f), 3f + breath);
+            s.TouchWaist(side);
+        }
 
         private static void Plant(PoseSculptor s, float apart = 0.03f) {
             s.Foot(L, V(apart, 0f, 0f), 8f);
@@ -184,6 +187,7 @@ namespace GodArtz.Forge.Play {
             foreach (var side in new[] { L, R }) {
                 var knee = s.At(side < 0 ? Bone.LeftLowerLeg : Bone.RightLowerLeg);
                 s.Reach(side, knee + V(-side * 0.05f, 0.1f, 0.12f) * s.Leg, V(0.8f, -0.4f, -0.3f), V(-0.45f, -0.35f, 0.8f), V(-0.2f, -1f, 0f));
+                s.Touch(side, PoseSculptor.OnLegs);
             }
         }
 
@@ -202,8 +206,10 @@ namespace GodArtz.Forge.Play {
                 var at = s.NearHips(side, s.Wide * 1.5f, 0f, 0f);
                 at.y = s.Arm * 0.2f;
                 at.z = s.At(Bone.Hips).z - s.Leg * 0.3f;
-                if (side > 0) s.Reach(side, s.At(Bone.RightLowerLeg) + V(0f, 0.12f, 0.02f) * s.Leg, V(1f, -0.2f, -0.3f), V(-0.5f, -0.3f, 0.8f), V(0f, -1f, 0f), 2f);
-                else s.Reach(side, at, V(0.5f, 0f, -1f), V(0.45f, -0.25f, -0.9f), Down, 4f);
+                if (side > 0) {
+                    s.Reach(side, s.At(Bone.RightLowerLeg) + V(0f, 0.12f, 0.02f) * s.Leg, V(1f, -0.2f, -0.3f), V(-0.5f, -0.3f, 0.8f), V(0f, -1f, 0f), 2f);
+                    s.Touch(side, PoseSculptor.OnLegs);
+                } else s.Reach(side, at, V(0.5f, 0f, -1f), V(0.45f, -0.25f, -0.9f), Down, 4f);
             }
         }
 
@@ -219,6 +225,7 @@ namespace GodArtz.Forge.Play {
                 s.Foot(side, V(0.05f, (s.Leg * 0.07f - foot) / s.Leg, -0.3f), -4f, 84f, 10f);
                 var knee = s.At(side < 0 ? Bone.LeftLowerLeg : Bone.RightLowerLeg);
                 s.Reach(side, Vector3.Lerp(s.At(Bone.Hips) + V(side * s.Wide * 0.7f, 0f, 0f), knee, 0.65f) + V(0f, 0.11f * s.Leg, 0.05f * s.Leg), V(0.9f, -0.2f, -0.4f), V(-0.35f, -0.45f, 0.8f), V(0f, -1f, -0.4f));
+                s.Touch(side, PoseSculptor.OnLegs);
             }
         }
 
@@ -261,8 +268,10 @@ namespace GodArtz.Forge.Play {
             var b = Wave(t);
             Lean(s, b, L, 1.2f);
             s.Head(V(-3f, 4f, -4f));
-            foreach (var side in new[] { L, R })
+            foreach (var side in new[] { L, R }) {
                 s.Reach(side, s.NearHead(side, s.Skull * 0.55f, s.Skull * 0.35f, -s.Skull * 0.75f), V(1f, 0.35f, 0.25f), V(-1f, 0.2f, -0.2f), V(0f, 0f, 1f), 14f + b);
+                s.Touch(side, PoseSculptor.OnHead);
+            }
         }
 
         private static void Welcome(PoseSculptor s, float t) {

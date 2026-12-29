@@ -144,7 +144,7 @@ namespace GodArtz.Forge.Play {
         public void Erase() {
             if (Thumb.Selected is not { } p) return;
             Mark(EditPart.Thumb);
-            Thumb.Remove(p);
+            Thumb.Erase();
             _model.Say(p.Title + ": apagado. Desfazer traz de volta");
         }
 

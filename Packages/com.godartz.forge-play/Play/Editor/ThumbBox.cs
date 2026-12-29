@@ -8,18 +8,17 @@ using UnityEngine.UIElements;
 
 namespace GodArtz.Forge.Play {
     /// <summary>Laboratório > Thumbnail: as mesmas peças do painel do estúdio, com teclado de verdade, seletor de cor e lista completa.</summary>
-    internal sealed class ThumbBox : ForgePlayTab {
+    internal sealed partial class ThumbBox : ForgePlayTab {
         private readonly List<(Button button, Func<bool> on)> _states = new List<(Button, Func<bool>)>();
         private readonly List<KnobRow> _bars = new List<KnobRow>();
         private readonly List<(string id, Button button)> _badges = new List<(string, Button)>();
         private readonly VisualElement _all, _photo, _list, _piece, _bars0, _mine;
-        private readonly Label _hint;
-        private readonly TextField _text;
-        private readonly DropdownField _font;
+        private readonly Label _hint, _title;
         private readonly ColorField[] _inks = new ColorField[4];
         private readonly Button _undo, _redo;
         private int _version = -1, _kept = -1;
         private ThumbPiece _of;
+        private Knob[] _knobs;
         private StudioModel _seen;
 
         private static WalkMode Walk => PlaySession.Current?.Walk;
@@ -51,7 +50,7 @@ namespace GodArtz.Forge.Play {
             _all.Add(_mine = new VisualElement());
             if (still) {
                 foreach (var e in top.Children().Where((_, i) => i != 1).Append(_photo)) e.style.display = DisplayStyle.None;
-                _hint.text = "Na foto: arraste a peça. A bolinha do canto muda o tamanho, a de cima gira e o X apaga. Com uma peça escolhida, a roda muda o tamanho dela.";
+                _hint.text = "Arraste na foto. A bolinha do canto muda o tamanho, a de cima gira e o X apaga. Shift ou Ctrl, ou um arrasto no vazio, escolhe várias.";
             }
 
             _all.Add(ForgeTheme.Text("Pôr uma peça", "forge-card-title"));
@@ -67,7 +66,7 @@ namespace GodArtz.Forge.Play {
             }
             var words = Wrap(_all, null);
             words.Add(ForgeTheme.Button("+ Nome do avatar", () => Thumb.AddText("nome", AvatarTraits.Name)));
-            words.Add(ForgeTheme.Button("+ Texto livre", () => { Thumb.AddText(); Thumb.Write(false); }));
+            words.Add(ForgeTheme.Button("+ Texto livre", () => { Thumb.AddText(); Thumb.Write(false); Refresh(); Write(); }));
 
             var badges = Wrap(_all, "Selos");
             foreach (var (id, name) in AvatarTraits.All) {
@@ -81,27 +80,38 @@ namespace GodArtz.Forge.Play {
             for (var i = 0; i < Thumb.Rows.Length; i++) { var k = i; State(looks, Thumb.Rows[i], "Enfileira os selos nesta borda", () => Thumb.Row == k, () => Thumb.LineUp(k)); }
 
             _all.Add(ForgeTheme.Text("Camadas, da frente para trás", "forge-card-title"));
+            var pick0 = Wrap(_all, null);
+            foreach (var (name, tip, kinds) in new[] {
+                ("Escolher todas", "Tudo o que está à vista, menos a moldura", new ThumbKind[0]), ("Só textos", "Todos os textos", new[] { ThumbKind.Text }), ("Só selos", "Todos os selos", new[] { ThumbKind.Badge }),
+                ("Só ícones", "Adesivos, marcas e formas", new[] { ThumbKind.Sticker, ThumbKind.Mark, ThumbKind.Shape })
+            }) {
+                var b = ForgeTheme.Button(name, () => Thumb.ChooseAll(kinds));
+                b.tooltip = tip;
+                pick0.Add(b);
+            }
             _all.Add(_list = new VisualElement());
 
-            _all.Add(_piece = new VisualElement());
-            _piece.Add(ForgeTheme.Text("Peça escolhida", "forge-card-title"));
-            _piece.Add(_text = new TextField("Texto") { maxLength = 60 });
-            _text.RegisterValueChangedCallback(e => { if (Thumb.Selected != null && e.newValue != Thumb.Selected.text) Thumb.Say(e.newValue); });
-            _piece.Add(_font = new DropdownField("Letra", Thumb.Fonts.ToList(), 0));
-            _font.RegisterValueChangedCallback(e => { if (Thumb.Selected?.kind == ThumbKind.Text && _font.index >= 0) Thumb.Font(_font.index); });
+            _piece = new VisualElement();
+            // No Modo foto, o que foi clicado aparece logo no alto.
+            if (still) _all.Insert(0, _piece); else _all.Add(_piece);
+            _piece.Add(_title = ForgeTheme.Text("Peça escolhida", "forge-card-title"));
+            GroupPart();
+            WordPart();
             for (var i = 0; i < _inks.Length; i++) {
                 var k = i;
                 _piece.Add(_inks[i] = new ColorField(Thumb.Inks[i]) { showAlpha = false });
                 _inks[i].RegisterValueChangedCallback(e => Thumb.Paint(e.newValue, k));
             }
             _piece.Add(_bars0 = new VisualElement());
+            AlignPart();
             var act = Wrap(_piece, null);
             act.Add(ForgeTheme.Button("Duplicar", Thumb.Double));
             act.Add(ForgeTheme.Button("Frente", () => Thumb.Raise(1)));
             act.Add(ForgeTheme.Button("Trás", () => Thumb.Raise(-1)));
             act.Add(ForgeTheme.Button("No meio", Thumb.Middle));
             act.Add(ForgeTheme.Button("Espelhar", Thumb.Flip));
-            act.Add(ForgeTheme.Button("Apagar", () => Thumb.Remove(Thumb.Selected)));
+            act.Add(ForgeTheme.Button("Apagar", Thumb.Erase));
+            act.Add(ForgeTheme.Button("Soltar", () => Thumb.Select(null)));
         }
 
         private void State(VisualElement parent, string text, string tip, Func<bool> on, Action click) {
@@ -117,8 +127,11 @@ namespace GodArtz.Forge.Play {
             foreach (var p in Thumb.Pieces.Reverse()) {
                 var row = new VisualElement();
                 row.AddToClassList("forge-row");
+                var also = new Toggle { value = Thumb.IsChosen(p), tooltip = "Junta às escolhidas, para mudar várias de uma vez" };
+                also.RegisterValueChangedCallback(_ => Thumb.Join(p));
+                row.Add(also);
                 var name = ForgeTheme.Button(p.Title, () => Thumb.Select(p));
-                name.EnableInClassList("forge-on", p == Thumb.Selected);
+                name.EnableInClassList("forge-on", Thumb.IsChosen(p));
                 name.AddToClassList("forge-grow");
                 row.Add(name);
                 row.Add(ForgeTheme.Button(p.hidden ? "Mostrar" : "Esconder", () => Thumb.Hide(p)));
@@ -128,18 +141,22 @@ namespace GodArtz.Forge.Play {
             if (Thumb.Pieces.Count == 0) _list.Add(ForgeTheme.Text("Nenhuma peça. Comece por um modelo.", "forge-hint"));
             var s = Thumb.Selected;
             _piece.style.display = s == null ? DisplayStyle.None : DisplayStyle.Flex;
-            if (_of != s) {
+            var many = Thumb.Chosen.Count;
+            _title.text = many > 1 ? many + " peças escolhidas" : "Peça escolhida";
+            if (_of != s || _knobs != Thumb.Knobs) {
                 _of = s;
+                _knobs = Thumb.Knobs;
                 _bars0.Clear();
                 _bars.Clear();
                 foreach (var k in Thumb.Knobs) { var row = new KnobRow(k); _bars0.Add(row); _bars.Add(row); }
             }
+            FillGroup();
+            FillWords();
             if (s == null) return;
-            var worded = s.kind == ThumbKind.Text || s.kind == ThumbKind.Badge;
-            _text.style.display = worded ? DisplayStyle.Flex : DisplayStyle.None;
-            _font.style.display = s.kind == ThumbKind.Text ? DisplayStyle.Flex : DisplayStyle.None;
-            if (_text.value != s.text) _text.SetValueWithoutNotify(s.text);
-            if (s.kind == ThumbKind.Text) _font.SetValueWithoutNotify(Thumb.Fonts[Mathf.Clamp(s.style, 0, Thumb.Fonts.Length - 1)]);
+            // Num texto só há uma cor de letra, além do contorno e da sombra.
+            var only = Thumb.Chosen.All(p => p.kind == ThumbKind.Text);
+            _inks[0].label = only ? "Cor do texto" : Thumb.Inks[0];
+            _inks[1].style.display = only ? DisplayStyle.None : DisplayStyle.Flex;
             for (var i = 0; i < _inks.Length; i++) _inks[i].SetValueWithoutNotify(Thumb.InkOf(s, i));
         }
 
