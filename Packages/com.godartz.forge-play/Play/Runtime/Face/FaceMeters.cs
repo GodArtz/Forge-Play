@@ -81,7 +81,7 @@ namespace GodArtz.Forge.Play {
             return all;
         }
 
-        private static void Say(Label l, string text) { if (l.text != text) l.text = text; }
+        private static void Say(Label l, string text) { Tx.Put(l, text); }
 
         public void Tick(FaceDemo face, float dt) {
             var rig = face.Rig;
@@ -120,7 +120,7 @@ namespace GodArtz.Forge.Play {
                     _loud.RemoveAt(0);
                     r.quiet = 0f;
                     r.level = 0f;
-                    r.name.text = r.meter.name;
+                    r.name.text = Tx.T(r.meter.name);
                     r.bar.Tint = FaceKeys.AreaColors[(int)r.meter.area];
                 }
                 var on = r.meter != null && r.quiet <= 0f;

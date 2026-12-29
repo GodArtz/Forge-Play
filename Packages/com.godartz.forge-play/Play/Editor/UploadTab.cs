@@ -25,9 +25,9 @@ namespace GodArtz.Forge.Play {
             var run = Wrap(this, null);
             run.style.alignItems = Align.Center;
             run.Add(_test = ForgeTheme.Button("Testar tudo", () => PlaySession.Current?.Upload.ToggleTest(), true));
-            _test.tooltip = "Aciona cada item do menu e cada gesto, um por vez, mede o que mudou no avatar e devolve tudo ao estado de agora";
+            _test.tooltip = Tx.T("Aciona cada item do menu e cada gesto, um por vez, mede o que mudou no avatar e devolve tudo ao estado de agora");
             var save = ForgeTheme.Button("Salvar relatório", Save);
-            save.tooltip = "Grava um arquivo de texto na pasta \"" + UploadDesk.Folder + "\" do projeto";
+            save.tooltip = Tx.T("Grava um arquivo de texto na pasta \"" + UploadDesk.Folder + "\" do projeto");
             run.Add(save);
             var copy = ForgeTheme.Button("Copiar relatório", () => {
                 if (PlaySession.Current == null) return;
@@ -69,7 +69,7 @@ namespace GodArtz.Forge.Play {
         private Foldout Section(string title, string key, bool open) => Fold(this, title, key, open);
 
         private static Foldout Fold(VisualElement parent, string title, string key, bool open) {
-            var f = new Foldout { text = title, value = SessionState.GetBool(OpenKey + key, open) };
+            var f = new Foldout { text = Tx.T(title), value = SessionState.GetBool(OpenKey + key, open) };
             f.style.marginTop = 8f;
             f.style.flexShrink = 0f;
             f.RegisterValueChangedCallback(e => { if (e.target == f) SessionState.SetBool(OpenKey + key, e.newValue); });
@@ -102,7 +102,7 @@ namespace GodArtz.Forge.Play {
             }
         }
 
-        private void Note(string text, string file) { _saved.text = text; _file = file; }
+        private void Note(string text, string file) { _saved.text = Tx.T(text); _file = file; }
 
         public override void Bind(PlaySession s) {
             _version = -1;
@@ -114,8 +114,8 @@ namespace GodArtz.Forge.Play {
             if (resolvedStyle.display == DisplayStyle.None) return;
             var d = s.Upload;
             d.Refresh();
-            _test.text = d.Testing ? "Parar teste" : "Testar tudo";
-            _status.text = d.Status;
+            _test.text = Tx.T(d.Testing ? "Parar teste" : "Testar tudo");
+            _status.text = Tx.T(d.Status);
             _progress.style.display = d.Testing ? DisplayStyle.Flex : DisplayStyle.None;
             _fill.style.width = Length.Percent(d.Total == 0 ? 0f : 100f * d.Done / d.Total);
             if (_version == d.Version) return;
@@ -212,7 +212,7 @@ namespace GodArtz.Forge.Play {
 
         private void Ranks(UploadDesk d) {
             void Chip(Label l, string where, PerformanceRating r) {
-                l.text = $"{where}: {AvatarRank.NameOf(r)}";
+                l.text = Tx.T($"{where}: {AvatarRank.NameOf(r)}");
                 l.style.color = ColorOf(r);
                 l.style.fontSize = 13f;
                 l.style.unityFontStyleAndWeight = FontStyle.Bold;
@@ -225,11 +225,11 @@ namespace GodArtz.Forge.Play {
                 var fine = r.pc <= PerformanceRating.Good;
                 Pair(fine ? _rankMore : _rank, r.name, r.value, $"PC {AvatarRank.NameOf(r.pc)} · mobile {AvatarRank.NameOf(r.mobile)}{(r.next == "" ? "" : " · " + r.next)}", ColorOf(r.pc));
             }
-            _rankMore.text = $"Good ou melhor no PC ({_rankMore.childCount})";
+            _rankMore.text = Tx.T($"Good ou melhor no PC ({_rankMore.childCount})");
         }
 
         private void Bits(UploadDesk d) {
-            _bits.text = $"{d.Bits} de {UploadDesk.MaxBits} bits · {d.Menu.BoolCount} liga/desliga de 1 bit · {d.Menu.NumberCount} números de 8 bits";
+            _bits.text = Tx.T($"{d.Bits} de {UploadDesk.MaxBits} bits · {d.Menu.BoolCount} liga/desliga de 1 bit · {d.Menu.NumberCount} números de 8 bits");
             _bitsFill.style.width = Length.Percent(Mathf.Clamp(100f * d.Bits / UploadDesk.MaxBits, 0f, 100f));
             _bitsFill.style.backgroundColor = d.Bits > UploadDesk.MaxBits ? ForgeTheme.Red : d.Bits > UploadDesk.MaxBits * 0.9f ? Amber : Green;
             _bitRows.Clear();
@@ -239,7 +239,7 @@ namespace GodArtz.Forge.Play {
 
         private void Textures(UploadDesk d) {
             var t = d.Textures;
-            _vram.text = $"{UploadDesk.Mb(d.Rank.TextureMb)} MB vestido agora · {UploadDesk.Mb(t.AllMb)} MB contando as trocas de material ({t.SwapMaterials} materiais só de troca)";
+            _vram.text = Tx.T($"{UploadDesk.Mb(d.Rank.TextureMb)} MB vestido agora · {UploadDesk.Mb(t.AllMb)} MB contando as trocas de material ({t.SwapMaterials} materiais só de troca)");
             _textures.Clear();
             foreach (var x in t.Textures.Take(FewTextures)) Pair(_textures, x.texture != null ? x.texture.name : "(removida)", UploadDesk.Mb(x.mb) + " MB", x.format + (x.swapOnly ? " · só em troca" : ""));
             if (t.Textures.Count > FewTextures) _textures.Add(ForgeTheme.Text($"e mais {t.Textures.Count - FewTextures} texturas menores.", "forge-hint"));

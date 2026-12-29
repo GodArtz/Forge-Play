@@ -237,7 +237,7 @@ namespace GodArtz.Forge.Play {
 
         private static void Say(Label l, string text) {
             Show(l, text != null);
-            if (text != null && l.text != text) l.text = text;
+            if (text != null) Tx.Put(l, text);
         }
 
         private bool IsOn(HudAction a, WalkMode w) {

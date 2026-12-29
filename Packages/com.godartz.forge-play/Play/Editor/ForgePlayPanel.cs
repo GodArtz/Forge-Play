@@ -45,30 +45,30 @@ namespace GodArtz.Forge.Play {
             head.Add(_state = ForgeTheme.Text("", "forge-state"));
             var row = Row(_top);
             row.AddToClassList("forge-actions");
-            _avatar = new DropdownField { tooltip = "Avatar que vai ser testado. Dá para trocar durante o teste." };
+            _avatar = Tx.Drop(new DropdownField { tooltip = Tx.T("Avatar que vai ser testado. Dá para trocar durante o teste.") });
             _avatar.AddToClassList("forge-avatar");
             _avatar.RegisterValueChangedCallback(_ => Choose(_avatar.index));
             row.Add(_avatar);
             row.Add(_walk = ForgeTheme.Button("Andar", () => { if (PlaySession.Current is { Walk: null }) ForgePlayLauncher.SetWalking(true); }));
-            _walk.tooltip = "Primeira pessoa, na aba Game";
+            _walk.tooltip = Tx.T("Primeira pessoa, na aba Game");
             row.Add(_still = ForgeTheme.Button("Gestos", () => { if (PlaySession.Current?.Walk != null) ForgePlayLauncher.SetWalking(false); }));
-            _still.tooltip = "O avatar parado, com este painel";
+            _still.tooltip = Tx.T("O avatar parado, com este painel");
             row.Add(_respawn = ForgeTheme.Button("Respawn", () => PlaySession.Current?.Walk?.GoTo(0)));
-            _respawn.tooltip = "Volta à entrada do mapa, de onde você estiver. Tecla Home";
+            _respawn.tooltip = Tx.T("Volta à entrada do mapa, de onde você estiver. Tecla Home");
             row.Add(_photo = ForgeTheme.Button("Modo foto", () => StillWindow.Open(Target)));
-            _photo.tooltip = "Fotografa uma cópia do avatar sem entrar no Play: pose, rosto, câmera, fundo, luz, peças e texturas";
+            _photo.tooltip = Tx.T("Fotografa uma cópia do avatar sem entrar no Play: pose, rosto, câmera, fundo, luz, peças e texturas");
             row.Add(_main = ForgeTheme.Button("Testar", OnMain, true));
             _top.Add(_status = ForgeTheme.Text("", "forge-hint"));
             _top.Add(_testRow = new VisualElement());
             _testRow.AddToClassList("forge-strip");
             _testRow.Add(_test = ForgeTheme.Text("", "forge-strip-text"));
             var release = ForgeTheme.Button("Devolver controle", () => PlaySession.Current?.RestoreControl());
-            release.tooltip = "Para o movimento e solta a pose, o contato e as mãos. Roupas e cores ficam como estão.";
+            release.tooltip = Tx.T("Para o movimento e solta a pose, o contato e as mãos. Roupas e cores ficam como estão.");
             _testRow.Add(release);
 
             _before = new VisualElement();
             _before.Add(ForgeTheme.Text("Ao testar", "forge-section"));
-            _start = new Toggle("Começar andando") { value = player != null ? player.startWalking : SessionState.GetBool(WalkKey, false), tooltip = "Já entra em primeira pessoa" };
+            _start = new Toggle(Tx.T("Começar andando")) { value = player != null ? player.startWalking : SessionState.GetBool(WalkKey, false), tooltip = Tx.T("Já entra em primeira pessoa") };
             _start.RegisterValueChangedCallback(e => {
                 if (player == null) { SessionState.SetBool(WalkKey, e.newValue); return; }
                 Undo.RecordObject(player, "Começar andando");
@@ -77,13 +77,13 @@ namespace GodArtz.Forge.Play {
             });
             _start.AddToClassList("forge-switch");
             _before.Add(_start);
-            var remember = new Toggle("Lembrar o último estado") { value = ForgePlayMemory.Remember, tooltip = "No próximo Play, volta com os mesmos toggles ligados" };
+            var remember = new Toggle(Tx.T("Lembrar o último estado")) { value = ForgePlayMemory.Remember, tooltip = Tx.T("No próximo Play, volta com os mesmos toggles ligados") };
             remember.RegisterValueChangedCallback(e => ForgePlayMemory.Remember = e.newValue);
             remember.AddToClassList("forge-switch");
             _before.Add(remember);
             _top.Add(_before);
 
-            var media = new Foldout { text = "Mídia do teste", value = SessionState.GetBool(MediaKey, false), tooltip = "Escolha agora; no teste ela começa pausada" };
+            var media = new Foldout { text = Tx.T("Mídia do teste"), value = SessionState.GetBool(MediaKey, false), tooltip = Tx.T("Escolha agora; no teste ela começa pausada") };
             media.RegisterValueChangedCallback(e => { if (e.target == media) SessionState.SetBool(MediaKey, e.newValue); });
             media.Add(new MediaQueueView());
             _media.Add(media);
@@ -97,7 +97,7 @@ namespace GodArtz.Forge.Play {
                 Add(_top);
             } else {
                 Add(_top);
-                var scroll = new ScrollView(ScrollViewMode.Vertical);
+                var scroll = new ScrollView(ScrollViewMode.Vertical) { horizontalScrollerVisibility = ScrollerVisibility.Hidden };
                 scroll.style.flexGrow = 1;
                 // Ocupa a janela inteira quando cabe e rola quando não cabe.
                 scroll.contentContainer.style.flexGrow = 1;
@@ -106,7 +106,7 @@ namespace GodArtz.Forge.Play {
                 Add(scroll);
             }
 
-            var help = new Foldout { text = "Ajuda e teclas", value = SessionState.GetBool(HelpKey, false) };
+            var help = new Foldout { text = Tx.T("Ajuda e teclas"), value = SessionState.GetBool(HelpKey, false) };
             help.AddToClassList("forge-card");
             help.RegisterValueChangedCallback(e => { if (e.target == help) SessionState.SetBool(HelpKey, e.newValue); });
             help.Add(ForgeTheme.Text(embedded
@@ -115,6 +115,10 @@ namespace GodArtz.Forge.Play {
             help.Add(ForgeTheme.Text("Nada é gravado no avatar: ao parar, tudo volta como estava.", "forge-hint"));
             help.Add(ForgeTheme.Text("As teclas valem andando, na aba Game.", "forge-hint"));
             foreach (var (title, keys) in PlayInput.Groups) Tips(help, title, keys.Select(k => (k[0], k[1])).ToArray());
+            Tips(help, "Idioma", new[] {
+                ("Trocar", "Botões EN e PT no alto da janela, ou menu R, Options, Português. Muda tudo na hora, até no meio do teste"),
+                ("O que não muda", "Os nomes do seu avatar, os textos que você escreveu na foto e os botões que o VRChat mostra em inglês")
+            });
             Tips(help, "Botões do mapa", new[] {
                 ("Na mira", "O botão clareia e cresce um pouco, e a mira abre. Objetos e assentos ganham um contorno branco"),
                 ("Cores", "Branco: o que está escolhido. Vermelho: a ação principal da tela. Chave para a direita: ligado"),
@@ -218,25 +222,33 @@ namespace GodArtz.Forge.Play {
             });
             Tips(help, "Modo foto, sem Play", new[] {
                 ("Abrir", "Botão Modo foto, ao lado de Testar. Fotografa uma cópia que só existe na memória: a cena, o avatar e os materiais não mudam"),
-                ("3D e 2D", "Os dois botões acima da foto, ou a tecla Tab. No 3D a foto mexe no personagem, na roupa, no cenário e na câmera. No 2D mexe nos textos, selos e molduras, e a câmera fica travada. Dois cliques num texto levam ao 2D; dois cliques fora deles levam ao 3D"),
-                ("Mexer no corpo", "Em Personagem > Pose: clique numa parte do corpo e arraste, ou gire pelos aros. Mão, pé e quadril levam o resto junto. Delete solta o osso. Dois cliques no corpo, de qualquer página do 3D, abrem a pose naquela parte"),
-                ("Mostrar a pata", "Vira a sola do pé escolhido para a câmera sem mudar a pose. Ao lado ficam Olhar para a câmera e Virar o corpo para a câmera"),
+                ("A janela", "Ferramentas à esquerda, foto no meio, opções à direita e as camadas embaixo delas. Clique numa ferramenta e as opções dela aparecem. Numa janela estreita, as ferramentas viram uma linha embaixo da foto"),
+                ("Camadas", "Tudo o que está na foto, da frente para o fundo. O olho esconde, o cadeado trava e o clique escolhe. Arraste textos, selos e molduras para mudar quem fica na frente. O que está travado não muda nem quando você escolhe uma foto pronta. Mexer numa camada escondida mostra ela de novo"),
+                ("Quadros com foto", "Cada opção é um quadro que mostra o resultado: a sua foto, com o seu avatar, com aquela escolha. Pare o mouse em cima e a foto grande mostra como fica, sem mudar nada. Clique para usar. Poses de dupla, trio e selo aparecem em desenho"),
+                ("O que a foto move", "A etiqueta no canto da foto diz. Com Textos ou Filtros aberta, a foto mexe nos textos e imagens, e a câmera fica parada. Nas outras, mexe no personagem e na câmera. Tab troca. Dois cliques num texto, ou fora dele, também trocam"),
+                ("Mexer no corpo", "Na ferramenta Pose, clique numa parte do corpo. O quadrado do meio leva para qualquer lado, as setas levam numa direção só e os aros giram. Mão, pé e quadril levam o resto junto. Quem não vai até onde você puxa é porque o braço ou a perna não alcança, ou porque Evitar atravessar está aceso. Delete solta o osso. Dois cliques no corpo, de qualquer outra ferramenta, abrem a pose naquela parte"),
+                ("Mostrar a pata", "Vira a sola do pé escolhido para a câmera sem mudar a pose. Ao lado ficam Olhar para a câmera, que liga e desliga (tecla L), e Virar o corpo para a câmera"),
                 ("Evitar atravessar", "O corpo fica sólido: a mão que você puxa para dentro dele desliza em volta, e os dedos se moldam ao que tocam. Vale também no Play, com os ossos abertos (tecla B) ou andando com uma pose"),
-                ("Analisar e corrigir", "Arruma a pose sem trocá-la: o que se atravessa, juntas forçadas, pé no chão, equilíbrio e a mão na frente dos olhos"),
-                ("Clones na foto", "No Modo foto, em Personagem, use + Clone: outra cópia nasce ao lado, com pose, rosto e roupa à parte. Cabem 6 pessoas. Com dois avatares ativos na cena, um clone pode ser o outro avatar"),
+                ("Analisar e corrigir", "Deixa a pose solta e natural sem trocá-la: a coluna dobra inteira, a cabeça procura o nível, braços, joelhos e dedos relaxam, o peso fica sobre os pés e nada se atravessa. A barra Força diz o quanto, e Ver antes mostra como era"),
+                ("Clones na foto", "Use + Clone, em Pose ou embaixo das camadas: outra cópia nasce ao lado, com pose, rosto e roupa à parte. Cabem 6 pessoas. Com dois avatares ativos na cena, um clone pode ser o outro avatar"),
                 ("Levar e girar cada um", "Com mais de uma pessoa na foto, arraste o número debaixo dela para levar pelo chão (roda do mouse: longe ou perto) e a bolinha para girar. Todos muda pose, rosto e roupa de uma vez. Lado a lado, Em V, Fila e Roda arrumam o grupo"),
                 ("Poses que se ajustam", "A mão na cintura, no rosto ou no joelho procura a pele deste avatar, fino ou largo. No Play as mesmas poses ficam em Ossos (tecla B) > Poses prontas, e dá para andar com elas"),
                 ("Minhas poses", "Dê um nome e guarde a pose com o que você mudou nela. Serve em outros avatares e projetos deste computador"),
-                ("Mexer na câmera", "No 3D: arraste para girar em volta, roda para aproximar, botão direito ou Shift para levar para os lados"),
-                ("Fotos prontas", "Aba Prontas: as mesmas do Estúdio, com pose, rosto, câmera, luz e moldura. Gerar outra faz uma nova versão. Mais embaixo, marque palavras e clique em Fazer a foto"),
-                ("Dupla, trio e selo", "3D, aba Personagem > Pose. Também estão ali as de guarda-chuva, flor e cadeira, e Variar a pose. Com selo, a cor, a forma e o texto dele ficam na mesma aba"),
-                ("Ícones, moldura e textos", "2D, aba Elementos. Na foto, arraste a peça; a bolinha do canto muda o tamanho, a de cima gira e o X apaga. Com a peça escolhida, a roda muda o tamanho e Delete apaga"),
-                ("Mexer em várias", "No 2D: Shift ou Ctrl junta peças, e um arrasto no vazio escolhe as que ele toca. Arraste uma e todas vão; a bolinha do canto, a roda ou a barra mudam o tamanho de todas na mesma proporção. Mesmo tamanho iguala, Alinhar encosta e Espalhar deixa o mesmo vão. Setas: ajuste fino. Ctrl+A: todas. Ctrl+D: copia"),
+                ("Mexer na câmera", "Arraste fora do corpo para girar em volta, roda para aproximar, botão do meio ou Shift para levar para os lados. Segure o botão direito para andar como na aba Scene: W A S D, Q e E para descer e subir, Shift para ir mais rápido, e a roda muda a velocidade"),
+                ("Só a foto", "Botão acima da foto, ou tecla H: some tudo o que não sai na foto, como ossos, linhas e seleção. De novo, volta"),
+                ("Atalhos", "Botão acima da foto, ou tecla F1: a lista do que cada tecla e cada botão do mouse faz. Ctrl+Z desfaz, Ctrl+Y refaz e Ctrl+S salva a foto"),
+                ("Fotos prontas", "Ferramenta Prontas: as mesmas do Estúdio, com pose, rosto, câmera, luz e moldura. Gerar outra faz uma nova versão. Em Por palavras, marque o que quer e clique em Fazer a foto"),
+                ("Dupla, trio e selo", "Ferramenta Pose. Também estão ali as de guarda-chuva, flor e cadeira, e Variar a pose. Com selo, a cor, a forma e o texto dele ficam no mesmo lugar"),
+                ("Ícones, moldura e textos", "Ferramenta Textos. Molduras, faixas, formas, adesivos e marcas são quadros: clique para pôr. Na foto, arraste a peça; a bolinha do canto muda o tamanho, a de cima gira e o X apaga. Com a peça escolhida, a roda muda o tamanho e Delete apaga"),
+                ("Mexer em várias", "Em Textos: Shift ou Ctrl junta peças, e um arrasto no vazio escolhe as que ele toca. Arraste uma e todas vão; a bolinha do canto, a roda ou a barra mudam o tamanho de todas na mesma proporção. Mesmo tamanho iguala, Alinhar encosta e Espalhar deixa o mesmo vão. Setas: ajuste fino. Ctrl+A: todas. Ctrl+D: copia"),
                 ("Escrever e pintar trechos", "Dois cliques num texto ou selo e escreva; Enter faz outra linha. Clique numa palavra em Mudar só um trecho, ou marque letras no campo, para dar cor, letra e tamanho só a elas"),
-                ("Outras abas", "No 3D: Personagem, Roupas, Câmera e Cenário. No 2D: Elementos e Filtros."),
-                ("Roupas pelo clique", "3D, aba Roupas: clique numa roupa na foto. Arraste a escolhida para levar, use a roda durante o arrasto para o tamanho e Delete para tirar. Ela continua presa ao corpo quando a pose muda. Em Materiais, troque o material ou a textura. Tudo vale só na foto"),
-                ("Botões do menu na foto", "A aba Roupas lê os botões de roupa do avatar, sem Play: menu comum, VRCFury e Modular Avatar. Cada botão muda as peças e a forma do corpo debaixo delas, como no jogo. Muitos avatares usam o botão aceso para esconder. O que não for entendido aparece escrito embaixo dos botões"),
-                ("Montagem do Estúdio", "Aba Prontas: traz o que você deixou no Estúdio, no Play. A folha de ícones guardada lá não muda"),
+                ("Contorno", "Ferramenta Contorno: linha branca, preta, de duas cores ou com brilho em volta de quem posa, com a grossura que você quiser. Segue cabelo, roupa e o que está na mão. No Estúdio, no Play, fica em Filtros > Contorno"),
+                ("Luzes", "Ferramenta Luz. Em Prontas, escolha pelo quadro. Em Cada luz, as três aparecem na foto: arraste para os lados e ela gira em volta do avatar, para cima e para baixo muda a altura, e a roda em cima dela muda a distância. Cor da luz abre o seletor de cores, e as bolinhas são cores prontas. As marcas nunca saem na foto salva"),
+                ("Fundos simples", "Ferramenta Fundo, em Prontos: raios, listras, bolinhas, corações, confete e outros. Troque o desenho, as três cores, o tamanho e o giro. No Estúdio, no Play, fica em Fundo > Simples"),
+                ("Cores do avatar", "Ferramenta Cores: o Forge lê as cores do corpo e da roupa e põe fundo, luz, contorno, textos e selos no mesmo tom. São 6 combinações, você pode clicar na cor que deve mandar e escolher o que muda. Combinar sempre faz isso em toda foto pronta. No Estúdio, no Play, fica em Presets > Do avatar"),
+                ("Roupas pelo clique", "Ferramenta Roupas: clique numa roupa na foto. Arraste a escolhida para levar, use a roda durante o arrasto para o tamanho e Delete para tirar. Ela continua presa ao corpo quando a pose muda. Em Materiais, troque o material ou a textura. Tudo vale só na foto"),
+                ("Botões do menu na foto", "A ferramenta Roupas lê os botões de roupa do avatar, sem Play: menu comum, VRCFury e Modular Avatar. Cada botão muda as peças e a forma do corpo debaixo delas, como no jogo. Muitos avatares usam o botão aceso para esconder. O que não for entendido aparece escrito embaixo dos botões"),
+                ("Montagem do Estúdio", "Ferramenta Prontas: traz o que você deixou no Estúdio, no Play. A folha de ícones guardada lá não muda"),
                 ("Voltar atrás", "Desfazer e Refazer guardam as últimas 60 mudanças. Desfazer tudo volta ao último Confirmar ou à última foto pronta. Confirmar fica aceso quando há edição nova. Tudo do início limpa a foto"),
                 ("Mudei o avatar", "Clique em Atualizar para a cópia ficar como ele está agora na cena"),
                 ("Só no Play", "Física de cabelo e roupa, menu do avatar, gestos do FX, elenco livre, ossos girados à mão e plataforma girando. Para isso, use o botão Estúdio no Play"),
@@ -283,9 +295,9 @@ namespace GodArtz.Forge.Play {
                 ("Ângulos prontos", "Em Câmera. 10 ângulos: de baixo, de cima, inclinado, lente aberta, por cima do ombro e outros. O ajuste fino é a outra aba"),
                 ("Rosto, Mãos e Olhar", "Separados da pose: expressões de Face Tracking, gestos do avatar, formas do rosto uma a uma, 11 formas de mão e para onde ela olha"),
                 ("Salvar foto", "Embaixo da foto ao vivo. Foto 4:3 em Assets/GodArtz/Fotos, ou na pasta que você escolher. No SDK, ao enviar, escolha esse arquivo como thumbnail"),
-                ("Thumbnail", "Em Ícones, aba Thumbnail. Comece por um modelo: o nome e os selos vêm do seu avatar. Aba Laboratório > Thumbnail tem o mesmo, com seletor de cor"),
+                ("Thumbnail", "Em Ícones, aba Thumbnail. Comece por um modelo: são 8 estilos, e cada um abre 5 tipos. O nome e os selos vêm do seu avatar. Aba Laboratório > Thumbnail tem o mesmo, com seletor de cor"),
                 ("Mexer nas peças", "Arraste na própria foto. A bolinha do canto aumenta, a de cima gira e a roda também aumenta. Em Camadas: cor, contorno, sombra, frente e trás"),
-                ("Textos", "Aba Texto: + Texto livre e escreva com o teclado. Enter termina. 9 letras do Windows"),
+                ("Textos", "Aba Texto: + Texto livre e escreva com o teclado. Enter termina. São 34 letras em 6 estilos, cada uma mostrada com ela mesma: 9 do Windows e 25 que vêm com o Forge, livres (licença OFL, na pasta Fontes)"),
                 ("Selos", "O Forge lê o avatar e diz o que achou. Clique para pôr ou tirar qualquer um, mesmo o que ele não achou. O texto do selo também pode ser trocado"),
                 ("Linhas de área segura", "Verde: deixe o texto dentro. Amarelo: o que aparece onde a imagem é mostrada quadrada. Não saem na foto"),
                 ("Meus modelos", "Guardar como modelo serve para o próximo avatar: o nome e os selos ficam, e você troca o que quiser. Na foto, desligado, a foto sai limpa"),
@@ -308,7 +320,7 @@ namespace GodArtz.Forge.Play {
             if (embedded) {
                 // No Inspector as mãos ficam sempre à vista, acima do menu, e o menu se recolhe.
                 card.Add(_gestures = new GesturesTab(() => ShowTab(0)));
-                var fold = new Foldout { text = "Menu do avatar", value = SessionState.GetBool(MenuKey, true) };
+                var fold = new Foldout { text = Tx.T("Menu do avatar"), value = SessionState.GetBool(MenuKey, true) };
                 fold.AddToClassList("forge-fold");
                 fold.RegisterValueChangedCallback(e => { if (e.target == fold) SessionState.SetBool(MenuKey, e.newValue); });
                 card.Add(menu = fold);
@@ -321,7 +333,7 @@ namespace GodArtz.Forge.Play {
             hands.AddToClassList("forge-wrap");
             for (var i = 0; i < 2; i++) {
                 var left = i == 0;
-                var d = _hands[i] = new DropdownField(left ? "Mão E" : "Mão D", new List<string>(BodyStates.GestureNames), 0) { tooltip = left ? "Gesto da mão esquerda" : "Gesto da mão direita" };
+                var d = _hands[i] = Tx.Drop(new DropdownField(Tx.T(left ? "Mão E" : "Mão D"), new List<string>(BodyStates.GestureNames), 0) { tooltip = Tx.T(left ? "Gesto da mão esquerda" : "Gesto da mão direita") });
                 d.AddToClassList("forge-quick");
                 d.RegisterValueChangedCallback(_ => { if (d.index >= 0) PlaySession.Current?.Body.SetGesture(left, d.index); });
                 hands.Add(d);
@@ -331,10 +343,10 @@ namespace GodArtz.Forge.Play {
             under.AddToClassList("forge-wrap");
             under.Add(_back = ForgeTheme.Button("‹ Voltar", () => PlaySession.Current?.Menu.Back()));
             var reset = ForgeTheme.Button("Padrão", ForgePlayLauncher.ResetToDefault);
-            reset.tooltip = "Volta o avatar ao estado inicial, sem sair do Play";
+            reset.tooltip = Tx.T("Volta o avatar ao estado inicial, sem sair do Play");
             under.Add(reset);
             var detach = ForgeTheme.Button("Destacar", ForgeRadialWindow.Open);
-            detach.tooltip = "Abre só o menu radial numa janela separada";
+            detach.tooltip = Tx.T("Abre só o menu radial numa janela separada");
             under.Add(detach);
             menu.Add(_menuHint = ForgeTheme.Text("", "forge-hint"));
             menu.Add(_favorites = new VisualElement());
@@ -481,8 +493,8 @@ namespace GodArtz.Forge.Play {
             var s = PlaySession.Current;
             if (s == null) return;
             var items = ForgePlayMemory.FavoritesOf(s.Avatar);
-            _menuHint.text = _note ?? (s.Menu.UsingDefault ? "O avatar não tem menu próprio; Expressions mostra os emotes padrão." :
-                items.Count == 0 ? "Clique direito num item para fixá-lo aqui." : "Favoritos (clique direito solta):");
+            _menuHint.text = Tx.T(_note ?? (s.Menu.UsingDefault ? "O avatar não tem menu próprio; Expressions mostra os emotes padrão." :
+                items.Count == 0 ? "Clique direito num item para fixá-lo aqui." : "Favoritos (clique direito solta):"));
             foreach (var f in items) {
                 var c = f.ToControl();
                 var b = ForgeTheme.Button(f.name, () => PlaySession.Current?.Menu.Activate(c));
@@ -510,9 +522,9 @@ namespace GodArtz.Forge.Play {
             _avatar.SetValueWithoutNotify(at >= 0 && at < names.Count ? names[at] : "Nenhum avatar na cena");
 
             var why = s != null ? null : PlaySession.WhyNot(Target) ?? ForgePlayLauncher.LastError;
-            _status.text = why ?? (s == null ? "Pronto para testar." : s.Walk != null ? "Modo Andar, na aba Game. Esc mostra as teclas." : "Modo Gestos. As mudanças somem ao parar.");
-            _title.text = "FORGE PLAY / " + (s != null ? s.Avatar.name : Target != null ? Target.name : "sem avatar");
-            _state.text = s != null ? _player != null ? "Em teste" : "TESTE · apenas no Forge" : why == null ? "Pronto" : "Parado";
+            _status.text = Tx.T(why ?? (s == null ? "Pronto para testar." : s.Walk != null ? "Modo Andar, na aba Game. Esc mostra as teclas." : "Modo Gestos. As mudanças somem ao parar."));
+            _title.text = Tx.T("FORGE PLAY / " + (s != null ? s.Avatar.name : Target != null ? Target.name : "sem avatar"));
+            _state.text = Tx.T(s != null ? _player != null ? "Em teste" : "TESTE · apenas no Forge" : why == null ? "Pronto" : "Parado");
             _state.EnableInClassList("forge-state--on", s != null);
             _status.EnableInClassList("forge-warning", why != null);
             _main.SetEnabled(s != null || PlaySession.WhyNot(Target) == null);
@@ -521,7 +533,7 @@ namespace GodArtz.Forge.Play {
         private void Refresh() {
             var s = PlaySession.Current;
             RefreshAvatars();
-            _main.text = s != null ? "Parar" : "Testar";
+            _main.text = Tx.T(s != null ? "Parar" : "Testar");
             _walk.style.display = _still.style.display = s != null ? DisplayStyle.Flex : DisplayStyle.None;
             _respawn.style.display = s?.Walk != null ? DisplayStyle.Flex : DisplayStyle.None;
             _walk.EnableInClassList("forge-on", s?.Walk != null);
@@ -539,7 +551,7 @@ namespace GodArtz.Forge.Play {
         private void Strip(PlaySession s) {
             var only = s?.OnlyHere;
             _testRow.style.display = only != null ? DisplayStyle.Flex : DisplayStyle.None;
-            if (only != null) _test.text = "TESTE · Apenas no Forge\n" + only;
+            if (only != null) _test.text = Tx.T("TESTE · Apenas no Forge\n" + only);
         }
 
         private void Tick() {

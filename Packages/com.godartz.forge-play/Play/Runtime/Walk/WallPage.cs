@@ -269,7 +269,7 @@ namespace GodArtz.Forge.Play {
             const float edge = 10f;
             var foot = note == null ? 48f : 92f;
             // Um nome comprido fica numa linha só, com a letra menor.
-            var label = Button(parent, ref x, name, hint, click, y, width, height, note != null && name.Length > 15 ? 23f : width < 220f ? 22f : 30f, on);
+            var label = Button(parent, ref x, name, hint, click, y, width, height, note != null && Tx.T(name).Length > 15 ? 23f : width < 220f ? 22f : 30f, on);
             label.style.top = height - foot;
             label.style.height = 42f;
             var shot = Area(label.parent, edge, edge, width - edge * 2f, height - foot - edge - 4f, Back);
@@ -580,7 +580,7 @@ namespace GodArtz.Forge.Play {
             return false;
         }
 
-        public static void Set(Label l, string text) { if (l.text != text) l.text = text; }
+        public static void Set(Label l, string text) => Tx.Put(l, text);
         public static void Show(VisualElement e, bool on) => e.style.display = on ? DisplayStyle.Flex : DisplayStyle.None;
         public static void Wide(VisualElement fill, float v) => fill.style.width = new Length(Mathf.Clamp01(v) * 100f, LengthUnit.Percent);
 
@@ -630,17 +630,19 @@ namespace GodArtz.Forge.Play {
             at = Width - 158f;
             _on = page.Button(_box, ref at, "", "Ligar ou desligar só este efeito", () => { if (_knob?.on != null) _knob.turn(!_knob.on()); }, 12f, 78f, 64f, 20f, () => _knob?.on != null && _knob.on()).parent;
             page.Switch();
+            // Sem ajuste nenhum, a linha nasce escondida: o primeiro assunto aberto pode não ter barras.
+            WallPage.Show(_box, false);
         }
 
         public void Use(Knob k) {
             _knob = k;
             WallPage.Show(_box, k != null);
             if (k == null) return;
-            _name.text = k.name;
+            _name.text = Tx.T(k.name);
             var wide = Width - (k.on != null ? 186f : 96f);
             _value.style.width = wide - 480f;
             _area.style.width = _fill.parent.style.width = wide;
-            if (_tip != null) _tip.text = k.tip ?? "";
+            if (_tip != null) _tip.text = Tx.T(k.tip ?? "");
             _fill.style.backgroundColor = WallPage.Chosen;
             WallPage.Show(_on, k.on != null);
         }

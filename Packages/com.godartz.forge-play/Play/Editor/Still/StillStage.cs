@@ -32,7 +32,9 @@ namespace GodArtz.Forge.Play {
         private readonly Camera _camera;
         private readonly Material _sky, _lens;
         private readonly FinishLens _finish = new FinishLens();
+        private readonly EdgeLine _edge = new EdgeLine();
         private readonly DepthTap _tap;
+        private readonly GlassMark _glass = new GlassMark();
         private readonly Light _sun;
         private readonly Light[] _lamps = new Light[3];
         private readonly float _eye;
@@ -72,7 +74,7 @@ namespace GodArtz.Forge.Play {
                 _eye = Main.Eye;
                 _painter = new SealPainter(_holder) { Used = t => _sitters.Any(c => c.Seal != null && c.Seal.Image == t) };
 
-                _set = StudioSet.Alone(_holder, StudioSet.ScaleOf(_eye));
+                _set = Scenery(_setRoots);
                 _sky = new Material(Shader.Find("Hidden/GodArtz/Forge/StudioSky")) { hideFlags = HideFlags.HideAndDontSave };
                 _lens = new Material(Shader.Find("Hidden/GodArtz/Forge/Lens")) { hideFlags = HideFlags.HideAndDontSave };
                 _sun = Lamp(_holder, "Sol", LightType.Directional);
@@ -192,6 +194,7 @@ namespace GodArtz.Forge.Play {
                 owner = c;
                 c.Bear(s.SealOf(i), _sitters.Take(People).Where(k => k != c && k.Track != null && k.Shares).Select(k => k.Hold).ToList(), _painter);
             }
+            for (var i = 0; i < People; i++) _sitters[i].Layer(s.One(i).hidden, s.One(i).held);
             _painter.Now();
             var dry = 0;
             if (s.look.rain > 0f) foreach (var c in _sitters.Take(People)) if (dry < 2 && c.Item != null && c.Item.Kind == PoseItem.Umbrella) StudioExtras.Shelter(dry++, c.Item.Shade);
@@ -464,7 +467,7 @@ namespace GodArtz.Forge.Play {
         private void Frame(StillShot s, out Vector3 middle, out float reach, out float deep) {
             var around = Quaternion.Euler(0f, s.orbit, 0f);
             deep = 0f;
-            if (People > 1) {
+            if (People > 1 && _only < 0) {
                 Vector3 min = Vector3.positiveInfinity, max = Vector3.negativeInfinity;
                 foreach (var c in _sitters.Take(People)) {
                     c.Extent(s.frame, s.orbit, out var its, out var low, out var top, out var side);
@@ -480,7 +483,9 @@ namespace GodArtz.Forge.Play {
                 // Quadro largo sobra na altura: a sobra vai para o corpo, e não para cima das cabeças.
                 middle.y = Mathf.Min(middle.y, Mathf.Max(max.y - reach / 1.1f, reach * 0.85f));
             } else {
-                Main.Extent(s.frame, s.orbit, out middle, out var low, out var top, out var side);
+                _sitters[Mathf.Clamp(_only, 0, People - 1)].Extent(s.frame, s.orbit, out middle, out var low, out var top, out var side);
+                // Num quadro pequeno a expressão precisa ser lida: só o rosto, sem as orelhas nem o cabelo alto.
+                if (_small && _only >= 0 && s.frame == PhotoFrame.Face) { low += _eye * 0.045f; top = Mathf.Min(top, low + _eye * 0.2f); middle.y = (low + top) * 0.5f; }
                 reach = Mathf.Max((top - low) * 0.5f, side / Aspect) * 1.1f;
             }
         }
@@ -526,35 +531,82 @@ namespace GodArtz.Forge.Play {
             s.distance = Mathf.Clamp((-v.z - deep) * Mathf.Tan(s.fov * 0.5f * Mathf.Deg2Rad) / reach, 0.05f, 6f);
         }
 
+        /// <summary>
+        /// Anda com a câmera e olha em volta, como na aba Scene. Os ajustes da foto passam a dar exatamente neste lugar.
+        /// O avatar continua sempre na frente dela: onde ele sairia de vista, a câmera para.
+        /// </summary>
+        /// <param name="step">Quanto andar, em metros: para o lado, para cima e para a frente dela.</param>
+        /// <param name="look">Quanto virar, em graus: para o lado e para baixo.</param>
+        /// <returns>Falso se ela não pode ir para lá.</returns>
+        public bool Fly(StillShot s, Vector3 step, Vector2 look) {
+            var from = _camera.transform.position;
+            var ahead = _camera.transform.forward;
+            var yaw = Mathf.Atan2(ahead.x, ahead.z) * Mathf.Rad2Deg + look.x;
+            var pitch = Mathf.Clamp(-Mathf.Asin(Mathf.Clamp(ahead.y, -1f, 1f)) * Mathf.Rad2Deg + look.y, -80f, 85f);
+            var turn = Quaternion.Euler(pitch, yaw, 0f);
+            from += turn * step;
+            from.y = Mathf.Max(from.y, _eye * 0.07f);
+            var was = (s.angle, s.orbit, s.pitch);
+            if (s.angle != "" && CameraShot.Named(s.angle) is { shoulder: true }) s.angle = "";
+            (s.orbit, s.pitch) = (Mathf.Repeat(yaw, 360f) - 180f, pitch);
+            Frame(s, out var middle, out var reach, out var deep);
+            var v = Quaternion.Inverse(turn) * (from - middle);
+            var far = (-v.z - deep) * Mathf.Tan(s.fov * 0.5f * Mathf.Deg2Rad) / reach;
+            if (far < 0.05f || far > 6f) {
+                (s.angle, s.orbit, s.pitch) = was;
+                return false;
+            }
+            (s.slide, s.lift, s.distance) = (v.x, v.y, far);
+            _camera.transform.SetPositionAndRotation(from, turn * Quaternion.Euler(0f, 0f, s.roll));
+            _focus = new Vector2(-v.z + deep + _eye * 0.4f, _eye * 1.4f);
+            return true;
+        }
+
         /// <summary>O rosto volta para a câmera quando quase olhava para ela, e ninguém fica cortado na foto de corpo inteiro.</summary>
         /// <returns>O que mudou.</returns>
         public List<string> Face(StillShot s) {
             var said = new List<string>();
-            Seat(s);
-            Aim(s);
-            Look(s);
+            // Na mesma ordem em que a foto é montada: olhar para a câmera muda a altura das orelhas.
+            void Take() {
+                Seat(s);
+                Aim(s);
+                Look(s);
+                Aim(s);
+            }
+            Take();
             if (People == 1 && Human && !s.bends.Any(b => b.bone == (int)Bone.Head || b.bone == (int)Bone.Neck)) {
                 Main.Where(out var at, out var turn);
                 var off = Vector3.Angle(turn * Vector3.forward, _camera.transform.position - at);
-                if (off > 25f && off < 75f && (!s.looks || s.head < 0.9f)) {
+                if (off > 25f && off < 75f && (!s.looks || s.head < 0.75f)) {
                     (s.looks, s.head) = (true, Mathf.Max(s.head, 0.75f));
                     if (s.eyes < 0.5f) s.eyes = 1f;
                     said.Add("o rosto não estava virado para a câmera");
-                    Seat(s);
-                    Look(s);
+                    Take();
                 }
             }
             if (s.frame != PhotoFrame.Body || s.angle != "" && CameraShot.Named(s.angle) is { } a && a.frame != PhotoFrame.Body) return said;
-            bool Cut() => _sitters.Take(People).Any(c => new[] { Bone.Head, Bone.LeftHand, Bone.RightHand, Bone.LeftFoot, Bone.RightFoot }.Any(b => {
+            // As orelhas e o cabelo também: endireitar o corpo leva a cabeça para cima.
+            // Quem afasta deixa uma folga: a cabeça segue a câmera, e rente à borda o próximo clique acharia o mesmo corte.
+            var edge = 0f;
+            bool Top(StillSitter c) {
+                if (!c.Human) return false;
+                c.Where(out _, out var turn);
+                var v = _camera.WorldToViewportPoint(c.BoneOf(Bone.Head).position + turn * Vector3.up * (c.Sculptor.Ears * c.Body.lossyScale.y));
+                return v.z > 0f && v.y > 1f - edge;
+            }
+            bool Cut() => _sitters.Take(People).Any(c => Top(c) || new[] { Bone.Head, Bone.LeftHand, Bone.RightHand, Bone.LeftFoot, Bone.RightFoot }.Any(b => {
                 if (c.BoneOf(b) is not { } t || t == null) return false;
                 var v = _camera.WorldToViewportPoint(t.position);
-                return v.z < 0f || v.x < 0.03f || v.x > 0.97f || v.y < 0.03f || v.y > 0.97f;
+                return v.z < 0f || v.x < 0.03f + edge || v.x > 0.97f - edge || v.y < 0.03f + edge || v.y > 0.97f - edge;
             }));
             var far = s.distance;
+            if (!Cut()) return said;
+            edge = 0.02f;
             for (var i = 0; i < 24 && Cut(); i++) {
                 s.distance = Mathf.Min(6f, s.distance * 1.05f);
-                Aim(s);
+                Take();
             }
+            edge = 0f;
             if (Cut()) s.distance = far; else if (s.distance > far) said.Add("uma parte do corpo saía da foto");
             return said;
         }
@@ -674,7 +726,14 @@ namespace GodArtz.Forge.Play {
         /// <summary>Falso: este Unity não deixou desenhar a moldura fora do Play.</summary>
         public bool Laid { get; private set; } = true;
 
+        /// <summary>A foto sem as camadas escondidas, que continuam guardadas nela.</summary>
         private void Picture(StillShot s, RenderTexture to) {
+            var (look, finish) = (s.look, s.finish);
+            (s.look, s.finish) = StillLayers.Shown(s);
+            try { Whole(s, to); } finally { (s.look, s.finish) = (look, finish); }
+        }
+
+        private void Whole(StillShot s, RenderTexture to) {
             var active = RenderTexture.active;
             var measure = Studio.Measure;
             // As luzes e o céu são os desta cena; os da sua voltam logo depois.
@@ -691,15 +750,24 @@ namespace GodArtz.Forge.Play {
                 if (!Still) Aim(s);
                 Dress(s);
                 Studio.Measure = () => Human ? new Vector3(Main.Sculptor.Eye, Main.Sculptor.SeatHigh, Main.Sculptor.TableHigh) * Mathf.Max(0.0001f, Main.Body.lossyScale.y) : new Vector3(_eye, _eye * 0.28f, _eye * 0.45f);
-                _set.Still(s.look);
+                Set.Still(s.look);
                 _camera.depthTextureMode = deep ? DepthTextureMode.Depth : DepthTextureMode.None;
                 _tap.enabled = deep;
                 _camera.targetTexture = raw;
                 _camera.aspect = Aspect;
                 Shader.SetGlobalFloat(ShaderMode, 2f);
+                StudioArt.Straight(true);
+                if (s.finish.line > 0) _edge.Begin(_camera, to.width, to.height, _sitters.Take(People).Where(c => !c.Hidden).SelectMany(c => new[] { c.Body.gameObject, c.Seal?.Object, c.Item?.Thing }), new[] { Set.Front });
+                if (deep) _glass.Begin(_camera, to.width, to.height, _sitters.Take(People).Where(c => !c.Hidden).Select(c => c.Seal?.Object));
                 _camera.Render();
+                if (s.finish.line > 0) _edge.Measure(_camera, s.finish);
+            } catch {
+                _edge.End(_camera);
+                _glass.End(_camera);
+                throw;
             } finally {
                 Studio.Measure = measure;
+                StudioArt.Straight(false);
                 Shader.SetGlobalFloat(ShaderMode, 0f);
                 _camera.targetTexture = null;
                 Unsupported.RestoreOverrideLightingSettings();
@@ -708,10 +776,13 @@ namespace GodArtz.Forge.Play {
             RenderTexture.ReleaseTemporary(raw);
             if (s.finish.blur > 0) {
                 var soft = RenderTexture.GetTemporary(to.width, to.height, 0, format);
+                _finish.Glass = _glass.Seen;
                 _finish.Blur(smooth, soft, s.finish, _focus);
+                _finish.Glass = null;
                 RenderTexture.ReleaseTemporary(smooth);
                 smooth = soft;
             }
+            _glass.End(_camera);
             // O brilho cresce com a imagem: a foto grande sai igual à prévia.
             var steps = Mathf.Clamp(5 + Mathf.RoundToInt(Mathf.Log(to.height / 1080f, 2f)), 2, 8);
             _lens.SetFloat("_Exposure", Mathf.Pow(2f, s.look.bright));
@@ -723,7 +794,14 @@ namespace GodArtz.Forge.Play {
             _lens.SetFloat("_Heat", 0f);
             _lens.SetFloat("_Bloom", s.look.bloom / 5f * 2f);
             var step = s.finish.Colors ? RenderTexture.GetTemporary(to.width, to.height, 0, RenderTextureFormat.DefaultHDR) : to;
-            LabLens.Grade(_lens, smooth, step, steps);
+            // A linha entra depois da lente, para a cor escolhida sair exata, e antes do filtro, que vale para a foto inteira.
+            var plain = s.finish.line > 0 ? RenderTexture.GetTemporary(to.width, to.height, 0, RenderTextureFormat.DefaultHDR) : step;
+            LabLens.Grade(_lens, smooth, plain, steps);
+            if (plain != step) {
+                _edge.Lay(plain, step, s.finish, 0f, s.look.bars);
+                RenderTexture.ReleaseTemporary(plain);
+            }
+            _edge.End(_camera);
             if (step != to) {
                 _finish.Color(step, to, s.finish, 0f);
                 RenderTexture.ReleaseTemporary(step);
@@ -764,7 +842,10 @@ namespace GodArtz.Forge.Play {
             _sitters.Clear();
             _from.Clear();
             _set?.Dispose();
+            _spare?.Dispose();
             _finish.Dispose();
+            _edge.Dispose();
+            _glass.Dispose();
             if (_bare != null) Object.DestroyImmediate(_bare);
             if (_skied && !Application.isPlaying) Skies.Release();
             Object.DestroyImmediate(_sky);

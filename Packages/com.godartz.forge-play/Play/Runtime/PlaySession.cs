@@ -373,7 +373,7 @@ namespace GodArtz.Forge.Play {
             _hint ??= new GUIStyle(GUI.skin.box) { alignment = TextAnchor.MiddleCenter, normal = { textColor = Color.white } };
             _hint.fontSize = size;
             var box = new Vector2(size * 15f, size * 2.2f);
-            _hint.Draw(new Rect((Screen.width - box.x) / 2f, Screen.height - box.y * 1.6f, box.x, box.y), "Clique na tela para andar", false, false, false, false);
+            _hint.Draw(new Rect((Screen.width - box.x) / 2f, Screen.height - box.y * 1.6f, box.x, box.y), Tx.T("Clique na tela para andar"), false, false, false, false);
         }
     }
 }

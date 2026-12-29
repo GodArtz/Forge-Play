@@ -131,7 +131,7 @@ namespace GodArtz.Forge.Play {
                 Put(_points[i].box, p.x - Point * 0.5f, p.y - Point * 0.5f, Point, Point);
             }
             Put(_grip, center.x - 26f, center.y - 26f, 52f, 52f);
-            _where.text = $"Arraste o menu pelo centro ou clique num ponto · X {center.x / w * 100f:0.0}%  Y {center.y / h * 100f:0.0}% · Esc cancela";
+            _where.text = Tx.T($"Arraste o menu pelo centro ou clique num ponto · X {center.x / w * 100f:0.0}%  Y {center.y / h * 100f:0.0}% · Esc cancela");
             if (_dragging) return;
             // Do lado oposto ao menu, para nunca ficar por cima dele. No meio exato, em cima.
             _bar.style.left = (w - BarWidth) * 0.5f;

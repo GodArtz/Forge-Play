@@ -18,7 +18,7 @@ namespace GodArtz.Forge.Play {
         private readonly ScreenUi _ui;
         private readonly VisualElement _panel, _bar, _fill;
         private readonly Label _title, _who, _follow, _tag;
-        private readonly Label _said, _shelf, _ready;
+        private readonly Label _power, _said, _shelf, _ready;
         private readonly List<Spot> _spots = new List<Spot>();
         private readonly VisualElement[] _pictures = new VisualElement[PoseDesk.Slots];
         private readonly Label[] _numbers = new Label[PoseDesk.Slots];
@@ -82,7 +82,12 @@ namespace GodArtz.Forge.Play {
             Add(e, "Limites do corpo", () => PoseDesk.Limits = !PoseDesk.Limits, () => PoseDesk.Limits);
             Add(e, "Evitar atravessar", () => PoseDesk.Solid = !PoseDesk.Solid, () => PoseDesk.Solid);
             var fix = Row(6f);
-            Add(fix, "Analisar e corrigir", () => { _said.text = _desk.Editor.Fix(); Show(_said, true); });
+            Add(fix, "Analisar e corrigir", () => { _said.text = Tx.T(_desk.Editor.Fix()); Show(_said, true); });
+            fix[0].style.flexGrow = 5f;
+            Add(fix, "−", () => PoseDesk.Power -= 0.1f, null, () => PoseDesk.Power > 0.001f);
+            fix.Add(_power = ScreenUi.Text("", 17f, FontStyle.Bold));
+            _power.style.width = 56f;
+            Add(fix, "+", () => PoseDesk.Power += 0.1f, null, () => PoseDesk.Power < 0.999f);
             _panel.Add(_said = Left("", 14f));
             _said.style.whiteSpace = WhiteSpace.Normal;
             _said.style.marginTop = 5f;
@@ -215,7 +220,7 @@ namespace GodArtz.Forge.Play {
             var hint = on && free && !_walk.Paused ? Tool.Hint : null;
             Show(_tag, hint != null);
             if (hint == null) return;
-            if (_tag.text != hint) _tag.text = hint;
+            Tx.Put(_tag, hint);
             // Perto da borda direita a etiqueta desce e encosta antes dos ícones, sem cobrir o corpo.
             var wide = _tag.resolvedStyle.width;
             var last = _ui.Width - 160f - wide;
@@ -236,14 +241,16 @@ namespace GodArtz.Forge.Play {
         private void Refresh(Vector2 at, bool free) {
             var p = _desk.Editor;
             var name = p.Selected == HumanBodyBones.LastBone ? "Ossos" : PoseEditor.NameOf(p.Selected);
-            if (_title.text != name) _title.text = name;
+            Tx.Put(_title, name);
             var who = _desk.TargetName + (p.Selected == HumanBodyBones.LastBone ? " · clique numa parte do corpo" : p.Count > 0 ? $" · {p.Count} ossos manuais" : "") + (p.PausedClip ? " · animação pausada" : "");
-            if (_who.text != who) _who.text = who;
+            Tx.Put(_who, who);
             _fill.style.width = new Length(PoseDesk.Follow * 100f, LengthUnit.Percent);
             var follow = Mathf.RoundToInt(PoseDesk.Follow * 100f) + "%";
-            if (_follow.text != follow) _follow.text = follow;
-            if (_shelf.text != _desk.Shelf) _shelf.text = _desk.Shelf;
-            if (_ready.text != _desk.ReadyName) _ready.text = _desk.ReadyName;
+            Tx.Put(_follow, follow);
+            var power = Mathf.RoundToInt(PoseDesk.Power * 100f) + "%";
+            Tx.Put(_power, power);
+            Tx.Put(_shelf, _desk.Shelf);
+            Tx.Put(_ready, _desk.ReadyName);
             foreach (var s in _spots) {
                 var can = s.can == null || s.can();
                 var small = s.box.parent != null && Array.IndexOf(_pictures, s.box.parent) >= 0;
@@ -258,7 +265,7 @@ namespace GodArtz.Forge.Play {
                 var line = _desk.Showing(i) ? Red : Color.clear;
                 box.style.borderTopColor = box.style.borderBottomColor = box.style.borderLeftColor = box.style.borderRightColor = line;
                 var text = shot == null ? "+" : shot.Picture == null ? (i + 1).ToString() : "";
-                if (_numbers[i].text != text) _numbers[i].text = text;
+                Tx.Put(_numbers[i], text);
             }
         }
 

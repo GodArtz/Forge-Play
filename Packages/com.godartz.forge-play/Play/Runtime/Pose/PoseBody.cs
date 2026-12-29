@@ -133,6 +133,17 @@ namespace GodArtz.Forge.Play {
 
         public static bool IsSide(Bone b) => Other(b) != b;
 
+        /// <summary>
+        /// Quem se mexe para levar este osso a outro lugar: ele mesmo em mão, pé e quadril; no resto do corpo, o osso que o segura.
+        /// O quadril leva o corpo inteiro. LastBone: este só gira, como os dedos.
+        /// </summary>
+        public static Bone Mover(Func<Bone, bool> has, Bone b) {
+            if (b == Bone.LastBone || PoseEditor.IsFinger(b) || b == Bone.LeftToes || b == Bone.RightToes || b == Bone.LeftEye || b == Bone.RightEye || b == Bone.Jaw) return Bone.LastBone;
+            if (PoseEditor.IsEnd(b) || b == Bone.Hips) return b;
+            for (var up = HumanTrait.GetParentBone((int)b); up >= 0; up = HumanTrait.GetParentBone(up)) if (has((Bone)up)) return (Bone)up;
+            return Bone.LastBone;
+        }
+
         public static bool IsLeft(Bone b) => HumanTrait.BoneName[(int)b].StartsWith("Left");
 
         /// <summary>O mesmo osso do outro lado; os do meio devolvem eles mesmos.</summary>
@@ -312,7 +323,7 @@ namespace GodArtz.Forge.Play {
         private void Plant(float weight, Bone except) {
             if (weight <= 0f) return;
             foreach (var j in _joints) {
-                if (j.arm || except == j.upper || except == j.lower) continue;
+                if (j.arm || j == _aloft || except == j.upper || except == j.lower) continue;
                 Reach(j, Vector3.Lerp(_bones[j.end].position, _at[j.end], weight), 0f);
                 _bones[j.end].rotation = Quaternion.Slerp(_bones[j.end].rotation, _world[j.end], weight);
             }
@@ -363,13 +374,16 @@ namespace GodArtz.Forge.Play {
             Mold(j, limits);
         }
 
+        /// <summary>A perna que está no ar de propósito, como num chute: vai junto com o corpo em vez de ficar presa a um ponto. Null: nenhuma.</summary>
+        private Joint _aloft;
+
         private void Shift(Vector3 goal) {
             var hips = _bones[Bone.Hips];
             hips.position = goal;
             // O corpo não sobe além do que as pernas alcançam.
             for (var i = 0; i < 3; i++)
                 foreach (var j in _joints) {
-                    if (j.arm) continue;
+                    if (j.arm || j == _aloft) continue;
                     var from = _bones[j.upper].position - _at[j.end];
                     var longest = Mathf.Max(j.limb.Length * 0.995f, (_at[j.upper] - _at[j.end]).magnitude);
                     if (from.magnitude > longest) hips.position -= from.normalized * (from.magnitude - longest);
@@ -423,23 +437,26 @@ namespace GodArtz.Forge.Play {
             return root + Vector3.RotateTowards(middle.normalized, to.normalized, most * Mathf.Deg2Rad, 0f) * to.magnitude;
         }
 
+        /// <summary>Para onde a junta cai quando o membro aponta para "way".</summary>
+        private Vector3 Usual(Joint j, Vector3 way) {
+            // O tronco já pode ter se mexido: o que vale é a direção que a junta tem agora.
+            var frame = Frame(j.arm ? Chest() : Bone.Hips);
+            var w = (Quaternion.Inverse(frame) * way).normalized;
+            // O joelho aponta sempre para o lado da frente da perna.
+            if (!j.arm) return frame * new Vector3(j.side * 0.12f, w.z, 0.3f - w.y);
+            // Braço à frente, cotovelo para baixo e para fora; girando a partir daí ele fica atrás com o braço baixo e para fora com o braço alto.
+            // Só não há lado certo atrás das costas, do lado oposto, aonde a mão não chega.
+            var middle = new Vector3(j.side * 0.75f, -0.15f, 0.65f).normalized;
+            var outer = new Vector3(j.side * 0.65f, 0f, -0.75f).normalized;
+            return frame * (Quaternion.FromToRotation(middle, w) * (Vector3.ProjectOnPlane(Vector3.down, middle).normalized + outer).normalized);
+        }
+
         private void Reach(Joint j, Vector3 goal, float follow) {
             Transform u = _bones[j.upper], l = _bones[j.lower];
             Quaternion u1 = u.rotation, l1 = l.rotation;
             Vector3 root = u.position, before = _bones[j.end].position - root, elbow = l.position - root;
             if (before.sqrMagnitude < 1e-10f || (goal - root).sqrMagnitude < 1e-10f) return;
-            // O tronco já pode ter se mexido: o que vale é a direção que a junta tem agora.
-            var frame = Frame(j.arm ? Chest() : Bone.Hips);
-            Vector3 Natural(Vector3 way) {
-                var w = (Quaternion.Inverse(frame) * way).normalized;
-                // O joelho aponta sempre para o lado da frente da perna.
-                if (!j.arm) return frame * new Vector3(j.side * 0.12f, w.z, 0.3f - w.y);
-                // Braço à frente, cotovelo para baixo e para fora; girando a partir daí ele fica atrás com o braço baixo e para fora com o braço alto.
-                // Só não há lado certo atrás das costas, do lado oposto, aonde a mão não chega.
-                var middle = new Vector3(j.side * 0.75f, -0.15f, 0.65f).normalized;
-                var outer = new Vector3(j.side * 0.65f, 0f, -0.75f).normalized;
-                return frame * (Quaternion.FromToRotation(middle, w) * (Vector3.ProjectOnPlane(Vector3.down, middle).normalized + outer).normalized);
-            }
+            Vector3 Natural(Vector3 way) => Usual(j, way);
             var now = Vector3.ProjectOnPlane(elbow, before);
             var bent = now.magnitude / j.limb.Length;
             var known = Mathf.InverseLerp(0.01f, 0.06f, bent);

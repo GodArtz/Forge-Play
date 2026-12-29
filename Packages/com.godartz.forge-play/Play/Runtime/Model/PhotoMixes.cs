@@ -143,6 +143,7 @@ namespace GodArtz.Forge.Play {
             }
             if (Changes(MixPart.Look)) look();
             if (Changes(MixPart.Thumb)) { frame(); Thumb.PutBack(icons); }
+            if ((Theme.Use & Theme.Part.Always) != 0) Match(Theme.Last);
             Mix = m.root ?? m;
             _develop = 1.6f;
             Changed();

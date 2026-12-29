@@ -13,7 +13,7 @@ namespace GodArtz.Forge {
 
         protected virtual void OnEnable() {
             minSize = new Vector2(320, 480);
-            titleContent = new GUIContent(Title, ForgeTheme.Logo);
+            titleContent = new GUIContent(ForgeTheme.Say(Title), ForgeTheme.Logo);
         }
 
         private void CreateGUI() {
@@ -33,6 +33,7 @@ namespace GodArtz.Forge {
             titles.Add(ForgeTheme.Text(Title, "forge-title"));
             titles.Add(ForgeTheme.Text(Subtitle, "forge-subtitle"));
             header.Add(titles);
+            ForgeTheme.Header?.Invoke(header);
             root.Add(header);
 
             var body = new VisualElement();

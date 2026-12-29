@@ -29,7 +29,7 @@ namespace GodArtz.Forge.Play {
         private readonly List<(string key, int who, string piece, Image to)> _wanted = new List<(string, int, string, Image)>();
 
         /// <summary>A foto responde às roupas.</summary>
-        internal bool Dressing => !_flat && _tab == ClothPage && _stage != null && _stage.Alive && _shot != null;
+        internal bool Dressing => !_flat && !_clean && _tab == ClothPage && _stage != null && _stage.Alive && _shot != null;
         internal string Chosen => _openPiece;
 
         // Na foto --------------------------------------------------------------------------
@@ -87,7 +87,7 @@ namespace GodArtz.Forge.Play {
             var p = _under.who < 0 ? null : _stage.Sitters[who].Find(piece);
             _tag.style.display = p == null ? DisplayStyle.None : DisplayStyle.Flex;
             if (p != null) {
-                _tag.text = p.name + (who == Who && piece == _openPiece ? " · arraste para levar" : "");
+                _tag.text = Tx.T(p.name + (who == Who && piece == _openPiece ? " · arraste para levar" : ""));
                 _tag.style.left = Mathf.Min(local.x + 14f, Mathf.Max(0f, _view.layout.width - 190f));
                 _tag.style.top = Mathf.Max(0f, local.y - 26f);
             }
@@ -173,11 +173,13 @@ namespace GodArtz.Forge.Play {
             page.Add(_chosen = new VisualElement());
             page.Add(_menus = new VisualElement());
             page.Add(ForgeTheme.Text("Todas as peças", "forge-section"));
-            page.Add(_pieceFind = new TextField("Buscar") { tooltip = "Parte do nome da peça ou do objeto em que ela está" });
+            page.Add(_pieceFind = new TextField(Tx.T("Buscar")) { tooltip = Tx.T("Parte do nome da peça ou do objeto em que ela está") });
             _pieceFind.RegisterValueChangedCallback(_ => Pieces());
             page.Add(_pieces = new VisualElement());
             _pieces.AddToClassList("forge-wrap");
-            Wrap(page).Add(Press("Roupa como na cena", "Desfaz o que foi mudado nesta aba: menu, peças, lugares e materiais", () => { Each(null, (s, i) => s.One(i).Redress(), false); Pieces(); }));
+            var none = Press("Roupa como na cena", "Desfaz o que foi mudado nesta aba: menu, peças, lugares e materiais", () => { Each(null, (s, i) => s.One(i).Redress(), false); Pieces(); });
+            Wrap(page).Add(none);
+            _paints.Add(() => none.SetEnabled(_shot != null && One.Redone));
         }
 
         private string PortraitKey(StillSitter.Piece p) => One.avatar + "|" + p.id + "|" + string.Join(",", One.swaps.Where(w => w.piece == p.id).Select(w => w.slot + ":" + (w.material != null ? w.material.GetInstanceID() : 0) + ":" + (w.texture != null ? w.texture.GetInstanceID() : 0)));
@@ -192,7 +194,7 @@ namespace GodArtz.Forge.Play {
         }
 
         private static VisualElement Tile(Image image, string name, string tip, bool on, Action click) {
-            var tile = new Button(click) { tooltip = tip, text = "" };
+            var tile = new Button(click) { tooltip = Tx.T(tip), text = "" };
             tile.AddToClassList("forge-tile");
             tile.EnableInClassList("forge-tile--on", on);
             tile.Add(image);
@@ -200,6 +202,13 @@ namespace GodArtz.Forge.Play {
             text.pickingMode = PickingMode.Ignore;
             tile.Add(text);
             return tile;
+        }
+
+        /// <summary>O nome de uma peça é do avatar: não entra na tradução.</summary>
+        private static void Raw(Label l, string name) {
+            if (l == null) return;
+            l.name = Tx.Own;
+            l.text = name;
         }
 
         private void Pieces() {
@@ -219,6 +228,7 @@ namespace GodArtz.Forge.Play {
                 if (find != "" && p.name.IndexOf(find, StringComparison.OrdinalIgnoreCase) < 0 && p.home.IndexOf(find, StringComparison.OrdinalIgnoreCase) < 0) continue;
                 var on = worn.shown.Contains(p.id);
                 var tile = Tile(Portrait(p, "forge-tile-image"), p.name, p.id + (on ? "" : ". Fora da foto"), p.id == _openPiece, () => Open(p.id == _openPiece ? "" : p.id));
+                Raw(tile.Q<Label>(null, "forge-tile-name"), p.name);
                 tile.EnableInClassList("forge-tile--off", !on);
                 var eye = Press(on ? "Tirar" : "Pôr", on ? "Tira só esta peça da foto" : "Põe esta peça na foto", () => Toggle(p));
                 eye.AddToClassList("forge-tile-button");
@@ -240,6 +250,7 @@ namespace GodArtz.Forge.Play {
             var p = _openPiece == "" ? null : Them.Find(_openPiece);
             if (p == null) return;
             var box = ForgeTheme.Card(p.name);
+            Raw(box.Q<Label>(null, "forge-card-title"), p.name);
             _chosen.Add(box);
             var head = new VisualElement();
             head.AddToClassList("forge-row");
@@ -332,17 +343,17 @@ namespace GodArtz.Forge.Play {
                 var row = new VisualElement();
                 row.AddToClassList("forge-row");
                 box.Add(row);
-                var image = new Image { image = shows, scaleMode = ScaleMode.ScaleToFit, tooltip = "A textura que está na peça" };
+                var image = new Image { image = shows, scaleMode = ScaleMode.ScaleToFit, tooltip = Tx.T("A textura que está na peça") };
                 image.AddToClassList("forge-skin-image");
                 row.Add(image);
                 var side = new VisualElement();
                 side.AddToClassList("forge-grow");
                 row.Add(side);
-                var skin = new ObjectField { objectType = typeof(Material), allowSceneObjects = false, value = now, tooltip = "Material" };
+                var skin = new ObjectField { objectType = typeof(Material), allowSceneObjects = false, value = now, tooltip = Tx.T("Material") };
                 skin.RegisterValueChangedCallback(e => { Each(null, (s, w) => s.One(w).SwapOf(p.id, k, true).material = e.newValue == home ? null : e.newValue as Material, false); Pieces(); });
                 side.Add(skin);
                 if (paints) {
-                    var paint = new ObjectField { objectType = typeof(Texture), allowSceneObjects = false, value = shows, tooltip = "Textura principal" };
+                    var paint = new ObjectField { objectType = typeof(Texture), allowSceneObjects = false, value = shows, tooltip = Tx.T("Textura principal") };
                     paint.RegisterValueChangedCallback(e => { Each(null, (s, w) => s.One(w).SwapOf(p.id, k, true).texture = e.newValue == now.mainTexture ? null : e.newValue as Texture, false); Pieces(); });
                     side.Add(paint);
                 }

@@ -96,7 +96,7 @@ namespace GodArtz.Forge.Play {
                 Show(c.reset, on);
                 if (!on) continue;
                 var full = Mathf.Clamp01(c.get()) * 100f;
-                c.value.text = c.show();
+                c.value.text = Tx.T(c.show());
                 if (_portrait) {
                     // Em pé, deitadas à esquerda do visor, com o valor na ponta.
                     float x = MidX - FrameShort * 0.5f - ColumnGap - ColumnTall, y = MidY - FrameLong * 0.5f + ColumnDrop + n * ColumnStep;
@@ -160,7 +160,7 @@ namespace GodArtz.Forge.Play {
             ScreenUi.Round(well, 9f);
             var l = Words(well, "", 20f, 0f, 0f, 152f, 56f);
             Key(_dolly, 440f, y, 56f, Glyph.Right, null, () => move(1), tip);
-            _live.Add(() => l.text = value());
+            _live.Add(() => l.text = Tx.T(value()));
         }
 
         private static int Turn(int v, int by, int count) => (v + by + count) % count;
@@ -222,7 +222,7 @@ namespace GodArtz.Forge.Play {
                 try { _files = PhotoFiles.Saved(); } catch (Exception e) when (e is IOException || e is UnauthorizedAccessException) { _files = new List<string>(); }
                 _page = Mathf.Min(_page, Pages - 1);
             }
-            _pageText.text = _files == null ? "Salvando" : _files.Count == 0 ? "Vazia" : $"{_page + 1} de {Pages}";
+            _pageText.text = Tx.T(_files == null ? "Salvando" : _files.Count == 0 ? "Vazia" : $"{_page + 1} de {Pages}");
             var busy = false;
             for (var i = 0; i < PerPage; i++) {
                 var f = FileAt(i);
@@ -233,7 +233,7 @@ namespace GodArtz.Forge.Play {
                     busy = true;
                     _loadedPath[i] = f;
                     _loaded[i] = Thumbnail(f);
-                    _shotNames[i].text = _loaded[i] == null ? "Grande demais para a miniatura" : Path.GetFileName(f);
+                    _shotNames[i].text = Tx.T(_loaded[i] == null ? "Grande demais para a miniatura" : Path.GetFileName(f));
                 }
                 _shots[i].image = _loaded[i];
             }

@@ -29,6 +29,8 @@ namespace GodArtz.Forge.Play {
         /// <summary>Olha para a câmera, ou para quem está mais perto.</summary>
         public bool looks = true, mate;
         public float head = 0.35f, eyes = 1f;
+        /// <summary>Camadas: fora da foto, e travada, que nem o mouse nem as fotos prontas mudam.</summary>
+        public bool hidden, held;
 
         public string card = "";
         public float cardPower = 1f;
@@ -68,6 +70,9 @@ namespace GodArtz.Forge.Play {
             menu.Clear();
             moves.Clear();
         }
+
+        /// <summary>Há roupa mudada em relação à cena.</summary>
+        public bool Redone => on.Count + off.Count + swaps.Count + menu.Count + moves.Count > 0;
 
         /// <summary>A roupa como está na cena: o que é do menu, da mão e dos materiais.</summary>
         public void Redress() {
@@ -186,6 +191,9 @@ namespace GodArtz.Forge.Play {
         public Texture skyFile;
         public PhotoFinish finish = new PhotoFinish();
 
+        /// <summary>Camadas escondidas e travadas, um bit de StillLayer cada.</summary>
+        public int off, locks;
+
         /// <summary>Ícones, moldura e textos, como o editor de thumbnail os guarda.</summary>
         public string thumb = "";
         public bool thumbOn;
@@ -224,7 +232,7 @@ namespace GodArtz.Forge.Play {
             clones.Clear();
             bends.RemoveAll(b => b.who > 0);
             fingers.RemoveAll(f => f.who > 0);
-            (place, mate) = (Vector3.zero, false);
+            (place, mate, hidden) = (Vector3.zero, false, false);
         }
 
         /// <summary>Outra pose para uma pessoa. A variação era da pose de antes.</summary>
@@ -245,7 +253,7 @@ namespace GodArtz.Forge.Play {
         public int Clone(int who, Vector3 where) {
             if (team != "" || clones.Count >= MostClones) return -1;
             var made = One(who).Copy();
-            made.place = where;
+            (made.place, made.hidden, made.held) = (where, false, false);
             clones.Add(made);
             var now = clones.Count;
             foreach (var b in bends.Where(b => b.who == who).ToList()) { var c = b.Copy(); c.who = now; bends.Add(c); }
@@ -402,7 +410,7 @@ namespace GodArtz.Forge.Play {
             if (m.camera != null && m.camera.Length == 7) (distance, lift, slide, orbit, pitch, roll, fov) = (m.camera[0], m.camera[1], m.camera[2], m.camera[3], m.camera[4], m.camera[5], m.camera[6]);
             Wear(new WordPhoto { look = m.look, sky = new Skies.Mark { own = m.skyOwn, file = m.skyFile == "" ? null : AssetDatabase.LoadAssetAtPath<Texture>(m.skyFile) } });
             finish = JsonUtility.FromJson<PhotoFinish>(m.finish) ?? new PhotoFinish();
-            (thumb, thumbOn, mix) = (m.thumb, m.thumbOn, "");
+            (thumb, thumbOn, mix, off, locks, hidden, held) = (m.thumb, m.thumbOn, "", 0, 0, false, false);
         }
 
         public void Angle(CameraShot a, float eye) {

@@ -283,17 +283,17 @@ namespace GodArtz.Forge.Play {
             }
             _statusRows[4].Add(_points);
             _live.Add(() => {
-                _status[0].text = Options.mode == PhotoMode.Emoji && Options.emojiFrames > 1 ? "ANIMADO" : ModeStatus[(int)Options.mode];
-                _status[1].text = (Options.slot + 1).ToString();
-                _status[2].text = new[] { "NENHUM", "FA", "S-FA", "FM" }[(int)Shot.focus];
-                _status[3].text = FilterName(Shot.filter).ToUpperInvariant();
+                _status[0].text = Tx.T(Options.mode == PhotoMode.Emoji && Options.emojiFrames > 1 ? "ANIMADO" : ModeStatus[(int)Options.mode]);
+                _status[1].text = Tx.T((Options.slot + 1).ToString());
+                _status[2].text = Tx.T(new[] { "NENHUM", "FA", "S-FA", "FM" }[(int)Shot.focus]);
+                _status[3].text = Tx.T(FilterName(Shot.filter).ToUpperInvariant());
                 var d = _photo.Dolly;
                 var dolly = _openCard == 8 || d.Playing;
                 Show(_statusRows[4], dolly);
                 if (dolly) {
                     var t = TimeSpan.FromSeconds(d.Playing ? d.Time : 0f);
-                    _status[4].text = $"{t.Minutes:00}:{t.Seconds:00}:{t.Milliseconds / 10:00}";
-                    _points.text = $"{d.Points.Count} / {PhotoDolly.MaxPoints}";
+                    _status[4].text = Tx.T($"{t.Minutes:00}:{t.Seconds:00}:{t.Milliseconds / 10:00}");
+                    _points.text = Tx.T($"{d.Points.Count} / {PhotoDolly.MaxPoints}");
                 }
                 for (var i = 0; i < 5; i++) {
                     _statusRows[i].style.left = _portrait ? FrameShort - 190f : 28f;
@@ -545,7 +545,7 @@ namespace GodArtz.Forge.Play {
             var tip = _hover?.tip?.Invoke();
             if (Time.unscaledTime < _sayUntil && (tip == null || _photo.Saving > 0)) tip = _said;
             Show(_tip, tip != null);
-            if (tip != null) _tip.text = tip;
+            if (tip != null) _tip.text = Tx.T(tip);
             Show(_help, tip == null);
             foreach (var e in _hints) Show(e, !flying);
             foreach (var e in _shootHint) Show(e, flying);
@@ -561,15 +561,15 @@ namespace GodArtz.Forge.Play {
             var recording = _photo.Recorded > 0;
             Show(_ring, left > 0f || recording);
             if (left > 0f) {
-                _count.text = Mathf.CeilToInt(left).ToString();
+                _count.text = Tx.T(Mathf.CeilToInt(left).ToString());
                 _ring.Full = left / PhotoCamera.Seconds;
             } else if (recording) {
-                _count.text = _photo.Recorded.ToString();
+                _count.text = Tx.T(_photo.Recorded.ToString());
                 _ring.Full = _photo.Recorded / (float)total;
             }
             var many = Options.mode == PhotoMode.Emoji && total > 1;
             Show(_badge, many);
-            if (many) _badge.text = total.ToString();
+            if (many) _badge.text = Tx.T(total.ToString());
         }
 
         /// <summary>Círculo no ponto em foco: com o submenu de foco aberto, e por um instante depois de cada clique.</summary>

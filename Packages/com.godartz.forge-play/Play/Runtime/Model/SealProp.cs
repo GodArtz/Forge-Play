@@ -43,7 +43,7 @@ namespace GodArtz.Forge.Play {
         internal bool Glass => form == 2;
         /// <summary>Muda a pose: o tamanho decide onde a mão fica.</summary>
         internal string Fit => form + "/" + size.ToString("0.00");
-        internal string Said => id == OfName ? AvatarTraits.Name : id == OfText ? text : AvatarTraits.All.FirstOrDefault(t => t.id == id).name ?? "";
+        internal string Said => id == OfName ? AvatarTraits.Name : id == OfText ? text : Tx.T(AvatarTraits.All.FirstOrDefault(t => t.id == id).name ?? "");
         /// <summary>Muda só o desenho.</summary>
         internal string Face => form + "/" + color + "/" + id + "/" + Said;
     }

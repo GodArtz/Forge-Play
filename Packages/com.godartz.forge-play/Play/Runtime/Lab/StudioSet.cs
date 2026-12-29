@@ -18,7 +18,7 @@ namespace GodArtz.Forge.Play {
 
         private struct Speck { public Vector3 at; public float size, phase, speed, mix, power; }
 
-        private readonly Transform _room, _root, _disc, _marks, _props;
+        private readonly Transform _room, _root, _disc, _rim, _marks, _props;
         private readonly GameObject _building;
         private readonly Vector3 _center;
         private readonly Material _floor, _top, _orb, _dust, _mist, _glow, _second, _tube, _beam;
@@ -89,7 +89,8 @@ namespace GodArtz.Forge.Play {
             Add(_disc, "Disco", Disc(DiscRadius, DiscTall), _top).gameObject.AddComponent<MeshCollider>().convex = true;
             _glow = Paint();
             _second = Paint();
-            Add(_disc, "Aro", Torus(DiscRadius, 0.012f, true), _glow).localPosition = Vector3.up * (DiscTall * 0.6f);
+            _rim = Add(_disc, "Aro", Torus(DiscRadius, 0.012f, true), _glow);
+            _rim.localPosition = Vector3.up * (DiscTall * 0.6f);
             // Oito traços na beirada: sem eles não se vê a plataforma girar.
             _marks = new GameObject("Marcas").transform;
             _marks.SetParent(_disc, false);
@@ -339,6 +340,9 @@ namespace GodArtz.Forge.Play {
             return On && new Vector2(p.x, p.z).magnitude < DiscRadius && p.y > -0.05f && p.y < 0.3f;
         }
 
+        /// <summary>O móvel que fica na frente de quem posa, ou null.</summary>
+        internal GameObject Front => _extras.Table;
+
         public void Spin(float degrees) => _disc.Rotate(0f, degrees, 0f, Space.Self);
 
         // Quadro ------------------------------------------------------------------------
@@ -432,14 +436,16 @@ namespace GodArtz.Forge.Play {
 
         /// <summary>As cores e formas vão para os shaders do fundo e do chão.</summary>
         private void Repaint(StudioLook s) {
-            bool green = s.back == StudioBack.Green, one = green || s.back == StudioBack.Solid, sky = s.back == StudioBack.Sky;
-            Color a = s.a.Rgb, c = one ? a : s.c.Rgb, b = one ? a : s.three ? s.b.Rgb : Color.Lerp(a, c, 0.5f);
+            bool art = s.back == StudioBack.Art, green = s.back == StudioBack.Green, one = green || s.back == StudioBack.Solid, sky = s.back == StudioBack.Sky;
+            Color a = s.a.Rgb, c = one ? a : s.c.Rgb, b = one ? a : s.three || art ? s.b.Rgb : Color.Lerp(a, c, 0.5f);
             Send("_FsA", a);
             Send("_FsB", b);
             Send("_FsC", c);
             Send("_FsProp", s.propTint.Rgb);
             var image = s.back == StudioBack.Image && Studio.Image != null;
-            Shader.SetGlobalVector("_FsShape", new Vector4(s.spread, s.slant, sky ? 2f : image ? 1f : 0f, 1f));
+            Shader.SetGlobalVector("_FsShape", new Vector4(s.spread, s.slant, art ? 3f : sky ? 2f : image ? 1f : 0f, 1f));
+            Shader.SetGlobalVector("_FsArt", StudioArt.Pack(s.art, s.artSize, s.artTurn, s.artWide));
+            Shader.SetGlobalVector("_FsArtAt", new Vector4(s.artX, s.artY, s.artShade, 0f));
             var cube = image && Studio.Image is Cubemap;
             if (image) Shader.SetGlobalTexture(cube ? "_FsCube" : "_FsMap", Studio.Image);
             var hdr = new Vector4(1f, 1f, 0f, 0f);
@@ -451,7 +457,7 @@ namespace GodArtz.Forge.Play {
             var face = s.said != "" && s.face != StudioLook.Free ? Quaternion.Euler(0f, s.face, 0f) : _root.rotation;
             foreach (var p in new[] { StudioProp.Neon, StudioProp.Beams }) _pieces[(int)p].transform.rotation = face;
             Shader.SetGlobalVector("_FsFront", face * Vector3.forward);
-            Send("_FsFloor", green ? a : s.floor.Rgb, green ? 1f : 0f);
+            Send("_FsFloor", green || art ? a : s.floor.Rgb, green || art ? 1f : 0f);
             Shader.SetGlobalVector("_FsRange", new Vector4(Mathf.Lerp(2.2f, 1.2f, s.fog), Mathf.Lerp(12f, 5f, s.fog), Mathf.Clamp01(s.sun * 1.4f) * 0.5f, sky ? 0f : s.gloss));
             Shader.SetGlobalVector("_FsCenter", Center);
 
@@ -461,7 +467,8 @@ namespace GodArtz.Forge.Play {
             Glow(s);
             _places.Show(s, !green);
             _extras.Show(s, !green, face);
-            _marks.gameObject.SetActive(!green);
+            _marks.gameObject.SetActive(!green && !art);
+            _rim.gameObject.SetActive(!art);
             for (var i = 0; i < _pieces.Length; i++) if (_pieces[i] != null) _pieces[i].SetActive(!green && (int)s.prop == i);
         }
 

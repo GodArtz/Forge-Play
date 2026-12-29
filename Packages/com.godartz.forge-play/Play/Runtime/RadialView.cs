@@ -71,7 +71,7 @@ namespace GodArtz.Forge.Play {
             _header.style.paddingLeft = _header.style.paddingRight = 5f;
             _header.style.paddingTop = _header.style.paddingBottom = 2f;
             _header.style.borderTopLeftRadius = _header.style.borderTopRightRadius = _header.style.borderBottomLeftRadius = _header.style.borderBottomRightRadius = 4f;
-            _header.Add(_origin = Text("TESTE", FontStyle.Bold));
+            _header.Add(_origin = Text(Tx.T("TESTE"), FontStyle.Bold));
             _header.Add(_originText = Text("", FontStyle.Normal));
             _origin.style.color = _originText.style.color = Ink;
             _origin.style.textShadow = _originText.style.textShadow = default(TextShadow);
@@ -148,7 +148,7 @@ namespace GodArtz.Forge.Play {
         }
 
         private Label Mark(string text) {
-            var l = Text(text, FontStyle.Normal);
+            var l = Text(Tx.T(text), FontStyle.Normal);
             l.style.position = Position.Absolute;
             l.style.whiteSpace = WhiteSpace.NoWrap;
             // O ponteiro passa por baixo: sem fundo o número ficaria riscado.
@@ -200,14 +200,16 @@ namespace GodArtz.Forge.Play {
             }
 
             if (system?.tag != null) {
-                item.tag = Tag(system.tag);
+                item.tag = Tag(Tx.T(system.tag));
                 item.tag.style.position = Position.Absolute;
                 item.tag.style.left = new Length(50f, LengthUnit.Percent);
                 item.tag.style.translate = new Translate(new Length(-50f, LengthUnit.Percent), 0f);
                 (item.art ?? item.box).Add(item.tag);
             }
 
-            item.name = Text(c == null ? "Back" : string.IsNullOrWhiteSpace(title) ? "" : title, FontStyle.Normal);
+            item.name = Text(c == null ? "Back" : string.IsNullOrWhiteSpace(title) ? "" : system != null ? Tx.T(title) : title, FontStyle.Normal);
+            // O nome que o dono deu ao menu do avatar nunca é traduzido.
+            if (system == null) item.name.name = Tx.Own;
             if (c != null && system == null && _menu.Puppet == null && _menu.Problem(c) != null) item.name.style.color = Warning;
             item.box.Add(item.name);
             Add(item.box);
@@ -354,7 +356,7 @@ namespace GodArtz.Forge.Play {
             if (_hover >= 0 && _hover < _items.Count) { _items[_hover].box.style.scale = new Scale(Vector2.one); Paint(_items[_hover], false); }
             _hover = i;
             var c = i >= 0 && i < _items.Count ? _items[i].control : null;
-            tooltip = c != null ? _menu.Problem(c) ?? MenuNavigator.Clean(c.name) + (_items[i].Local ? "\nNão incluído no avatar" : "") + (MenuNavigator.IsTextOnly(c) ? "\n(só texto, não muda nada)" : "") : "";
+            tooltip = c != null ? Tx.T(_menu.Problem(c)) ?? (c is SystemItem ? Tx.T(MenuNavigator.Clean(c.name)) : MenuNavigator.Clean(c.name)) + (_items[i].Local ? Tx.T("\nNão incluído no avatar") : "") + (MenuNavigator.IsTextOnly(c) ? Tx.T("\n(só texto, não muda nada)") : "") : "";
             if (i >= 0) {
                 _items[i].box.style.scale = new Scale(Vector2.one * 1.15f);
                 Paint(_items[i], _items[i].Local && (_dimMask & (1 << i)) == 0);
@@ -383,7 +385,7 @@ namespace GodArtz.Forge.Play {
             _header.style.display = pointed || inside ? DisplayStyle.Flex : DisplayStyle.None;
             if (!pointed && !inside) return;
             var text = inside ? "Só no Forge" : "Não incluído\nno avatar";
-            if (_originText.text != text) _originText.text = text;
+            Tx.Put(_originText, text);
         }
 
         private void OnMove(PointerMoveEvent e) {
@@ -477,8 +479,8 @@ namespace GodArtz.Forge.Play {
             if (_menu == null) { _center.text = ""; return; }
             if (_menu.Puppet != null) {
                 var v = _menu.PuppetValue;
-                _center.text = Turning ? _menu.Title : _menu.Title + $"\n{v.x:0.00} / {v.y:0.00}";
-                _dialText.text = Turning ? _menu.TurnText(_menu.Puppet) : "";
+                _center.text = Tx.T(Turning ? _menu.Title : _menu.Title + $"\n{v.x:0.00} / {v.y:0.00}");
+                _dialText.text = Tx.T(Turning ? _menu.TurnText(_menu.Puppet) : "");
                 if (v == _shownValue) return;
                 _shownValue = v;
                 MarkDirtyRepaint();
@@ -486,7 +488,7 @@ namespace GodArtz.Forge.Play {
                 return;
             }
             _center.text = "";
-            foreach (var i in _items) if (i.number != null) i.number.text = _menu.TurnText(i.control);
+            foreach (var i in _items) if (i.number != null) i.number.text = Tx.T(_menu.TurnText(i.control));
             if (ReadMasks()) MarkDirtyRepaint();
         }
 

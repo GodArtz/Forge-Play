@@ -225,6 +225,54 @@ namespace GodArtz.Forge.Play {
                     for (var i = 0; i < 4; i++) Line(0.05f, false, 0.5f + i * 0.13f, 1f - i * 0.02f, 1f, 0.5f + i * 0.13f);
                     _color = w;
                     break;
+                // Modo foto
+                case Glyph.Shirt:
+                    Fill(w, 0.3f, 0.1f, 0.42f, 0.2f, 0.58f, 0.2f, 0.7f, 0.1f, 0.98f, 0.3f, 0.84f, 0.5f, 0.74f, 0.44f, 0.74f, 0.92f, 0.26f, 0.92f, 0.26f, 0.44f, 0.16f, 0.5f, 0.02f, 0.3f);
+                    break;
+                case Glyph.Letters:
+                    Line(0.13f, false, 0.14f, 0.3f, 0.14f, 0.13f, 0.86f, 0.13f, 0.86f, 0.3f);
+                    Line(0.13f, false, 0.5f, 0.13f, 0.5f, 0.88f);
+                    Line(0.13f, false, 0.34f, 0.88f, 0.66f, 0.88f);
+                    break;
+                case Glyph.Palette:
+                    Dot(0.5f, 0.5f, 0.47f, w);
+                    Dot(0.74f, 0.74f, 0.17f, hole);
+                    foreach (var (x, y) in new[] { (0.26f, 0.52f), (0.38f, 0.26f), (0.66f, 0.26f), (0.4f, 0.76f) }) Dot(x, y, 0.09f, hole);
+                    break;
+                case Glyph.Outline:
+                    // Uma estrela com a linha em volta dela.
+                    float[] Star(float big, float less) {
+                        var xy = new float[20];
+                        for (var i = 0; i < 10; i++) {
+                            float a = (i * 36f - 90f) * Mathf.Deg2Rad, d = i % 2 == 0 ? big : less;
+                            (xy[i * 2], xy[i * 2 + 1]) = (0.5f + Mathf.Cos(a) * d, 0.53f + Mathf.Sin(a) * d);
+                        }
+                        return xy;
+                    }
+                    Fill(w, Star(0.27f, 0.12f));
+                    Line(0.07f, true, Star(0.5f, 0.27f));
+                    break;
+                case Glyph.Eye:
+                    _p.BeginPath();
+                    _p.fillColor = w;
+                    _p.MoveTo(At(0.02f, 0.5f));
+                    _p.BezierCurveTo(At(0.24f, 0.1f), At(0.76f, 0.1f), At(0.98f, 0.5f));
+                    _p.BezierCurveTo(At(0.76f, 0.9f), At(0.24f, 0.9f), At(0.02f, 0.5f));
+                    _p.ClosePath();
+                    _p.Fill();
+                    Dot(0.5f, 0.5f, 0.2f, hole);
+                    Dot(0.5f, 0.5f, 0.1f, w);
+                    break;
+                case Glyph.Lock:
+                case Glyph.Unlock:
+                    Fill(w, 0.16f, 0.46f, 0.84f, 0.46f, 0.84f, 0.94f, 0.16f, 0.94f);
+                    if (_kind == Glyph.Lock) Line(0.1f, false, 0.3f, 0.46f, 0.3f, 0.24f, 0.4f, 0.11f, 0.6f, 0.11f, 0.7f, 0.24f, 0.7f, 0.46f);
+                    else Line(0.1f, false, 0.3f, 0.46f, 0.3f, 0.24f, 0.4f, 0.11f, 0.6f, 0.11f, 0.7f, 0.24f);
+                    Dot(0.5f, 0.69f, 0.09f, hole);
+                    break;
+                case Glyph.Grip:
+                    for (var i = 0; i < 6; i++) Dot(i % 2 == 0 ? 0.36f : 0.64f, 0.2f + i / 2 * 0.3f, 0.08f, w);
+                    break;
                 case Glyph.Down:
                     Line(0.13f, false, 0.1f, 0.36f, 0.5f, 0.62f, 0.9f, 0.36f);
                     break;

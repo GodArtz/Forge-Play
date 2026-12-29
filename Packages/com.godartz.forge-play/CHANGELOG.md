@@ -1,5 +1,24 @@
 # Mudanças
 
+## 0.35.0
+
+O Modo foto tem janela nova e o Forge fala inglês e português.
+
+English is now the default language. Os botões EN e PT, no alto das janelas, trocam na hora.
+
+- Janela nova do Modo foto: ferramentas à esquerda, a foto no meio, opções e camadas à direita. Cada camada pode ser escondida, travada ou levada para a frente.
+- Cada opção mostra um quadro com o seu avatar. Pare o mouse nele para ver na foto grande antes de escolher.
+- "Analisar e corrigir" deixa a pose natural: solta braços e pernas retos, acerta o peso do corpo e tira o que atravessa. Tem força e antes e depois.
+- Letreiro nítido com o fundo desfocado, e mãos que seguram de um jeito natural.
+- Câmera livre como na Scene do Unity: segure o botão direito e ande com WASD.
+- O osso escolhido mantém à vista o controle de mover e girar. "Só a foto", tecla H, esconde os controles.
+- Luzes na foto: arraste cada uma, com cor própria.
+- 40 modelos prontos de texto e moldura, 5 para cada estilo, e 25 letras novas e livres (licença OFL).
+- Contorno em volta do personagem, fundos simples e a foto nas cores do seu avatar.
+- Atalhos numa lista na própria janela, tecla F1.
+- Botões de voltar e limpar só acendem quando há o que voltar. As linhas guia dizem o que são e têm botão para esconder.
+- Avatar não humanoide: as poses ficam apagadas, com o motivo escrito. O resto funciona.
+
 ## 0.34.0
 
 O Modo foto sem Play ficou dinâmico: pose, clones, roupas e textos direto na foto.

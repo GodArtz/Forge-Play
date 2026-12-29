@@ -36,7 +36,7 @@ namespace GodArtz.Forge.Play {
             var run = Wrap(_all, null);
             run.style.alignItems = Align.Center;
             run.Add(_play = ForgeTheme.Button("Demonstração", () => Now?.TogglePlay(), true));
-            _play.tooltip = "O rosto percorre sozinho todos os movimentos e expressões que o avatar tem";
+            _play.tooltip = Tx.T("O rosto percorre sozinho todos os movimentos e expressões que o avatar tem");
             Tool(run, "‹", "Movimento anterior", f => f.Skip(-1));
             Tool(run, "›", "Próximo movimento", f => f.Skip(1));
             State(run, "Loop", "Ao chegar ao fim, começa de novo", _ => FaceDemo.Loop, _ => FaceDemo.Loop = !FaceDemo.Loop);
@@ -68,7 +68,7 @@ namespace GodArtz.Forge.Play {
             var find = Wrap(_all, null);
             find.style.alignItems = Align.Center;
             find.Add(_scan = ForgeTheme.Button("Procurar problemas", () => Now?.Search()));
-            _scan.tooltip = "Leva cada controle ao extremo, um por vez, e mede o que mudou no rosto";
+            _scan.tooltip = Tx.T("Leva cada controle ao extremo, um por vez, e mede o que mudou no rosto");
             find.Add(_summary = ForgeTheme.Text("", "forge-hint"));
             _all.Add(_problems = new VisualElement());
             Add(_none = ForgeTheme.Text("Sem Face Tracking para demonstrar neste avatar.", "forge-hint", "forge-warning"));
@@ -83,7 +83,7 @@ namespace GodArtz.Forge.Play {
 
         private static Button Tool(VisualElement row, string name, string tip, Action<FaceDemo> run) {
             var b = ForgeTheme.Button(name, () => { if (Now != null) run(Now); });
-            b.tooltip = tip;
+            b.tooltip = Tx.T(tip);
             row.Add(b);
             return b;
         }
@@ -104,15 +104,15 @@ namespace GodArtz.Forge.Play {
             if (_face != face || _rig != face.Subject || _copies != FixedCopies.Version) Rebuild(face);
             Show(_all, face.Any);
             Show(_none, !face.Any);
-            _method.text = face.Method;
+            _method.text = Tx.T(face.Method);
             _method.EnableInClassList("forge-state--on", face.Any);
-            _detail.text = face.Detail;
+            _detail.text = Tx.T(face.Detail);
             _play.text = face.Run == FaceRun.Demo ? "Parar demonstração" : "Demonstração";
             _pace.Tick();
             foreach (var (b, on) in _states) b.EnableInClassList("forge-on", on(face));
             foreach (var (b, card) in _cardButtons) b.EnableInClassList("forge-on", face.Card == card);
-            _camera.text = s.Walk == null ? "A câmera automática e os medidores na tela só funcionam no modo Andar." : FaceDemo.EyeNotes[(int)FaceDemo.Eye] + ".";
-            _scan.text = face.Run == FaceRun.Scan ? "Parar busca" : "Procurar problemas";
+            _camera.text = Tx.T(s.Walk == null ? "A câmera automática e os medidores na tela só funcionam no modo Andar." : FaceDemo.EyeNotes[(int)FaceDemo.Eye] + ".");
+            _scan.text = Tx.T(face.Run == FaceRun.Scan ? "Parar busca" : "Procurar problemas");
             Report(face);
         }
 
@@ -132,7 +132,7 @@ namespace GodArtz.Forge.Play {
             foreach (var c in face.Cards) {
                 var card = c;
                 var b = ForgeTheme.Button(card.title, () => Now?.Show(card));
-                b.tooltip = "Clique de novo para soltar";
+                b.tooltip = Tx.T("Clique de novo para soltar");
                 b.style.minWidth = 92f;
                 b.style.height = 34f;
                 _cards.Add(b);
@@ -142,8 +142,8 @@ namespace GodArtz.Forge.Play {
 
         private void Report(FaceDemo face) {
             var found = face.Problems;
-            _summary.text = face.Run == FaceRun.Scan ? face.Status : found == null ? "Ainda não medido." :
-                $"{face.Tested} controles medidos: {found.Count(p => p.kind == FaceIssue.Error)} erros, {found.Count(p => p.kind == FaceIssue.Warning)} avisos, {found.Count(p => p.kind == FaceIssue.Note)} observações.";
+            _summary.text = Tx.T(face.Run == FaceRun.Scan ? face.Status : found == null ? "Ainda não medido." :
+                $"{face.Tested} controles medidos: {found.Count(p => p.kind == FaceIssue.Error)} erros, {found.Count(p => p.kind == FaceIssue.Warning)} avisos, {found.Count(p => p.kind == FaceIssue.Note)} observações.");
             if (ReferenceEquals(found, _shown)) return;
             _shown = found;
             _problems.Clear();

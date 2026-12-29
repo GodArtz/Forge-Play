@@ -124,14 +124,11 @@
 
 .forge-thumb { width: 112px; height: 63px; margin-right: 8px; flex-shrink: 0; background-color: #141416; }
 
-/* Modo foto: os dois modos ocupam a largura da foto, e a etiqueta no canto diz qual está ligado. */
-.forge-modes { flex-direction: row; flex-shrink: 0; margin-bottom: 6px; background-color: #1D1D21; border-radius: 8px; padding: 2px; }
-.forge-mode { flex-grow: 1; flex-basis: 0; min-width: 0; font-size: 13px; padding-top: 7px; padding-bottom: 7px; }
+/* Modo foto: a etiqueta no canto diz o que a foto responde. */
 .forge-mode-tag { position: absolute; left: 10px; top: 10px; background-color: #E53935; color: #FFFFFF; -unity-font-style: bold; font-size: 11px; border-radius: 9px; padding: 2px 9px; }
 .forge-bone-tag { position: absolute; background-color: rgba(12, 12, 14, 0.82); color: #FFFFFF; font-size: 11px; border-radius: 5px; padding: 2px 7px; }
 .forge-mode-tag--flat { background-color: #2F7DE1; }
 .forge-badge-number { position: absolute; width: 20px; height: 16px; font-size: 10px; color: #FFFFFF; -unity-font-style: bold; -unity-text-align: middle-center; padding: 0; margin: 0; }
-.forge-under { flex-direction: row; flex-wrap: wrap; flex-shrink: 0; margin-top: 2px; padding-left: 10px; border-left-width: 2px; border-left-color: #E53935; }
 
 /* Roupas do Modo foto: cada peça com a miniatura dela. */
 .forge-tile { width: 92px; padding: 3px; margin: 2px; border-radius: 7px; border-width: 1px; border-color: #3C3C44; background-color: #26262B; flex-shrink: 0; align-items: stretch; flex-direction: column; }
@@ -149,3 +146,110 @@
 .forge-rope { position: absolute; border-width: 1px; border-color: #FFFFFF; background-color: rgba(255, 255, 255, 0.14); }
 .forge-words { min-height: 58px; }
 .forge-words > .unity-base-field__input { white-space: normal; align-items: flex-start; min-height: 54px; }
+.forge-keys { position: absolute; left: 0; right: 0; top: 0; bottom: 0; background-color: rgba(16, 16, 19, 0.95); padding: 12px 16px; }
+.forge-keys-all { flex-direction: row; flex-wrap: wrap; }
+.forge-keys-part { width: 270px; flex-grow: 1; margin-right: 14px; margin-bottom: 8px; }
+.forge-keys-row { flex-direction: row; align-items: center; margin-bottom: 4px; }
+.forge-key { width: 124px; flex-shrink: 0; background-color: #303036; color: #FFFFFF; border-radius: 5px; padding: 2px 7px; font-size: 11px; -unity-text-align: middle-center; margin-right: 8px; }
+.forge-key-does { flex-shrink: 1; white-space: normal; color: #D6D6DB; font-size: 12px; }
+
+/* Modo foto: ferramentas, foto, e opções com as camadas embaixo. Na janela estreita, uma coluna só. */
+.forge-photo-main { flex-direction: row; flex-grow: 1; min-height: 0; margin-top: 6px; }
+.forge-photo-main--thin { flex-direction: column; }
+.forge-photo-center { flex-grow: 1; flex-shrink: 1; flex-basis: 0; min-width: 0; }
+.forge-photo-main--thin > .forge-photo-center { flex-grow: 0; flex-shrink: 0; flex-basis: auto; }
+.forge-photo-frame { flex-grow: 1; flex-shrink: 1; min-height: 120px; align-items: center; justify-content: center; background-color: #141416; border-radius: 6px; margin: 4px 0; }
+.forge-photo-main--thin .forge-photo-frame { flex-grow: 0; flex-shrink: 0; }
+.forge-photo-side { flex-shrink: 0; min-height: 0; margin-left: 10px; }
+.forge-photo-main--thin > .forge-photo-side { margin-left: 0; flex-grow: 1; flex-shrink: 1; flex-basis: 0; }
+.forge-photo-head { flex-shrink: 0; margin-bottom: 4px; padding-bottom: 5px; border-bottom-width: 2px; border-bottom-color: #E53935; }
+.forge-photo-main--thin .forge-photo-head { padding-bottom: 1px; }
+
+.forge-tool { flex-direction: row; align-items: center; justify-content: center; height: 28px; min-width: 28px; padding: 0 8px; margin: 1px; flex-shrink: 0; }
+.forge-tool-icon { width: 15px; height: 15px; flex-shrink: 0; }
+.forge .forge-tool-name { white-space: nowrap; margin-left: 6px; padding: 0; }
+.forge-photo-bar { flex-direction: row; align-items: center; flex-shrink: 0; }
+.forge-photo-bar--bare .forge-tool-name { display: none; }
+.forge-bar-gap { width: 1px; height: 18px; background-color: #3C3C44; margin: 0 6px; flex-shrink: 0; }
+
+/* Botões com desenho: a escolha em cima e o nome embaixo. */
+.forge .forge-pick { width: 88px; padding: 2px; margin: 2px; border-radius: 7px; border-width: 1px; border-color: #3C3C44; background-color: #26262B; flex-shrink: 0; flex-direction: column; align-items: stretch; }
+.forge .forge-pick:hover { border-color: #ECECEE; background-color: #34343B; }
+.forge .forge-pick.forge-on, .forge .forge-pick.forge-on:hover { border-color: #ECECEE; background-color: #ECECEE; }
+.forge-pick-art { height: 62px; border-radius: 5px; overflow: hidden; background-color: #1D1D21; flex-shrink: 0; }
+.forge .forge-pick-name { font-size: 10px; color: #E4E4E7; -unity-text-align: middle-center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin: 2px 0 1px 0; padding: 0; }
+.forge .forge-pick.forge-on > .forge-pick-name { color: #17171A; -unity-font-style: bold; }
+.forge-pick-glyph { width: 34px; height: 34px; margin: auto; }
+.forge .forge-pick .forge-tile-button { padding: 1px 4px; margin: 2px 0 0 0; font-size: 10px; }
+.forge-seal { margin: auto; background-color: #C62828; border-color: #FF8A80; align-items: center; justify-content: center; }
+.forge-seal-line { width: 22px; height: 3px; margin: 3px; border-radius: 2px; background-color: rgba(255, 255, 255, 0.8); }
+.forge .forge-swatch { width: 26px; height: 26px; padding: 0; margin: 3px; border-radius: 13px; border-width: 2px; border-color: rgba(0, 0, 0, 0.45); flex-shrink: 0; }
+.forge .forge-swatch:hover { border-color: #B9B9C2; }
+.forge .forge-swatch--on, .forge .forge-swatch--on:hover { border-color: #FFFFFF; border-width: 3px; }
+
+.forge .forge-badge { flex-direction: row; align-items: center; padding: 3px 9px 3px 6px; }
+.forge-badge-icon { width: 16px; height: 16px; flex-shrink: 0; }
+.forge .forge-badge.forge-on > .forge-tool-name { color: #17171A; }
+
+/* Divisões de uma ferramenta: a linha principal é inteira, a das prateleiras quebra. */
+.forge-parts { flex-direction: row; flex-shrink: 0; margin: 2px 0 8px 0; background-color: #26262B; border-radius: 8px; padding: 2px; }
+.forge .forge-parts > .forge-button { flex-grow: 1; flex-shrink: 1; flex-basis: 0; min-width: 0; margin: 0; padding: 5px 2px; border-width: 0; background-color: rgba(0, 0, 0, 0); overflow: hidden; text-overflow: ellipsis; }
+.forge .forge-parts > .forge-button:hover { background-color: #3A3A42; }
+.forge .forge-parts > .forge-on, .forge .forge-parts > .forge-on:hover { background-color: #ECECEE; }
+.forge-shelves { flex-direction: row; flex-wrap: wrap; flex-shrink: 0; margin-bottom: 4px; }
+.forge .forge-shelves > .forge-button { padding: 3px 9px; border-radius: 11px; font-size: 11px; }
+
+.forge .forge-lamp { flex-direction: row; align-items: center; justify-content: center; }
+.forge-lamp-dot { width: 12px; height: 12px; border-radius: 6px; border-width: 1px; border-color: #8A8A96; margin-right: 5px; flex-shrink: 0; }
+.forge .forge-lamp-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex-shrink: 1; min-width: 0; font-size: 11px; }
+.forge .forge-lamp.forge-on > .forge-lamp-name { color: #17171A; }
+.forge-lamp-plan { height: 150px; flex-shrink: 0; background-color: #1D1D21; border-radius: 8px; margin: 2px 0 4px 0; }
+
+/* A coluna de ferramentas. Baixa ou estreita, fica só com os ícones; o nome está na dica. */
+.forge-rail { width: 68px; flex-shrink: 0; margin-right: 10px; }
+.forge-rail > .forge-rail-tool { flex-direction: column; height: 46px; margin: 1px 0; padding: 0; border-width: 0; background-color: rgba(0, 0, 0, 0); }
+.forge-rail > .forge-rail-tool:hover { background-color: #313137; }
+.forge-rail > .forge-on, .forge-rail > .forge-on:hover { background-color: #ECECEE; }
+.forge-rail .forge-tool-icon { width: 20px; height: 20px; }
+.forge-rail .forge-tool-name { margin: 3px 0 0 0; font-size: 10px; }
+.forge-rail-gap { height: 1px; background-color: #3C3C44; margin: 4px 8px; flex-shrink: 0; }
+.forge-rail--short { width: 36px; }
+.forge-rail--short .forge-tool-name { display: none; }
+.forge-rail--short > .forge-rail-tool { height: 28px; }
+.forge-photo-main--thin > .forge-rail { flex-direction: row; width: auto; margin: 2px 0 4px 0; }
+.forge-photo-main--thin > .forge-rail > .forge-rail-tool { flex-grow: 1; flex-shrink: 1; flex-basis: 0; min-width: 0; }
+.forge-photo-main--thin .forge-rail-gap { width: 1px; height: auto; margin: 5px 2px; }
+
+.forge-layers { flex-shrink: 0; margin-top: 6px; background-color: #202024; border-radius: 8px; border-width: 1px; border-color: #303036; }
+.forge-layers--open { max-height: 40%; min-height: 104px; }
+.forge-layers-head { background-color: rgba(0, 0, 0, 0); border-width: 0; padding: 5px 8px; margin: 0; flex-shrink: 0; -unity-text-align: middle-left; }
+.forge-layers-head:hover { background-color: #2A2A2F; }
+.forge-layers-title { -unity-font-style: bold; color: #FFFFFF; -unity-text-align: middle-left; }
+.forge-layers-list { flex-grow: 0; flex-shrink: 1; flex-basis: auto; padding: 0 4px; }
+.forge-layers-tools { flex-direction: row; flex-shrink: 0; padding: 2px 4px; border-top-width: 1px; border-top-color: #303036; }
+.forge-layers-line { position: absolute; left: 0; right: 0; height: 2px; background-color: #E53935; }
+.forge-layer { flex-direction: row; align-items: center; height: 26px; flex-shrink: 0; border-radius: 5px; padding: 0 2px; }
+.forge-layer:hover { background-color: #313137; }
+.forge-layer--on, .forge-layer--on:hover { background-color: #ECECEE; }
+.forge-layer--on > .forge-layer-name { color: #17171A; -unity-font-style: bold; }
+.forge-layer--off > .forge-layer-name, .forge-layer--off > .forge-layer-icon { opacity: 0.45; }
+.forge-layer--on.forge-layer--off > .forge-layer-name, .forge-layer--on.forge-layer--off > .forge-layer-icon { opacity: 0.7; }
+.forge-layer--on > .forge-layer-button--faint { opacity: 0.5; }
+.forge-layer--carried { opacity: 0.55; }
+.forge-layer-icon { width: 15px; height: 15px; margin: 0 7px 0 4px; flex-shrink: 0; }
+.forge-layer-name { flex-grow: 1; flex-shrink: 1; flex-basis: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.forge .forge-layer-name { white-space: nowrap; }
+.forge-layer-button { width: 24px; height: 24px; padding: 4px; margin: 0; border-width: 0; background-color: rgba(0, 0, 0, 0); flex-shrink: 0; }
+.forge-layer-button:hover { background-color: rgba(128, 128, 140, 0.35); }
+.forge-layer-button > * { flex-grow: 1; }
+.forge-layer-button--faint { opacity: 0.25; }
+.forge-layer:hover > .forge-layer-button--faint { opacity: 0.8; }
+.forge .forge-one-line { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.forge-photo-bar--bare > .forge-bar-gap { margin: 0 2px; }
+.forge-photo-main--thin .forge-photo-bar--bare .forge-tool { padding: 0 6px; }
+
+/* Os dois idiomas, no cabeçalho de todas as janelas. */
+.forge-tongues { flex-direction: row; flex-shrink: 0; margin-left: 8px; }
+.forge-header > .forge-grow { min-width: 0; }
+.forge-header .forge-title, .forge-header .forge-subtitle { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.forge-tongues > .forge-button { min-width: 34px; margin-left: 2px; margin-right: 0; }

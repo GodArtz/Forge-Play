@@ -479,7 +479,7 @@ namespace GodArtz.Forge.Play {
         internal static void Tune(Light l, LabLight s) {
             l.enabled = s.on && s.power > 0f;
             l.intensity = s.power;
-            l.color = Mathf.CorrelatedColorTemperatureToRGB(s.kelvin) * Color.HSVToRGB(Mathf.Repeat(s.hue, 1f), Mathf.Clamp01(s.tint), 1f);
+            l.color = s.Raw;
             l.range = s.range;
             l.shadows = !s.shadow || Lab.Quality == LabQuality.Light ? LightShadows.None : LightShadows.Soft;
         }

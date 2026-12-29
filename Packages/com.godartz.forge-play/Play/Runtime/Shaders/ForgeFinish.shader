@@ -24,7 +24,8 @@ Shader "Hidden/GodArtz/Forge/Finish" {
     CGINCLUDE
     #include "UnityCG.cginc"
     #pragma target 3.0
-    sampler2D _MainTex, _Glow;
+    sampler2D _MainTex, _Glow, _Glass;
+    float _GlassOn;
     float4 _MainTex_TexelSize, _Focus, _Way, _GlowTint, _Gain, _Tone, _Shade, _High, _DuoA, _DuoB, _Adjust;
     UNITY_DECLARE_DEPTH_TEXTURE(_CameraDepthTexture);
     float _Aspect, _Mode, _Radius, _Limit, _Split, _Power;
@@ -61,13 +62,20 @@ Shader "Hidden/GodArtz/Forge/Finish" {
             // 1 fundo, 2 fundo em corações, 3 fundo correndo, 4 miniatura, 5 bordas, 6 zoom, 7 giro
             bool Deep() { return _Mode < 3.5; }
             float Coc(float d) { return smoothstep(_Focus.x, _Focus.x + _Focus.y, d); }
+            // O vidro do letreiro: x é quanto dele é desenho ou borda, y é se há vidro aqui. Quem está na frente dele o esconde.
+            float2 Glass(float2 uv, float behind) {
+                if (_GlassOn < 0.5 || !Deep()) return 0;
+                float4 g = tex2Dlod(_Glass, float4(uv, 0, 0));
+                return g.r > behind + 0.01 ? 0 : g.gb * (1 - Coc(g.r));
+            }
             float4 frag(v2f_img i) : SV_Target {
                 float4 c = Raw(i.uv);
+                float2 glass = Glass(i.uv, c.a);
                 float2 o = (i.uv - 0.5) * 2;
                 float k0 = Deep() ? Coc(c.a) : _Mode < 4.5 ? smoothstep(0.1, 0.42, abs(i.uv.y - _Focus.z)) : smoothstep(0.32, 1.25, length(o));
                 if (k0 < 0.02) return float4(c.rgb, 1);
-                float3 sum = c.rgb;
-                float n = 1;
+                float n = max(1 - glass.x, 0.001);
+                float3 sum = c.rgb * n;
                 if (_Mode > 2.5 && _Mode < 3.5 || _Mode > 5.5) {
                     // Em linha: para o lado, para o meio ou em volta dele
                     for (int j = -16; j <= 16; j++) {
@@ -84,10 +92,12 @@ Shader "Hidden/GodArtz/Forge/Finish" {
                         float4 q = Raw(uv);
                         // Quem está nítido na frente não vaza para o fundo.
                         float w = _Mode < 3.5 ? smoothstep(0, 0.5, Coc(q.a) / k0) : 1;
+                        float2 g = Glass(uv, q.a);
+                        w *= (1 - g.x) * (1 - 0.98 * abs(g.y - glass.y));
                         sum += min(q.rgb, 12) * w;
                         n += w;
                     }
-                    return float4(sum / n, 1);
+                    return float4(lerp(sum / n, c.rgb, glass.x), 1);
                 }
                 // Cada ponto começa num lugar da mancha: sem isso a borda de quem está nítido vira riscos.
                 float jit = frac(52.9829189 * frac(dot(floor(i.uv * _MainTex_TexelSize.zw), float2(0.06711056, 0.00583715))));
@@ -96,15 +106,19 @@ Shader "Hidden/GodArtz/Forge/Finish" {
                     float2 p = float2(cos(a), sin(a)) * r;
                     // A mancha sai virada em relação à amostra.
                     if (_Mode > 1.5 && _Mode < 2.5 && Heart(-p) > 0) continue;
-                    float4 q = Raw(i.uv + p * float2(1 / _Aspect, 1) * _Radius * k0);
+                    float2 at = i.uv + p * float2(1 / _Aspect, 1) * _Radius * k0;
+                    float4 q = Raw(at);
                     float w = Deep() ? smoothstep(0, 0.5, Coc(q.a) / k0) : 1;
+                    // As letras não se espalham, e o vidro não se mistura com o que está fora dele.
+                    float2 g = Glass(at, q.a);
+                    w *= (1 - g.x) * (1 - 0.98 * abs(g.y - glass.y));
                     // As luzes mandam mais, como numa lente de verdade.
                     float lit = saturate(max(q.r, max(q.g, q.b)) - (_Mode > 1.5 && _Mode < 2.5 ? 0.35 : 0.7));
                     w *= 1 + (_Mode > 1.5 && _Mode < 2.5 ? 30 * lit * lit : 5 * lit);
                     sum += min(q.rgb, 12) * w;
                     n += w;
                 }
-                return float4(sum / n, 1);
+                return float4(lerp(sum / n, c.rgb, glass.x), 1);
             }
             ENDCG
         }

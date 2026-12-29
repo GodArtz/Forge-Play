@@ -36,7 +36,7 @@ namespace GodArtz.Forge.Play {
             var mix = Wrap(_all, null);
             mix.Add(ForgeTheme.Button("Aleatório", Studio.Shuffle));
             var past = ForgeTheme.Button("Voltar ao anterior", Studio.Back);
-            past.tooltip = "Desfaz o último sorteio ou a última troca de visual";
+            past.tooltip = Tx.T("Desfaz o último sorteio ou a última troca de visual");
             mix.Add(past);
             _live.Add(() => past.SetEnabled(Studio.HasPast));
             State(mix, "Reagir à música", "Partículas, brilhos e cenário seguem a música, pelo AudioLink", () => Studio.React, () => Walk?.ToggleReact());
@@ -99,7 +99,7 @@ namespace GodArtz.Forge.Play {
             for (var i = 0; i < Studio.LightSets.Length; i++) {
                 var k = i;
                 var b = ForgeTheme.Button(Studio.LightSets[i].name, () => Studio.UseLights(k));
-                b.tooltip = Studio.LightSets[i].note;
+                b.tooltip = Tx.T(Studio.LightSets[i].note);
                 sets.Add(b);
             }
             Bar(lights, Studio.Sun);
@@ -119,7 +119,7 @@ namespace GodArtz.Forge.Play {
             _edit.style.flexDirection = FlexDirection.Column;
             Button Add(VisualElement to, string text, string tip, Func<bool> on, Action click) {
                 var b = ForgeTheme.Button(text, click);
-                b.tooltip = tip;
+                b.tooltip = Tx.T(tip);
                 to.Add(b);
                 if (on != null) _choices.Add((b, on));
                 return b;
@@ -153,7 +153,7 @@ namespace GodArtz.Forge.Play {
             if (_of != m.Edit) Topics(m);
             foreach (var (button, on) in _choices) button.EnableInClassList("forge-on", on());
             _back.style.display = StudioModel.HasMontage ? DisplayStyle.Flex : DisplayStyle.None;
-            _back.tooltip = StudioModel.MontageTitle;
+            _back.tooltip = Tx.T(StudioModel.MontageTitle);
             var knobs = _topic?.knobs() ?? Array.Empty<Knob>();
             if (!knobs.SequenceEqual(_knobs)) {
                 _knobs = knobs;
@@ -174,7 +174,7 @@ namespace GodArtz.Forge.Play {
             .Select(AssetDatabase.LoadAssetAtPath<Texture>).Where(t => t is Cubemap || t is Texture2D && t.width >= t.height * 2).ToArray();
 
         private Foldout Fold(string title) {
-            var f = new Foldout { text = title, value = SessionState.GetBool("GodArtz.Forge.Play.Fold." + title, false) };
+            var f = new Foldout { text = Tx.T(title), value = SessionState.GetBool("GodArtz.Forge.Play.Fold." + title, false) };
             f.RegisterValueChangedCallback(e => { if (e.target == f) SessionState.SetBool("GodArtz.Forge.Play.Fold." + title, e.newValue); });
             _all.Add(f);
             _live.Add(() => f.style.display = Studio.Full ? DisplayStyle.Flex : DisplayStyle.None);
@@ -183,7 +183,7 @@ namespace GodArtz.Forge.Play {
 
         private void State(VisualElement parent, string text, string tip, Func<bool> on, Action click) {
             var b = ForgeTheme.Button(text, click);
-            b.tooltip = tip;
+            b.tooltip = Tx.T(tip);
             parent.Add(b);
             _states.Add((b, on));
         }
@@ -195,7 +195,7 @@ namespace GodArtz.Forge.Play {
         }
 
         private void Color(VisualElement parent, string name, string tip, Func<Color> get, Action<Color> set) {
-            var f = new ColorField(name) { showAlpha = false, tooltip = tip };
+            var f = new ColorField(Tx.T(name)) { showAlpha = false, tooltip = Tx.T(tip) };
             f.RegisterValueChangedCallback(e => set(e.newValue));
             _live.Add(() => f.SetValueWithoutNotify(get()));
             parent.Add(f);
@@ -204,10 +204,10 @@ namespace GodArtz.Forge.Play {
         public override void Tick(PlaySession s) {
             var w = s.Walk;
             var room = w != null && w.UsesRoom;
-            _hint.text = room ? "" : "O estúdio fica na sala do Forge. Com chão próprio na cena, ligue o Laboratório temporário.";
+            _hint.text = Tx.T(room ? "" : "O estúdio fica na sala do Forge. Com chão próprio na cena, ligue o Laboratório temporário.");
             _hint.style.display = room ? DisplayStyle.None : DisplayStyle.Flex;
             _all.SetEnabled(Studio.Inside);
-            _status.text = Studio.Describe();
+            _status.text = Tx.T(Studio.Describe());
             foreach (var (button, on) in _states) button.EnableInClassList("forge-on", on());
             foreach (var b in _bars) b.Tick();
             TickTopics(w?.Model);

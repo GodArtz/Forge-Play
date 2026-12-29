@@ -92,7 +92,13 @@ namespace GodArtz.Forge.Play {
             Play(MenuSound.Close);
             Home();
         }
-        public string Title => Puppet != null ? Clean(Puppet.name) : _pages[_pages.Count - 1].title;
+        public string Title {
+            get {
+                if (Puppet != null) return Puppet is SystemItem ? Tx.T(Clean(Puppet.name)) : Clean(Puppet.name);
+                var p = _pages[_pages.Count - 1];
+                return p.from == null || p.from is SystemItem ? Tx.T(p.title) : p.title;
+            }
+        }
         public IReadOnlyList<Control> Controls => _pages[_pages.Count - 1].controls;
 
         private static IReadOnlyList<Control> ControlsOf(VRCExpressionsMenu menu) =>
@@ -226,7 +232,7 @@ namespace GodArtz.Forge.Play {
         /// <summary>Valor escrito sobre um item de girar, ou null nos outros tipos.</summary>
         public string TurnText(Control c) {
             if (c == null || c.type != CType.RadialPuppet) return null;
-            if (c is SystemItem s) return s.text != null ? s.text(s.get()) : Mathf.RoundToInt(s.get() * 100f) + "%";
+            if (c is SystemItem s) return s.text != null ? Tx.T(s.text(s.get())) : Mathf.RoundToInt(s.get() * 100f) + "%";
             var p = c.subParameters != null && c.subParameters.Length > 0 ? Params.Find(NameOf(c.subParameters[0])) : null;
             return Mathf.RoundToInt(Mathf.Clamp01(p?.Value ?? 0f) * 100f) + "%";
         }

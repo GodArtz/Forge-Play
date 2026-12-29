@@ -24,7 +24,9 @@ namespace GodArtz.Forge.Play {
         private readonly Camera _camera;
         private readonly RenderTexture _preview, _screen;
         private readonly FinishLens _finish = new FinishLens();
+        private readonly EdgeLine _edge = new EdgeLine();
         private readonly DepthTap _tap;
+        private readonly GlassMark _glass = new GlassMark();
         private readonly LayerSwap _hidden = new LayerSwap(PhotoCamera.HiddenLayer);
         private readonly float _front;
         private Vector3 _anchor;
@@ -460,19 +462,29 @@ namespace GodArtz.Forge.Play {
             var smooth = RenderTexture.GetTemporary(size.width, size.height, 0, format);
             Shader.SetGlobalFloat(ShaderMode, 2f);
             _hidden.Move();
+            StudioArt.Straight(true);
             try {
                 _camera.targetTexture = raw;
                 _camera.aspect = Aspect;
+                if (finish.line > 0) _edge.Begin(_camera, size.width, size.height, _model.Cast.Where(c => c.Present).SelectMany(c => new[] { c.copy.Avatar.gameObject, c.prop?.Object, c.item?.Thing }).Append(_session.Avatar.gameObject), new[] { _walk.StudioFront });
+                if (deep) _glass.Begin(_camera, size.width, size.height, _model.Cast.Where(c => c.Present).Select(c => c.prop?.Object));
                 // A foto gravada usa a sombra inteira do projeto.
                 if (live) ShadowReach.Enter(Reach);
                 _camera.Render();
+                if (finish.line > 0) _edge.Measure(_camera, finish);
+            } catch {
+                _edge.End(_camera);
+                _glass.End(_camera);
+                throw;
             } finally {
                 ShadowReach.Leave();
                 _hidden.Restore();
+                StudioArt.Straight(false);
                 Shader.SetGlobalFloat(ShaderMode, 0f);
                 _camera.targetTexture = null;
             }
             Graphics.Blit(raw, smooth);
+            _finish.Glass = _glass.Seen;
             if (minis != null) {
                 // Metade e metade de novo, para a miniatura não serrilhar.
                 var half = RenderTexture.GetTemporary(size.width / 2, size.height / 2, 0, format);
@@ -491,11 +503,14 @@ namespace GodArtz.Forge.Play {
                 RenderTexture.ReleaseTemporary(smooth);
                 smooth = soft;
             }
+            _finish.Glass = null;
+            _glass.End(_camera);
             // O mesmo brilho, vinheta e barras que se veem na tela.
             var split = live && Finish.Compare ? 0.5f : 0f;
             if (to != null) Develop(smooth, to, finish, split, true);
             if (to != null && Thumb.On && Thumb.Pieces.Count > 0) Thumbs.Lay(to);
             if (live) Develop(smooth, _screen, finish, split, false);
+            _edge.End(_camera);
             RenderTexture.active = active;
             RenderTexture.ReleaseTemporary(raw);
             RenderTexture.ReleaseTemporary(smooth);
@@ -505,9 +520,16 @@ namespace GodArtz.Forge.Play {
 
         /// <param name="whole">Com o acabamento inteiro da lente. A tela do mapa só leva os cantos e as barras: o resto quem põe é a lente de quem joga.</param>
         private void Develop(RenderTexture from, RenderTexture to, PhotoFinish finish, float split, bool whole) {
-            var step = finish.Colors || split > 0f ? RenderTexture.GetTemporary(from.width, from.height, 0, RenderTextureFormat.DefaultHDR) : to;
+            RenderTexture Between() => RenderTexture.GetTemporary(from.width, from.height, 0, RenderTextureFormat.DefaultHDR);
+            var step = finish.Colors || split > 0f ? Between() : to;
             var lens = LabLens.ForPhoto;
-            if (lens == null) Graphics.Blit(from, step); else if (whole) lens.GradePhoto(from, step); else lens.FramePhoto(from, step);
+            // A linha entra depois da lente, para a cor escolhida sair exata, e antes do filtro, que vale para a foto inteira.
+            var plain = finish.line > 0 ? Between() : step;
+            if (lens == null) Graphics.Blit(from, plain); else if (whole) lens.GradePhoto(from, plain); else lens.FramePhoto(from, plain);
+            if (plain != step) {
+                _edge.Lay(plain, step, finish, split, Studio.Look.bars);
+                RenderTexture.ReleaseTemporary(plain);
+            }
             if (step == to) return;
             _finish.Color(step, to, finish, split);
             RenderTexture.ReleaseTemporary(step);
@@ -575,6 +597,8 @@ namespace GodArtz.Forge.Play {
             Thumb.Store();
             Minis = null;
             _finish.Dispose();
+            _edge.Dispose();
+            _glass.Dispose();
             Thumbs.Dispose();
             ThumbView.Forget();
             _screen.Release();

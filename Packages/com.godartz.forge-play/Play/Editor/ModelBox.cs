@@ -33,7 +33,7 @@ namespace GodArtz.Forge.Play {
             Add(_hint = ForgeTheme.Text("", "forge-hint"));
             var top = Wrap(this, null);
             top.Add(_put = ForgeTheme.Button("Posicionar", () => { if (Model == null) return; if (Model.Present) Model.RemoveAll(); else Model.Pose(); }, true));
-            _put.tooltip = "Uma cópia do seu avatar fica no estúdio posando, e você continua andando. Com elenco, tira todas";
+            _put.tooltip = Tx.T("Uma cópia do seu avatar fica no estúdio posando, e você continua andando. Com elenco, tira todas");
             Add(_all = new VisualElement());
             _all.Add(_status = ForgeTheme.Text("", "forge-card-title"));
             _all.Add(_photo = new VisualElement());
@@ -41,7 +41,7 @@ namespace GodArtz.Forge.Play {
             _photo.style.width = 320f;
             _photo.style.marginBottom = 6f;
             var say = Fold("Fundo por palavras", true);
-            say.Add(_find = new TextField("Buscar palavra") { tooltip = "Fofo, gótico, cyber, praia…" });
+            say.Add(_find = new TextField(Tx.T("Buscar palavra")) { tooltip = Tx.T("Fofo, gótico, cyber, praia…") });
             _find.RegisterValueChangedCallback(_ => Found());
             _words = Wrap(say, null);
             var act = Wrap(say, null);
@@ -59,7 +59,7 @@ namespace GodArtz.Forge.Play {
             }
             var roll = Wrap(mixes, null);
             var other = ForgeTheme.Button("Gerar outro", () => Model?.Reroll());
-            other.tooltip = "Outra versão do preset em uso: pose, ângulo, luz, cores e moldura mudam, e o tema fica";
+            other.tooltip = Tx.T("Outra versão do preset em uso: pose, ângulo, luz, cores e moldura mudam, e o tema fica");
             roll.Add(other);
             roll.Add(ForgeTheme.Button("Desfazer", () => Model?.Edit.Undo()));
             var parts = Wrap(mixes, "O preset muda");
@@ -106,7 +106,7 @@ namespace GodArtz.Forge.Play {
             var vary = Wrap(pose, "Variar");
             Button Vary(string text, string tip, Action click) {
                 var b = ForgeTheme.Button(text, click);
-                b.tooltip = tip;
+                b.tooltip = Tx.T(tip);
                 vary.Add(b);
                 return b;
             }
@@ -123,7 +123,7 @@ namespace GodArtz.Forge.Play {
             time.Add(ForgeTheme.Button("Quadro ›", () => Model?.Nudge(1)));
             Bars(pose, () => Model.Time);
             pose.Add(ForgeTheme.Text("Clipes do seu projeto", "forge-card-title"));
-            var file = new ObjectField("Adicionar clipe") { objectType = typeof(AnimationClip), allowSceneObjects = false, tooltip = "Entra na lista e a cópia já o faz. O arquivo não é alterado" };
+            var file = new ObjectField(Tx.T("Adicionar clipe")) { objectType = typeof(AnimationClip), allowSceneObjects = false, tooltip = Tx.T("Entra na lista e a cópia já o faz. O arquivo não é alterado") };
             file.RegisterValueChangedCallback(e => {
                 if (!(e.newValue is AnimationClip c)) return;
                 Model?.Add(c);
@@ -150,7 +150,7 @@ namespace GodArtz.Forge.Play {
             var which = Wrap(seal, "Desenho");
             State(which, "Nome", "O nome do seu avatar", () => Model.Sealed && Model.Seal.id == SealLook.OfName, () => Model.SetSealId(SealLook.OfName));
             foreach (var (id, name) in AvatarTraits.All) State(which, name, "Põe este selo na mão dela", () => Model.Sealed && Model.Seal.id == id, () => Model.SetSealId(id));
-            var said = new TextField("Texto livre") { maxLength = 24, isDelayed = true, tooltip = "Até 24 letras. Enter põe no selo" };
+            var said = new TextField(Tx.T("Texto livre")) { maxLength = 24, isDelayed = true, tooltip = Tx.T("Até 24 letras. Enter põe no selo") };
             said.RegisterValueChangedCallback(e => { if (e.newValue.Trim() != "") Model?.SetSealText(e.newValue.Trim()); });
             seal.Add(said);
             var paint = Wrap(seal, "Cor");
@@ -171,7 +171,7 @@ namespace GodArtz.Forge.Play {
                     State(side, StudioModel.GestureNames[i], "O que o seu avatar mostra com este gesto. Os dedos continuam os de Mãos", () => Model.GestureOf(left) == k, () => Model.SetGesture(left, k));
                 }
             }
-            face.Add(_search = new TextField("Formas do rosto") { tooltip = "Parte do nome da blendshape" });
+            face.Add(_search = new TextField(Tx.T("Formas do rosto")) { tooltip = Tx.T("Parte do nome da blendshape") });
             _search.RegisterValueChangedCallback(_ => Shapes());
             var clear = Wrap(face, null);
             clear.Add(ForgeTheme.Button("Limpar rosto", () => { Model?.ClearFace(); Shapes(); }));
@@ -240,19 +240,19 @@ namespace GodArtz.Forge.Play {
 
         private static void AskFolder() {
             var start = AssetDatabase.IsValidFolder(ModelCamera.Folder) ? ModelCamera.Folder : "Assets";
-            var to = EditorUtility.OpenFolderPanel("Pasta das fotos, dentro de Assets", start, "");
+            var to = EditorUtility.OpenFolderPanel(Tx.T("Pasta das fotos, dentro de Assets"), start, "");
             if (string.IsNullOrEmpty(to)) return;
             to = FileUtil.GetProjectRelativePath(to.Replace('\\', '/'));
             if (ModelCamera.Inside(to)) ModelCamera.Folder = to;
-            else EditorUtility.DisplayDialog("Forge Play", "Escolha uma pasta dentro de Assets, para a foto aparecer no projeto.", "OK");
+            else EditorUtility.DisplayDialog(Tx.T("Forge Play"), Tx.T("Escolha uma pasta dentro de Assets, para a foto aparecer no projeto."), Tx.T("OK"));
         }
 
         private static void AskClip() {
-            var file = EditorUtility.OpenFilePanel("Escolha uma animação do projeto", "Assets", "anim");
+            var file = EditorUtility.OpenFilePanel(Tx.T("Escolha uma animação do projeto"), "Assets", "anim");
             if (string.IsNullOrEmpty(file)) return;
             var clip = AssetDatabase.LoadAssetAtPath<AnimationClip>(FileUtil.GetProjectRelativePath(file.Replace('\\', '/')));
             if (clip != null) Model?.Add(clip);
-            else EditorUtility.DisplayDialog("Forge Play", "O arquivo precisa estar dentro de Assets deste projeto.", "OK");
+            else EditorUtility.DisplayDialog(Tx.T("Forge Play"), Tx.T("O arquivo precisa estar dentro de Assets deste projeto."), Tx.T("OK"));
         }
 
         private static void ShowFolder() {
@@ -264,7 +264,7 @@ namespace GodArtz.Forge.Play {
 
         private Foldout Fold(string title, bool open) {
             var key = "GodArtz.Forge.Play.Model." + title;
-            var f = new Foldout { text = title, value = SessionState.GetBool(key, open) };
+            var f = new Foldout { text = Tx.T(title), value = SessionState.GetBool(key, open) };
             f.RegisterValueChangedCallback(e => { if (e.target == f) SessionState.SetBool(key, e.newValue); });
             _all.Add(f);
             return f;
@@ -274,7 +274,7 @@ namespace GodArtz.Forge.Play {
 
         private static Button Mark(VisualElement parent, string text, string tip, Action click) {
             var b = ForgeTheme.Button(text, () => { if (Model != null) click(); });
-            b.tooltip = tip;
+            b.tooltip = Tx.T(tip);
             parent.Add(b);
             return b;
         }
@@ -307,7 +307,6 @@ namespace GodArtz.Forge.Play {
             var found = _find.value.Trim() == "" ? Words.Marked.Concat(Words.Shelves.SelectMany(s => s.words.Take(6))).Distinct().ToList() : Words.Search(_find.value);
             foreach (var w in found.Take(most)) {
                 var b = ForgeTheme.Button(w.name, () => Words.Toggle(w), Words.Has(w));
-                b.tooltip = w.also;
                 _words.Add(b);
             }
             _words.Add(ForgeTheme.Text(found.Count == 0 ? "Nenhuma palavra parecida." : _find.value.Trim() == "" ? $"{Words.Every.Length} palavras. Escreva para achar as outras." : "", "forge-hint"));
@@ -331,9 +330,9 @@ namespace GodArtz.Forge.Play {
             var m = s.Walk?.Model;
             var here = m != null && m.Present;
             if (_wordsOf != Words.Version) Found();
-            _hint.text = s.Walk?.UsesRoom != true ? "Precisa da sala do Forge e do modo Andar." : here ? "" : Studio.Inside ? "" : "Entre no estúdio para posicionar a cópia.";
+            _hint.text = Tx.T(s.Walk?.UsesRoom != true ? "Precisa da sala do Forge e do modo Andar." : here ? "" : Studio.Inside ? "" : "Entre no estúdio para posicionar a cópia.");
             _hint.style.display = _hint.text == "" ? DisplayStyle.None : DisplayStyle.Flex;
-            _put.text = here ? "Tirar do cenário" : "Posicionar";
+            _put.text = Tx.T(here ? "Tirar do cenário" : "Posicionar");
             _put.SetEnabled(here || m != null && Studio.Inside);
             _all.style.display = here ? DisplayStyle.Flex : DisplayStyle.None;
             if (m != null) m.Watched = here && panel != null && worldBound.width > 0f;
@@ -354,10 +353,10 @@ namespace GodArtz.Forge.Play {
             }
             if (_version != m.Version) Fill();
             _photo.MarkDirtyRepaint();
-            _status.text = m.Count > 1 ? $"Cópia {m.Number} de {m.Count}: {m.MoveName}" : m.MoveName;
-            _note.text = m.Note ?? m.Camera.Note ?? "";
+            _status.text = Tx.T(m.Count > 1 ? $"Cópia {m.Number} de {m.Count}: {m.MoveName}" : m.MoveName);
+            _note.text = Tx.T(m.Note ?? m.Camera.Note ?? "");
             _note.style.display = _note.text == "" ? DisplayStyle.None : DisplayStyle.Flex;
-            _folder.text = "As fotos vão para " + ModelCamera.Folder;
+            _folder.text = Tx.T("As fotos vão para " + ModelCamera.Folder);
             foreach (var (button, on) in _states) button.EnableInClassList("forge-on", on());
             foreach (var (button, on) in _lists) button.EnableInClassList("forge-on", on());
             foreach (var b in _bars) b.Tick();

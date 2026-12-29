@@ -13,6 +13,7 @@ namespace GodArtz.Forge.Play {
         };
 
         private readonly GameObject _go;
+        internal GameObject Thing => _go;
         private readonly Mesh _mesh = new Mesh { name = "Forge objeto", hideFlags = HideFlags.DontSave };
         private readonly Material _paint;
         private readonly Transform[] _bones = new Transform[4];

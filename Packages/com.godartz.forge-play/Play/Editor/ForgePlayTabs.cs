@@ -23,13 +23,13 @@ namespace GodArtz.Forge.Play {
             row.Add(Build(false));
             var both = Wrap(this, null);
             both.Add(_mirror = ForgeTheme.Button("Espelhar mãos", () => { var b = PlaySession.Current?.Body; if (b != null) b.MirrorHands = !b.MirrorHands; }));
-            _mirror.tooltip = "A outra mão repete o próximo gesto";
+            _mirror.tooltip = Tx.T("A outra mão repete o próximo gesto");
             var zero = ForgeTheme.Button("Zerar as duas mãos", () => PlaySession.Current?.Body.ResetHands());
-            zero.tooltip = "Neutro, sem força, solta e sem espelho";
+            zero.tooltip = Tx.T("Neutro, sem força, solta e sem espelho");
             both.Add(zero);
             var test = ForgeTheme.Button("TESTE / Test Animations", library);
             test.AddToClassList("forge-test--on");
-            test.tooltip = "Movimentos de teste. Apenas no Forge";
+            test.tooltip = Tx.T("Movimentos de teste. Apenas no Forge");
             both.Add(test);
             Add(ForgeTheme.Text("Força é o quanto o gatilho está apertado. Animações do punho costumam usar.", "forge-hint"));
             Add(_why);
@@ -48,15 +48,15 @@ namespace GodArtz.Forge.Play {
                 var cell = new VisualElement();
                 cell.AddToClassList("forge-half");
                 cell.Add(hand.buttons[i] = ForgeTheme.Button("", () => PlaySession.Current?.Body.SetGesture(left, g)));
-                hand.buttons[i].tooltip = $"Shift {(left ? "esquerdo" : "direito")} + F{i + 1}, andando";
+                hand.buttons[i].tooltip = Tx.T($"Shift {(left ? "esquerdo" : "direito")} + F{i + 1}, andando");
                 grid.Add(cell);
             }
-            hand.weight = new Slider("Força", 0f, 1f) { showInputField = true };
+            hand.weight = new Slider(Tx.T("Força"), 0f, 1f) { showInputField = true };
             hand.weight.AddToClassList("forge-short");
             hand.weight.RegisterValueChangedCallback(e => PlaySession.Current?.Body.SetGestureWeight(left, e.newValue));
             box.Add(hand.weight);
             box.Add(hand.locked = ForgeTheme.Button("", () => { var b = PlaySession.Current?.Body; b?.Lock(left, !b.IsLocked(left)); }));
-            hand.locked.tooltip = "A mão fica como está, mesmo com o teclado";
+            hand.locked.tooltip = Tx.T("A mão fica como está, mesmo com o teclado");
             _hands.Add(hand);
             return box;
         }
@@ -68,19 +68,19 @@ namespace GodArtz.Forge.Play {
             foreach (var h in _hands) {
                 var now = s.Body.Gesture(h.left);
                 var locked = s.Body.IsLocked(h.left);
-                h.title.text = Describe(s, h.left);
+                h.title.text = Tx.T(Describe(s, h.left));
                 for (var i = 0; i < h.buttons.Length; i++) {
-                    h.buttons[i].text = (i == now ? "✓ " : "") + BodyStates.GestureNames[i];
+                    h.buttons[i].text = Tx.T((i == now ? "✓ " : "") + BodyStates.GestureNames[i]);
                     h.buttons[i].EnableInClassList("forge-on", i == now);
                     h.buttons[i].SetEnabled(!locked);
                 }
                 h.weight.SetValueWithoutNotify(s.Body.GestureWeight(h.left));
                 h.weight.SetEnabled(!locked);
-                h.locked.text = locked ? "✓ Mão travada" : "Travar mão";
+                h.locked.text = Tx.T(locked ? "✓ Mão travada" : "Travar mão");
                 h.locked.EnableInClassList("forge-on", locked);
             }
             _mirror.EnableInClassList("forge-on", s.Body.MirrorHands);
-            _mirror.text = (s.Body.MirrorHands ? "✓ " : "") + "Espelhar mãos";
+            _mirror.text = Tx.T((s.Body.MirrorHands ? "✓ " : "") + "Espelhar mãos");
             _why.Show(s, "GestureLeft", "GestureRight");
         }
     }
@@ -107,11 +107,11 @@ namespace GodArtz.Forge.Play {
             State(now, "Pose IK", s => s.Body.IKPose, (s, v) => s.Body.IKPose = v);
 
             var mirrors = Wrap(this, "Espelhos e câmera (só andando)");
-            State(mirrors, "Pessoal", s => s.Walk?.PersonalMirrorOn ?? false, (s, _) => s.Walk?.TogglePersonalMirror()).tooltip = "À sua frente, acompanha você (M)";
-            State(mirrors, "Facial", s => s.Walk?.FaceMirrorOn ?? false, (s, _) => s.Walk?.ToggleFaceMirror()).tooltip = "Seu rosto na tela (N liga, F4 troca o tamanho)";
-            State(mirrors, "Da sala", s => s.Walk?.RoomMirrorOn ?? false, (s, _) => s.Walk?.ToggleRoomMirror()).tooltip = "O espelho da parede da sala de teste";
+            State(mirrors, "Pessoal", s => s.Walk?.PersonalMirrorOn ?? false, (s, _) => s.Walk?.TogglePersonalMirror()).tooltip = Tx.T("À sua frente, acompanha você (M)");
+            State(mirrors, "Facial", s => s.Walk?.FaceMirrorOn ?? false, (s, _) => s.Walk?.ToggleFaceMirror()).tooltip = Tx.T("Seu rosto na tela (N liga, F4 troca o tamanho)");
+            State(mirrors, "Da sala", s => s.Walk?.RoomMirrorOn ?? false, (s, _) => s.Walk?.ToggleRoomMirror()).tooltip = Tx.T("O espelho da parede da sala de teste");
 
-            State(mirrors, "Câmera", s => s.Walk?.CameraOn ?? false, (s, _) => s.Walk?.ToggleCamera()).tooltip = "Câmera de fotos (menu R, Tools, Camera)";
+            State(mirrors, "Câmera", s => s.Walk?.CameraOn ?? false, (s, _) => s.Walk?.ToggleCamera()).tooltip = Tx.T("Câmera de fotos (menu R, Tools, Camera)");
 
             Add(_mirrors);
 
@@ -127,7 +127,7 @@ namespace GodArtz.Forge.Play {
             Posture(posture, "Em pé", 1f);
             Posture(posture, "Agachado", BodyStates.CrouchUpright);
             Posture(posture, "Deitado", BodyStates.ProneUpright);
-            Add(_upright = new Slider("Postura", 0f, 1f) { showInputField = true, tooltip = "Parâmetro Upright" });
+            Add(_upright = new Slider(Tx.T("Postura"), 0f, 1f) { showInputField = true, tooltip = Tx.T("Parâmetro Upright") });
             _upright.AddToClassList("forge-short");
             _upright.RegisterValueChangedCallback(e => PlaySession.Current?.Params.Set(BuiltinParams.Upright, e.newValue, Source));
 
@@ -152,7 +152,7 @@ namespace GodArtz.Forge.Play {
             for (var i = 1; i <= BodyStates.EmoteNames.Length; i++) {
                 var v = i;
                 var b = State(_emotes, i.ToString(), s => Mathf.Approximately(s.Params.Get("VRCEmote"), v), (s, on) => s.Params.Set("VRCEmote", on ? v : 0, Source));
-                b.tooltip = "No avatar padrão: " + BodyStates.EmoteNames[i - 1];
+                b.tooltip = Tx.T("No avatar padrão: " + BodyStates.EmoteNames[i - 1]);
             }
             Add(_noEmotes = ForgeTheme.Text("", "forge-hint"));
         }
@@ -165,7 +165,7 @@ namespace GodArtz.Forge.Play {
         }
 
         private void Param(VisualElement parent, string text, string name) =>
-            State(parent, text, s => s.Params.Get(name) != 0f, (s, v) => s.Params.Set(name, v ? 1f : 0f, Source)).tooltip = "Parâmetro " + name;
+            State(parent, text, s => s.Params.Get(name) != 0f, (s, v) => s.Params.Set(name, v ? 1f : 0f, Source)).tooltip = Tx.T("Parâmetro " + name);
 
         private void Speed(VisualElement parent, string text, float x, float z) =>
             State(parent, text, s => Mathf.Approximately(s.Params.Get(BuiltinParams.VelocityX), x) && Mathf.Approximately(s.Params.Get(BuiltinParams.VelocityZ), z),
@@ -177,12 +177,12 @@ namespace GodArtz.Forge.Play {
         public override void Bind(PlaySession s) {
             if (s == null) return;
             _eyes.SetEnabled(s.Eyes.Available);
-            _eyes.tooltip = s.Eyes.Available ? "Usa o Eye Look do avatar" : "O Eye Look está desligado no avatar";
+            _eyes.tooltip = Tx.T(s.Eyes.Available ? "Usa o Eye Look do avatar" : "O Eye Look está desligado no avatar");
             var has = s.Params.Find("VRCEmote") != null;
             _emotes.SetEnabled(has);
-            _noEmotes.text = has
+            _noEmotes.text = Tx.T(has
                 ? "Os emotes padrão do SDK são só uma pose parada no Unity; no jogo eles se mexem."
-                : "Este avatar não tem o parâmetro VRCEmote.";
+                : "Este avatar não tem o parâmetro VRCEmote.");
         }
 
         public override void Tick(PlaySession s) {
@@ -214,7 +214,7 @@ namespace GodArtz.Forge.Play {
             search.style.width = StyleKeyword.Auto;
             search.RegisterValueChangedCallback(e => { _search = e.newValue ?? ""; Filter(); });
             bar.Add(search);
-            var filter = new DropdownField(Filters.ToList(), 0);
+            var filter = Tx.Drop(new DropdownField(Filters.ToList(), 0));
             filter.RegisterValueChangedCallback(_ => { _filter = filter.index; Filter(); });
             bar.Add(filter);
             Add(bar);
@@ -247,7 +247,7 @@ namespace GodArtz.Forge.Play {
                 _shown.AddRange(_session.Params.All
                     .Where(p => Wanted(p) && (_search == "" || p.name.IndexOf(_search, StringComparison.OrdinalIgnoreCase) >= 0))
                     .OrderBy(p => !p.UsedByAnimator));
-                _count.text = $"{_shown.Count} de {_known} · {_session.Params.SyncedBits}/256 bits sincronizados";
+                _count.text = Tx.T($"{_shown.Count} de {_known} · {_session.Params.SyncedBits}/256 bits sincronizados");
             }
             _list.RefreshItems();
         }
@@ -268,6 +268,7 @@ namespace GodArtz.Forge.Play {
             public ParamRow() {
                 AddToClassList("forge-param");
                 Add(_name = ForgeTheme.Text("", "forge-param-name"));
+                _name.name = Tx.Own;
                 Add(_who = ForgeTheme.Text("", "forge-param-who"));
                 var box = new VisualElement();
                 box.AddToClassList("forge-param-value");
@@ -287,9 +288,9 @@ namespace GodArtz.Forge.Play {
             public void Show(ForgeParam p) {
                 _param = p;
                 _name.text = p.name;
-                _name.tooltip = p.name
+                _name.tooltip = Tx.T(p.name
                     + (p.builtin ? "\nControlado pelo VRChat" : p.synced ? "\nSincronizado" : p.declared ? "\nSó local" : "\nInterno do Animator (fora da lista do avatar)")
-                    + (p.UsedByAnimator ? "" : "\nNenhuma camada usa");
+                    + (p.UsedByAnimator ? "" : "\nNenhuma camada usa"));
                 _name.style.opacity = p.UsedByAnimator ? 1f : 0.55f;
                 _bool.style.display = p.type == PType.Bool || p.type == PType.Trigger ? DisplayStyle.Flex : DisplayStyle.None;
                 _int.style.display = p.type == PType.Int ? DisplayStyle.Flex : DisplayStyle.None;
@@ -311,7 +312,7 @@ namespace GodArtz.Forge.Play {
                 if (v < _float.lowValue) _float.lowValue = v;
                 if (v > _float.highValue) _float.highValue = v;
                 _float.SetValueWithoutNotify(v);
-                _who.text = _param.DrivenByAnimation ? "Animação" : _param.lastSource;
+                _who.text = Tx.T(_param.DrivenByAnimation ? "Animação" : _param.lastSource);
             }
         }
     }
@@ -327,7 +328,7 @@ namespace GodArtz.Forge.Play {
             Add(_shapes);
             var animator = Wrap(this, "Avatar fora de vista");
             animator.Add(_suspend = ForgeTheme.Button("", () => { var r = PlaySession.Current?.Rig; if (r != null) r.Suspended = !r.Suspended; }));
-            _suspend.tooltip = "O jogo para de animar quem ninguém vê. Suspenda, mude algo no menu e retome para ver se o avatar se acerta.";
+            _suspend.tooltip = Tx.T("O jogo para de animar quem ninguém vê. Suspenda, mude algo no menu e retome para ver se o avatar se acerta.");
             Add(ForgeTheme.Text("Camadas", "forge-section"));
             Add(_layers = new VisualElement());
             _tracking = Wrap(this, "Controle do corpo (claro = animação)");
@@ -338,9 +339,9 @@ namespace GodArtz.Forge.Play {
         }
 
         public override void Tick(PlaySession s) {
-            _summary.text = $"{s.PhysBones} PhysBones · {s.Receivers} contatos · {s.Raycasts} raycasts · custo do Forge {s.CostMs:0.000} ms por quadro";
+            _summary.text = Tx.T($"{s.PhysBones} PhysBones · {s.Receivers} contatos · {s.Raycasts} raycasts · custo do Forge {s.CostMs:0.000} ms por quadro");
             _shapes.Tick(s);
-            _suspend.text = s.Rig.Suspended ? "✓ Suspenso: clique para retomar" : "Suspender o Animator";
+            _suspend.text = Tx.T(s.Rig.Suspended ? "✓ Suspenso: clique para retomar" : "Suspender o Animator");
             _suspend.EnableInClassList("forge-on", s.Rig.Suspended);
             while (_layers.childCount < s.Rig.layers.Count) _layers.Add(new LayerRow());
             while (_layers.childCount > s.Rig.layers.Count) _layers.RemoveAt(_layers.childCount - 1);
@@ -352,8 +353,8 @@ namespace GodArtz.Forge.Play {
                 Chip((Label)_tracking[i], PartName(parts[i].Key), parts[i].Value == VRC_AnimatorTrackingControl.TrackingType.Animation);
             Chip((Label)_tracking[parts.Count], s.Behaviours.LocomotionDisabled ? "Andar bloqueado" : "Andar livre", s.Behaviours.LocomotionDisabled);
 
-            _events.text = Lines(s.Events.Select(e => $"{e.topic}: {e.text}" + (e.count > 1 ? $" (×{e.count})" : "")));
-            _history.text = Lines(s.Params.History.Select(h => $"{h.param}: {h.from:0.##} → {h.to:0.##} ({h.source})"));
+            _events.text = Tx.T(Lines(s.Events.Select(e => $"{e.topic}: {e.text}" + (e.count > 1 ? $" (×{e.count})" : ""))));
+            _history.text = Tx.T(Lines(s.Params.History.Select(h => $"{h.param}: {h.from:0.##} → {h.to:0.##} ({h.source})")));
         }
 
         private static string Lines(IEnumerable<string> all) {
@@ -362,7 +363,7 @@ namespace GodArtz.Forge.Play {
         }
 
         private static void Chip(Label l, string text, bool on) {
-            l.text = text;
+            l.text = Tx.T(text);
             l.EnableInClassList("forge-chip--on", on);
         }
 
@@ -389,9 +390,9 @@ namespace GodArtz.Forge.Play {
                 Add(_weight = ForgeTheme.Text("", "forge-chip"));
             }
             public void Show(AvatarRig.Layer l, float weight) {
-                _name.text = l.type + (l.isDefault ? " (padrão do VRChat)" : "");
-                _name.tooltip = l.controllerName;
-                _weight.text = weight.ToString("0.00");
+                _name.text = Tx.T(l.type + (l.isDefault ? " (padrão do VRChat)" : ""));
+                _name.tooltip = Tx.T(l.controllerName);
+                _weight.text = Tx.T(weight.ToString("0.00"));
                 _weight.EnableInClassList("forge-chip--on", weight > 0f);
             }
         }

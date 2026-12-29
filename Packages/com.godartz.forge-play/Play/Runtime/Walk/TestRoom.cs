@@ -332,7 +332,7 @@ namespace GodArtz.Forge.Play {
             sign.transform.localPosition = at;
             sign.transform.localRotation = flat ?? Quaternion.Euler(0f, turn, 0f);
             sign.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            sign.text = text;
+            sign.text = Tx.T(text);
             sign.fontSize = 90;
             sign.characterSize = size;
             sign.anchor = TextAnchor.MiddleCenter;

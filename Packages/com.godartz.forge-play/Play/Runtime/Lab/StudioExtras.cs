@@ -17,6 +17,7 @@ namespace GodArtz.Forge.Play {
         private readonly Transform _root;
         private readonly List<Object> _made = new List<Object>();
         private GameObject _rain, _burst, _table, _roof;
+        internal GameObject Table => _table != null && _table.activeSelf ? _table : null;
         private Material _wet, _fire, _wall, _lamp;
         private Vector3 _size;
 

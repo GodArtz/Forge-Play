@@ -10,12 +10,12 @@ namespace GodArtz.Forge.Play {
         private readonly Knob _knob;
         private readonly Slider _bar;
         private readonly Label _value;
-        private readonly Button _on;
+        private readonly Button _on, _reset;
 
         public KnobRow(Knob k, string name = null) {
             _knob = k;
             AddToClassList("forge-row");
-            _bar = new Slider(name ?? k.name, k.min, k.max) { tooltip = (k.tip != null ? k.tip + ". " : "") + $"De {k.Say(k.min)} a {k.Say(k.max)}" };
+            _bar = new Slider(Tx.T(name ?? k.name), k.min, k.max) { tooltip = Tx.T((k.tip != null ? k.tip + ". " : "") + $"De {k.Say(k.min)} a {k.Say(k.max)}" )};
             _bar.AddToClassList("forge-grow");
             _bar.RegisterValueChangedCallback(e => k.set(e.newValue));
             Add(_bar);
@@ -24,16 +24,18 @@ namespace GodArtz.Forge.Play {
             _value.style.unityTextAlign = TextAnchor.MiddleRight;
             Add(_value);
             if (k.on != null) Add(_on = ForgeTheme.Button("Ligado", () => k.turn(!k.on())));
-            var reset = ForgeTheme.Button("↺", k.Reset);
-            reset.tooltip = "Voltar ao padrão";
-            Add(reset);
+            _reset = ForgeTheme.Button("↺", k.Reset);
+            _reset.tooltip = Tx.T("Voltar ao padrão");
+            Add(_reset);
         }
 
         public void Tick() {
             _bar.SetValueWithoutNotify(_knob.get());
             var text = _knob.Say(_knob.get());
-            if (_value.text != text) _value.text = text;
+            Tx.Put(_value, text);
             _on?.EnableInClassList("forge-on", _knob.on());
+            // Aceso só quando há o que voltar.
+            _reset.SetEnabled(_knob.Changed);
         }
     }
 
@@ -107,7 +109,7 @@ namespace GodArtz.Forge.Play {
         }
 
         private Foldout Fold(string title) {
-            var f = new Foldout { text = title, value = SessionState.GetBool("GodArtz.Forge.Play.Fold." + title, false) };
+            var f = new Foldout { text = Tx.T(title), value = SessionState.GetBool("GodArtz.Forge.Play.Fold." + title, false) };
             f.RegisterValueChangedCallback(e => { if (e.target == f) SessionState.SetBool("GodArtz.Forge.Play.Fold." + title, e.newValue); });
             Add(f);
             return f;
@@ -115,7 +117,7 @@ namespace GodArtz.Forge.Play {
 
         private Button State(VisualElement parent, string text, string tip, Func<bool> on, Action click) {
             var b = ForgeTheme.Button(text, click);
-            b.tooltip = tip;
+            b.tooltip = Tx.T(tip);
             parent.Add(b);
             _states.Add((b, on));
             return b;
@@ -140,11 +142,11 @@ namespace GodArtz.Forge.Play {
             foreach (var b in _bars) b.Tick();
             foreach (var b in _walking) b.SetEnabled(w != null);
             _copy.style.display = s.Others == null ? DisplayStyle.Flex : DisplayStyle.None;
-            _personal.text = w == null ? "Só no modo Andar" : "Reflexo: " + Size(w.PersonalPixels);
-            _face.text = w == null ? "Só no modo Andar" : (Mirrors.Streaming ? "Transmitindo · " : "") + (w.FacePixels == 0 ? "Rosto: desligado, sem custo" : $"Rosto: {w.FacePixels} × {w.FacePixels} px");
-            _room.text = $"Vale para o mais perto de você: {Mirrors.SpotNames[Mirrors.Spot].ToLowerInvariant()}. Reflexo: {(w == null ? "só no modo Andar" : Size(w.RoomPixels))}. Os mesmos botões ficam ao lado de cada espelho.";
+            _personal.text = Tx.T(w == null ? "Só no modo Andar" : "Reflexo: " + Size(w.PersonalPixels));
+            _face.text = Tx.T(w == null ? "Só no modo Andar" : (Mirrors.Streaming ? "Transmitindo · " : "") + (w.FacePixels == 0 ? "Rosto: desligado, sem custo" : $"Rosto: {w.FacePixels} × {w.FacePixels} px"));
+            _room.text = Tx.T($"Vale para o mais perto de você: {Mirrors.SpotNames[Mirrors.Spot].ToLowerInvariant()}. Reflexo: {(w == null ? "só no modo Andar" : Size(w.RoomPixels))}. Os mesmos botões ficam ao lado de cada espelho.");
             var at = MenuSettings.At;
-            _menu.text = $"X {at.x * 100f:0.0}% · Y {at.y * 100f:0.0}%. Fica neste computador, para qualquer avatar.";
+            _menu.text = Tx.T($"X {at.x * 100f:0.0}% · Y {at.y * 100f:0.0}%. Fica neste computador, para qualquer avatar.");
         }
     }
 

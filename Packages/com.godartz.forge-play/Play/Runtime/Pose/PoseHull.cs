@@ -332,10 +332,13 @@ namespace GodArtz.Forge.Play {
         /// <param name="pure">A pose sem o que foi mudado à mão. O que nela já encosta é de propósito. Null: não há pose por baixo.</param>
         /// <param name="camera">Onde está a câmera, no espaço do avatar. Null: ninguém está fotografando.</param>
         /// <param name="eyes">Onde estão os olhos. Null: na frente da cabeça.</param>
+        /// <param name="power">0 só tira os defeitos; daí até 1, a pose fica cada vez mais solta. 0,6 é o normal.</param>
         /// <returns>O que foi corrigido.</returns>
-        public List<string> Fix(HashSet<Bone> mine, Func<Bone, Quaternion> pure, Vector3 pureHips, Vector3? camera, Vector3? eyes = null) {
+        public List<string> Fix(HashSet<Bone> mine, Func<Bone, Quaternion> pure, Vector3 pureHips, Vector3? camera, Vector3? eyes = null, float power = 0.6f) {
             Measure();
             var said = new List<string>();
+            // Um clique resolve tudo o que dá: sobre o próprio resultado não há o que fazer.
+            if (_done != null && _done.Matches(this, power, camera)) return said;
             var start = new Dictionary<Bone, Quaternion>(_start);
             var (hips, first) = (_hipsLocal, _first);
             var (both, soft, was) = (Both, _soft, (float[,])_was.Clone());
@@ -345,13 +348,22 @@ namespace GodArtz.Forge.Play {
             _soft = SoftFix;
             Array.Clear(_was, 0, _was.Length);
             (float low, float off) usual = (float.NaN, 0f);
+            var loosens = power > 0.02f;
+            _loose = loosens ? 0.6f / power : 1f;
+            _room = loosens ? Mathf.Clamp(0.06f * _loose, 0.03f, 0.13f) : 0.13f;
+            _crouch = false;
+            Shape shape = null;
+            var stands = false;
             if (pure != null) {
                 foreach (var b in _order) _bones[b].localRotation = pure(b);
                 _bones[Bone.Hips].localPosition = pureHips;
                 Remember();
                 // Quem só está ao lado não faz parte da pose.
                 if (!Near) for (var i = 0; i < _joints.Count; i++) _was[i, Guest_] = 0f;
+                stands = Stands(leg);
+                _crouch = loosens && stands;
                 usual = (Lowest(), Off(leg, out _));
+                shape = Measured();
             }
             Restore();
             try {
@@ -369,9 +381,27 @@ namespace GodArtz.Forge.Play {
                     }
                     return count;
                 }
+                _aloft = Lifted(leg);
+                if (_aloft != null) (_aloftUpper, _aloftLower, _aloftEnd) = (_bones[_aloft.upper].rotation, _bones[_aloft.lower].rotation, _bones[_aloft.end].rotation);
+                bool Moved(Bone b) => mine.Contains(b) || Quaternion.Angle(_bones[b].localRotation, start[b]) > 0.1f;
                 var bent = Ease(mine.Contains);
                 if (bent > 0) said.Add(bent == 1 ? "uma junta passava do natural" : bent + " juntas passavam do natural");
                 Mark();
+                if (loosens && shape != null) {
+                    // Soltar uma junta pode forçar outra: repete até assentar.
+                    for (var round = 0; round < 4; round++) {
+                        var last_ = _order.ConvertAll(b => _bones[b].localRotation);
+                        var more = new List<string>();
+                        Organic(shape, stands, mine.Contains, more);
+                        Mark();
+                        foreach (var t in more) if (!said.Contains(t)) said.Add(t);
+                        if (Ease(Moved) > 0) Mark();
+                        var step = 0f;
+                        for (var i = 0; i < last_.Count; i++) step = Mathf.Max(step, Quaternion.Angle(_bones[_order[i]].localRotation, last_[i]));
+                        if (step < 1f) break;
+                    }
+                }
+                if (Holds) Allow();
                 Ground(leg, usual.low, said);
                 Part_(said);
                 Balance(leg, usual.off, said);
@@ -379,13 +409,18 @@ namespace GodArtz.Forge.Play {
                 // Arrumar uma coisa pode ter encostado outra.
                 Part_(null);
                 // E o que saiu do lugar pode ter torcido uma junta: um clique só resolve tudo.
-                bool Moved(Bone b) => mine.Contains(b) || Quaternion.Angle(_bones[b].localRotation, start[b]) > 0.1f;
                 for (var pass = 0; pass < 2 && Ease(Moved) > 0; pass++) Part_(null);
                 // Pousar a mão pode torcer o pulso outra vez: fica o natural sempre que ele não atravessa nada.
                 var touch = Cross(-1, out _, out _, out _);
                 var last = _order.ConvertAll(b => _bones[b].localRotation);
                 if (Ease(Moved) > 0 && Cross(-1, out _, out _, out _) > Mathf.Max(0f, touch))
                     for (var i = 0; i < last.Count; i++) _bones[_order[i]].localRotation = last[i];
+                if (Holds) {
+                    // O tronco leva os braços e o letreiro juntos: entre eles nada muda.
+                    foreach (var b in _order) if (PoseEditor.IsFinger(b) || b == Bone.LeftShoulder || b == Bone.RightShoulder || _joints.Exists(j => j.arm && (j.upper == b || j.lower == b || j.end == b))) _bones[b].localRotation = start[b];
+                    Allow();
+                    said.RemoveAll(t => t.StartsWith("o braço") || t.StartsWith("a mão"));
+                }
                 // Deu no mesmo lugar: é o melhor que esta pose permite, e não há o que anunciar.
                 var far = Vector3.Distance(_bones[Bone.Hips].localPosition, hips) > leg * 0.01f ? 90f : 0f;
                 foreach (var b in _order) far = Mathf.Max(far, Quaternion.Angle(_bones[b].localRotation, start[b]));
@@ -394,13 +429,48 @@ namespace GodArtz.Forge.Play {
                     foreach (var k in start) _bones[k.Key].localRotation = k.Value;
                     _bones[Bone.Hips].localPosition = hips;
                 }
+                _done = new Done(this, power, camera);
                 if (Cross(-1, out _, out var left, out _) > 0f) said.Add(Called(_joints[left]) + " ainda encosta: arraste um pouco para fora");
             } finally {
                 foreach (var k in start) _start[k.Key] = k.Value;
                 (_hipsLocal, _first, Both, _soft, _give) = (hips, first, both, soft, 0f);
+                (_loose, _room, _crouch, _aloft) = (1f, 0.13f, false, null);
                 Array.Copy(was, _was, was.Length);
             }
             return said;
+        }
+
+        /// <summary>O corpo como a última correção o deixou.</summary>
+        private sealed class Done {
+            private readonly Dictionary<Bone, Quaternion> _turns = new Dictionary<Bone, Quaternion>();
+            private readonly Vector3 _hips;
+            private readonly Vector3? _camera;
+            private readonly float _power;
+
+            public Done(PoseBody b, float power, Vector3? camera) {
+                foreach (var k in b._order) _turns[k] = b._bones[k].localRotation;
+                (_hips, _camera, _power) = (b._bones[Bone.Hips].localPosition, camera, power);
+            }
+
+            public bool Matches(PoseBody b, float power, Vector3? camera) {
+                if (Mathf.Abs(power - _power) > 0.001f || (camera == null) != (_camera == null) || camera is { } c && Vector3.Distance(c, _camera.Value) > c.magnitude * 0.01f) return false;
+                if (Vector3.Distance(b._hipsLocal, _hips) > _hips.magnitude * 0.002f) return false;
+                foreach (var k in _turns) if (!b._start.TryGetValue(k.Key, out var q) || Quaternion.Angle(q, k.Value) > 0.5f) return false;
+                return true;
+            }
+        }
+
+        private Done _done;
+        private Quaternion _aloftUpper, _aloftLower, _aloftEnd;
+
+        /// <summary>As mãos num letreiro não saem dele: o que os braços já encostam pode continuar.</summary>
+        private void Allow() {
+            Spots();
+            for (var i = 0; i < _joints.Count; i++)
+                for (var kind = 0; kind < Mirror_; kind++) {
+                    if (!_joints[i].arm && (kind < Limbs_ || kind - Limbs_ >= _joints.Count || !_joints[kind - Limbs_].arm)) continue;
+                    for (var k = 0; k < Samples; k++) _was[i, kind] = Mathf.Max(_was[i, kind], Into(i, k, kind, out _) + _round * 0.1f);
+                }
         }
 
         private Vector3 _head0;
@@ -499,14 +569,20 @@ namespace GodArtz.Forge.Play {
                 Mark();
                 moved = true;
             }
-            if (moved) said.Add("o corpo estava caindo");
+            if (moved) said.Add("o peso volta para cima dos pés");
+        }
+
+        /// <summary>Em pé, com um pé no chão: nem sentado, nem deitado, nem no ar.</summary>
+        private bool Stands(float leg) {
+            var low = Lowest();
+            return _joints.Count >= 4 && _bones[Bone.Hips].position.y - low >= leg * 0.62f && low <= leg * 0.12f;
         }
 
         /// <summary>Quanto o peso está fora do apoio dos pés, e para onde fica o apoio.</summary>
         private float Off(float leg, out Vector3 back) {
             back = Vector3.zero;
             var low = Lowest();
-            if (_joints.Count < 4 || _bones[Bone.Hips].position.y - low < leg * 0.62f || low > leg * 0.12f) return 0f;
+            if (_joints.Count < 4 || _bones[Bone.Hips].position.y - low < leg * (_crouch ? 0.25f : 0.62f) || low > leg * 0.12f) return 0f;
             var feet = new List<Vector3>();
             foreach (var b in new[] { Bone.LeftToes, Bone.RightToes, Bone.LeftFoot, Bone.RightFoot }) if (Has(b) && Sole(b) < low + leg * 0.07f) feet.Add(new Vector3(_bones[b].position.x, 0f, _bones[b].position.z));
             var at = Mass();
@@ -518,7 +594,7 @@ namespace GodArtz.Forge.Play {
                 if ((p - at).sqrMagnitude < (near - at).sqrMagnitude) near = p;
             }
             back = (near - at).normalized;
-            return (at - near).magnitude - leg * 0.13f;
+            return (at - near).magnitude - leg * _room;
         }
 
         /// <summary>Centro do peso, com o peso médio de cada parte de uma pessoa.</summary>

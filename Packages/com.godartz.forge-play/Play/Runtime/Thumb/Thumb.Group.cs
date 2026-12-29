@@ -44,7 +44,7 @@ namespace GodArtz.Forge.Play {
         }
 
         /// <summary>Tudo o que está à vista. A moldura fica fora: ela é do tamanho da foto.</summary>
-        public static void ChooseAll(params ThumbKind[] kinds) => Choose(Pieces.Where(p => kinds.Length == 0 ? p.kind != ThumbKind.Frame : kinds.Contains(p.kind)));
+        public static void ChooseAll(params ThumbKind[] kinds) => Choose(Pieces.Where(p => !p.locked && (kinds.Length == 0 ? p.kind != ThumbKind.Frame : kinds.Contains(p.kind))));
 
         /// <summary>Quem estava escolhido, pela ordem: serve para a mesma folha lida de novo.</summary>
         private static int[] Marked() => _selected == null ? Array.Empty<int>() : new[] { _pieces.IndexOf(_selected) }.Concat(Others.Select(p => _pieces.IndexOf(p))).ToArray();
@@ -57,9 +57,10 @@ namespace GodArtz.Forge.Play {
 
         /// <summary>Apaga as escolhidas, num passo só.</summary>
         public static void Erase() {
-            if (_selected == null) return;
+            var gone = Chosen.Where(p => !p.locked).ToList();
+            if (gone.Count == 0) return;
             Before(null);
-            foreach (var p in Chosen.ToList()) _pieces.Remove(p);
+            foreach (var p in gone) _pieces.Remove(p);
             Selected = null;
             Writing = false;
             Changed();
@@ -79,7 +80,7 @@ namespace GodArtz.Forge.Play {
                 p.x = Mathf.Min(p.x + 60f, 1560f);
                 p.y = Mathf.Min(p.y + 60f, 1160f);
                 if (p.kind == ThumbKind.Text) p.id = "";
-                p.mine = true;
+                (p.mine, p.locked) = (true, false);
                 p.stamp = ++_count;
                 _pieces.Add(p);
                 made.Add(p);
@@ -135,7 +136,7 @@ namespace GodArtz.Forge.Play {
         public static void SameSize() {
             if (!Grouped || Measure == null) return;
             var high = High(_selected);
-            var to = Chosen.Where(p => p != _selected && p.kind != ThumbKind.Frame).ToDictionary(p => p, High);
+            var to = Chosen.Where(p => p != _selected && p.kind != ThumbKind.Frame && !p.locked).ToDictionary(p => p, High);
             if (high < 1f || to.Count == 0 || to.Values.Any(h => h < 1f)) return;
             Before(null);
             foreach (var t in to) {
@@ -168,7 +169,7 @@ namespace GodArtz.Forge.Play {
 
         /// <summary>Alinha as escolhidas entre si. Uma só se alinha com a margem segura da foto.</summary>
         public static void Align(int side) {
-            var all = Chosen.Where(p => p.kind != ThumbKind.Frame).ToList();
+            var all = Chosen.Where(p => p.kind != ThumbKind.Frame && !p.locked).ToList();
             if (all.Count == 0 || Measure == null) return;
             var to = all.Count > 1 ? Around(all) : new Rect(96f, 72f, 1408f, 1056f);
             Before(null);
@@ -189,7 +190,7 @@ namespace GodArtz.Forge.Play {
         public static void Spread(bool down) {
             float Low(Rect r) => down ? r.yMin : r.xMin;
             float Long(Rect r) => down ? r.height : r.width;
-            var all = Chosen.Where(p => p.kind != ThumbKind.Frame).Select(p => (p, r: Around(p))).OrderBy(q => down ? q.r.center.y : q.r.center.x).ToList();
+            var all = Chosen.Where(p => p.kind != ThumbKind.Frame && !p.locked).Select(p => (p, r: Around(p))).OrderBy(q => down ? q.r.center.y : q.r.center.x).ToList();
             if (all.Count < 3 || Measure == null) return;
             Before(null);
             var last = all[all.Count - 1].r;

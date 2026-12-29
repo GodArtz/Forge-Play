@@ -90,7 +90,7 @@ namespace GodArtz.Forge.Play {
             Put(_tabs[0], ref x, 420f, "Espelhar", "Troca o lado: o que o braço direito fazia passa para o esquerdo", () => model.Flipped = !model.Flipped, () => model.Present && model.Flipped, 272f, 60f);
             _page.Switch();
             var keep = Text(_tabs[0], 0f, 486f, 126f, 54f);
-            keep.text = "Guardar:";
+            keep.text = Tx.T("Guardar:");
             x = 126f;
             foreach (var (part, name, note) in StudioModel.VaryParts) Put(_tabs[0], ref x, 486f, name, note + ": aceso, fica como está na próxima variação", () => model.ToggleKept(part), () => (model.Kept & part) != 0, 121f, 54f, 23f);
             x = 0f;
@@ -116,7 +116,7 @@ namespace GodArtz.Forge.Play {
                 _cards[i].text = Cell(_tabs[1], i, 5, 0f, "", "Expressão pelo Face Tracking do avatar. De novo, solta", () => { if (k < model.Cards.Count) model.Express(model.Cards[k]); }, () => k < model.Cards.Count && model.Card == model.Cards[k]);
             }
             _noFace = Text(_tabs[1], 0f, 0f, Wide);
-            _noFace.text = "Este avatar não tem Face Tracking: use o gesto dele ou as formas do rosto, abaixo.";
+            _noFace.text = Tx.T("Este avatar não tem Face Tracking: use o gesto dele ou as formas do rosto, abaixo.");
             _noFace.style.unityTextAlign = TextAnchor.MiddleLeft;
             WallPage.Line(_tabs[1], "Expressão do gesto do avatar", 28f, 0f, 432f, 460f, 56f, FontStyle.Bold);
             x = 472f;

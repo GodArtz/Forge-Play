@@ -78,8 +78,8 @@ namespace GodArtz.Forge.Play {
             _say = look.sound;
             // A frase é curta: fica pronta enquanto a tela fecha.
             if (_say != null) _tunes.Get(RoomTunes.Pass + _say);
-            _title.text = look.title;
-            _note.text = look.note;
+            _title.text = Tx.T(look.title);
+            _note.text = Tx.T(look.note);
             _material.SetColor("_Body", look.body.linear);
             _material.SetColor("_Light", look.light.linear);
             _stage = 1;

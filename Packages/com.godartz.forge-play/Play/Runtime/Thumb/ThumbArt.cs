@@ -25,8 +25,8 @@ namespace GodArtz.Forge.Play {
     internal static class ThumbArt {
         public const float Wide = 1600f, High = 1200f;
 
-        public static readonly string[] Frames = { "Linha", "Dupla", "Cantos", "Arredondada", "Instantânea", "Cyber", "Neon", "Filme", "Fofa", "Diagonal" };
-        public static readonly string[] Bands = { "Faixa", "Inclinada", "Fita", "Fumê baixo", "Fumê alto", "Fumê esq.", "Fumê dir.", "Caixa", "Rasgada", "Setas" };
+        public static readonly string[] Frames = { "Linha", "Dupla", "Cantos", "Arredondada", "Instantânea", "Cyber", "Neon", "Filme", "Fofa", "Diagonal", "Pixel", "Arco" };
+        public static readonly string[] Bands = { "Faixa", "Inclinada", "Fita", "Fumê baixo", "Fumê alto", "Fumê esq.", "Fumê dir.", "Caixa", "Rasgada", "Setas", "Pincel", "Etiqueta" };
         public static readonly string[] Shapes = { "Círculo", "Anel", "Quadrado", "Triângulo", "Losango", "Hexágono", "Estrela", "Coração", "Raio", "Lua", "Cruz", "Linha" };
         public static readonly string[] Stickers = { "Brilho", "Brilhos", "Corações", "Pata", "Coroa", "Nuvem", "Fogo", "Nota", "Flor", "Balão", "Lacre", "Caveira" };
         public static readonly string[] Marks = { "Seta", "Seta curva", "Círculo à mão", "Sublinhado", "Errado", "Certo", "Mira", "Marca-texto", "Colchetes", "Ação" };
@@ -37,7 +37,7 @@ namespace GodArtz.Forge.Play {
         public static Vector2 SizeOf(ThumbKind kind, int style) {
             switch (kind) {
                 case ThumbKind.Frame: return new Vector2(Wide, High);
-                case ThumbKind.Band: return style == 3 || style == 4 ? new Vector2(Wide, 520f) : style == 5 || style == 6 ? new Vector2(640f, High) : style == 7 ? new Vector2(720f, 260f) : style == 9 ? new Vector2(520f, 120f) : new Vector2(1000f, 170f);
+                case ThumbKind.Band: return style == 3 || style == 4 ? new Vector2(Wide, 520f) : style == 5 || style == 6 ? new Vector2(640f, High) : style == 7 ? new Vector2(720f, 260f) : style == 9 ? new Vector2(520f, 120f) : style == 11 ? new Vector2(760f, 200f) : new Vector2(1000f, 170f);
                 case ThumbKind.Shape: return style == 11 ? new Vector2(700f, 24f) : new Vector2(300f, 300f);
                 case ThumbKind.Sticker: return new Vector2(240f, 240f);
                 case ThumbKind.Mark: return style == 0 ? new Vector2(420f, 170f) : style == 3 ? new Vector2(620f, 70f) : style == 7 ? new Vector2(620f, 130f) : style == 9 ? new Vector2(Wide, High) : new Vector2(320f, 320f);
@@ -160,6 +160,27 @@ namespace GodArtz.Forge.Play {
                     }
                     break;
                 }
+                case 10: {
+                    const float m = 36f, c = 34f;
+                    // Cada canto desce em três degraus, virados para dentro.
+                    var line = new List<Vector2>();
+                    for (var k = 0; k < 4; k++) {
+                        bool right = k == 1 || k == 2, low = k >= 2;
+                        Vector2 At(float x, float y) => new Vector2(right ? w - m - x : m + x, low ? h - m - y : m + y);
+                        var steps = new[] { At(0f, c * 3f), At(c, c * 3f), At(c, c * 2f), At(c * 2f, c * 2f), At(c * 2f, c), At(c * 3f, c), At(c * 3f, 0f) };
+                        line.AddRange(k % 2 == 0 ? steps : steps.Reverse());
+                        all.Add(Fill(1, new[] { At(0f, 0f), At(c, 0f), At(c, c), At(0f, c) }));
+                    }
+                    all.Add(Line(0, 16f * s, line.ToArray()));
+                    break;
+                }
+                case 11: {
+                    var t = 54f * s;
+                    var arch = new[] { new Vector2(t, h - t) }.Concat(Curve(48, u => new Vector2(w * 0.5f - Mathf.Cos(u * Mathf.PI) * (w * 0.5f - t), h * 0.42f - Mathf.Sin(u * Mathf.PI) * (h * 0.42f - t)), false)).Concat(new[] { new Vector2(w - t, h - t) }).ToArray();
+                    all.Add(Fill(0, outer, arch));
+                    all.Add(Line(1, 7f * s, arch));
+                    break;
+                }
                 default: {
                     float a = 420f * s, b = 330f * s;
                     all.Add(Fill(1, new[] { Vector2.zero, new Vector2(a + 50f, 0f), new Vector2(0f, b + 40f) }, new[] { new Vector2(w, h), new Vector2(w - a - 50f, h), new Vector2(w, h - b - 40f) }));
@@ -196,6 +217,25 @@ namespace GodArtz.Forge.Play {
                     const int n = 26;
                     float Bite(int i) => h * (0.03f + 0.13f * Mathf.Abs(Mathf.Sin(i * 12.9898f) * 43758.5453f % 1f));
                     all.Add(Fill(0, Enumerable.Range(0, n + 1).Select(i => new Vector2(i * w / n, Bite(i))).Concat(Enumerable.Range(0, n + 1).Select(i => new Vector2((n - i) * w / n, h - Bite(i + 40)))).ToArray()));
+                    break;
+                }
+                case 10: {
+                    // Pontas de cerdas, cada uma de um tamanho, e falhas de tinta por dentro.
+                    const int n = 9;
+                    float Hair(int i) => w * (0.015f + 0.075f * Mathf.Abs(Mathf.Sin(i * 78.233f) * 43758.5453f % 1f));
+                    var line = new List<Vector2>();
+                    for (var i = 0; i <= n; i++) line.Add(new Vector2(w - Hair(i), h * (0.04f + 0.92f * i / n)));
+                    for (var i = n; i >= 0; i--) line.Add(new Vector2(Hair(i + 30), h * (0.04f + 0.92f * i / n)));
+                    all.Add(Fill(0, line.ToArray()));
+                    var dry = Path(1, h * 0.018f, P(w, h, 0.62f, 0.2f, 0.93f, 0.17f), P(w, h, 0.07f, 0.8f, 0.4f, 0.84f), P(w, h, 0.72f, 0.74f, 0.95f, 0.72f));
+                    dry.alpha = 0.3f;
+                    all.Add(dry);
+                    break;
+                }
+                case 11: {
+                    float e = h * 0.5f, m = h * 0.09f;
+                    all.Add(Fill(0, new[] { new Vector2(e, 0f), new Vector2(w, 0f), new Vector2(w, h), new Vector2(e, h), new Vector2(0f, h * 0.5f) }, Oval(e * 0.86f, h * 0.5f, h * 0.09f, h * 0.09f, 24)));
+                    all.Add(Path(1, h * 0.03f, new[] { new Vector2(e * 1.3f, m), new Vector2(w - m, m), new Vector2(w - m, h - m), new Vector2(e * 1.3f, h - m) }));
                     break;
                 }
                 default:

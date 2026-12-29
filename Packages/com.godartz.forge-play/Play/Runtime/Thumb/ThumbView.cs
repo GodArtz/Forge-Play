@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
+using UnityEngine.TextCore.LowLevel;
 using UnityEngine.TextCore.Text;
 using UnityEngine.UIElements;
 
@@ -10,13 +11,17 @@ namespace GodArtz.Forge.Play {
         private const float FontSize = 120f;
         private static readonly Dictionary<int, FontAsset> Assets = new Dictionary<int, FontAsset>();
 
-        /// <summary>Letras do Windows, carregadas só quando alguém usa.</summary>
+        /// <summary>Letras do Windows e as que vêm com o Forge, carregadas só quando alguém usa.</summary>
         internal static FontAsset Font(int k) {
             k = Mathf.Clamp(k, 0, Thumb.Fonts.Length - 1);
             if (Assets.TryGetValue(k, out var f) && f != null) return f;
+            if (k >= Thumb.OwnFonts) {
+                var file = Thumb.FontFile?.Invoke(Thumb.Fonts[k]);
+                f = file == null ? null : FontAsset.CreateFontAsset(file, 140, 9, GlyphRenderMode.SDFAA, 1024, 1024);
+            }
             // A Arial Black é um estilo da Arial, e não uma família.
             var family = Thumb.Fonts[k] == "Arial Black" ? "Arial" : Thumb.Fonts[k];
-            foreach (var style in family != Thumb.Fonts[k] ? new[] { "Black", "Bold" } : new[] { "Bold", "Regular" }) {
+            if (k < Thumb.OwnFonts) foreach (var style in family != Thumb.Fonts[k] ? new[] { "Black", "Bold" } : family == "Impact" || family == "Bahnschrift" ? new[] { "Regular" } : new[] { "Bold", "Regular" }) {
                 f = FontAsset.CreateFontAsset(family, style, 140);
                 if (f != null) break;
             }
@@ -37,7 +42,7 @@ namespace GodArtz.Forge.Play {
         /// <summary>O desenho parado no lugar certo da folha. Mover, girar e espelhar é com Place.</summary>
         /// <param name="small">Miniatura: menos cópias do texto.</param>
         public static VisualElement Make(ThumbPiece p, bool small = false) {
-            var e = new VisualElement { pickingMode = PickingMode.Ignore };
+            var e = new VisualElement { name = Tx.Own, pickingMode = PickingMode.Ignore };
             e.style.position = Position.Absolute;
             if (p.kind == ThumbKind.Text) Text(e, p, small);
             else if (p.kind == ThumbKind.Badge) Badge(e, p);
@@ -61,7 +66,21 @@ namespace GodArtz.Forge.Play {
             var sheet = WallPage.Area(parent, 0f, 0f, ThumbArt.Wide, ThumbArt.High, Color.clear);
             sheet.style.transformOrigin = new TransformOrigin(0f, 0f);
             sheet.style.scale = new Scale(Vector2.one * (width / ThumbArt.Wide));
-            foreach (var p in pieces) sheet.Add(Make(p, true));
+            var all = pieces.ToArray();
+            foreach (var p in all) sheet.Add(Make(p, true));
+            // Só o lugar do nome e os selos têm palavras do Forge: o resto não precisa de outro desenho na troca de idioma.
+            if (all.Any(p => p.kind == ThumbKind.Badge || p.id == "nome")) {
+                void Again() {
+                    sheet.Clear();
+                    foreach (var p in all) {
+                        if (p.id == "nome" && (p.text == "NOME" || p.text == "NAME")) p.text = Tx.T("NOME");
+                        sheet.Add(Make(p, true));
+                    }
+                }
+                sheet.RegisterCallback<AttachToPanelEvent>(_ => { Tx.Changed -= Again; Tx.Changed += Again; });
+                sheet.RegisterCallback<DetachFromPanelEvent>(_ => Tx.Changed -= Again);
+                if (sheet.panel != null) Tx.Changed += Again;
+            }
             return sheet;
         }
 
@@ -139,6 +158,23 @@ namespace GodArtz.Forge.Play {
         /// <summary>Quanto a letra ocupa na linha, em partes do tamanho dela.</summary>
         private static float Advance(int font, char c, float lost) =>
             Font(font) is FontAsset f && f.faceInfo.pointSize > 0 && f.HasCharacter(c, false, true) && f.characterLookupTable.TryGetValue(c, out var ch) && ch.glyph != null ? ch.glyph.metrics.horizontalAdvance / f.faceInfo.pointSize : lost;
+
+        /// <summary>A largura de um texto antes de ele existir na página: a da linha mais comprida.</summary>
+        internal static float Wide(ThumbPiece p) {
+            var how = Thumb.Spread(p);
+            float size = FontSize * p.size, best = 0f, now = 0f;
+            for (var i = 0; i < p.text.Length; i++) {
+                if (p.text[i] == '\n') { now = 0f; continue; }
+                var s = how[i];
+                now += (Advance(s.font < 0 ? Thumb.FontOf(p) : s.font, p.text[i], 0.6f) + (p.wide - 1f) * 0.5f) * size * s.size;
+                best = Mathf.Max(best, now);
+            }
+            return best;
+        }
+
+        /// <summary>O tamanho em que uma amostra cabe na largura dada: há letras muito mais largas que outras.</summary>
+        internal static float Sample(int font, string text, float size, float room) =>
+            Mathf.Min(size, room / Mathf.Max(1f, Wide(new ThumbPiece { kind = ThumbKind.Text, style = font, text = text, size = 1f })));
 
         /// <summary>A largura das letras de um selo antes de ele existir na página. Com a letra dele, a conta é a de sempre.</summary>
         internal static float Letters(ThumbPiece p) {

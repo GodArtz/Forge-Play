@@ -58,6 +58,8 @@ namespace GodArtz.Forge.Play {
                 case KeyCode.RightArrow: Thumb.Shift(new Vector2(step, 0f)); return true;
                 case KeyCode.UpArrow: Thumb.Shift(new Vector2(0f, -step)); return true;
                 case KeyCode.DownArrow: Thumb.Shift(new Vector2(0f, step)); return true;
+                case KeyCode.PageUp: Thumb.Raise(1); return true;
+                case KeyCode.PageDown: Thumb.Raise(-1); return true;
                 default: return false;
             }
         }

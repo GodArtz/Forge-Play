@@ -30,6 +30,8 @@ namespace GodArtz.Forge.Play {
         public EditPart part;
         public EditChoice[] choices;
         public Func<Knob[]> knobs;
+        /// <summary>De vez em quando, com o assunto aberto. Verdadeiro: os desenhos mudaram.</summary>
+        public Func<bool> renew;
         /// <summary>As miniaturas são a foto ao vivo.</summary>
         public bool Photo => choices[0].mini != null;
     }
@@ -58,7 +60,7 @@ namespace GodArtz.Forge.Play {
             _model = model;
             // As peças mudadas na aba Camadas entram no mesmo Desfazer da foto.
             Thumb.Touched = what => { if (Studio.Inside && !_stepping && _marked != Time.frameCount) Mark(EditPart.Thumb, what); };
-            Topics = new[] { Filters(), Blurs(), Glows(), Lights(), Effects(), Frames(), Icons(), Shots() };
+            Topics = new[] { Filters(), Blurs(), Glows(), Lights(), Effects(), Lines(), Arts(), Themes(), Frames(), Icons(), Shots() };
         }
 
         // Desfazer -------------------------------------------------------------------------
@@ -252,6 +254,64 @@ namespace GodArtz.Forge.Play {
             };
         }
 
+        private EditTopic Lines() {
+            string High(float v) => (v * 100f).ToString("0.0", System.Globalization.CultureInfo.GetCultureInfo("pt-BR")) + "%";
+            Knob Wide(string name, float max, float normal, Func<PhotoFinish, float> get, Action<PhotoFinish, float> set, string tip) => new Knob {
+                name = name, min = 0f, max = max, normal = normal, step = 0.001f, text = High, tip = tip, get = () => get(Finish.Now), set = v => set(Finish.Now, v)
+            };
+            Knob Turn(string name, Func<PhotoFinish, Tint> of, string tip) => new Knob { name = name, min = 0f, max = 360f, normal = 0f, step = 5f, unit = "°", tip = tip, get = () => of(Finish.Now).h * 360f, set = v => of(Finish.Now).h = v / 360f };
+            const string far = "0 vermelho, 120 verde, 240 azul. Sem saturação ela é branca, cinza ou preta";
+            Knob[] one = Bars(EditPart.Finish, Wide("Grossura do contorno", 0.05f, 0.01f, f => f.lineWide, (f, v) => f.lineWide = v, "Em partes da altura da foto: a prévia e a foto salva saem iguais"),
+                    Turn("Matiz da linha", f => f.lineA, far), Part("Saturação da linha", 0f, 1f, 0f, f => f.lineA.s, (f, v) => f.lineA.s = v, "Em 0% não há cor"), Part("Claridade da linha", 0f, 1f, 1f, f => f.lineA.v, (f, v) => f.lineA.v = v, "Em 0% ela é preta")),
+                two = Bars(EditPart.Finish, Wide("Grossura da de fora", 0.08f, 0.006f, f => f.lineMore, (f, v) => f.lineMore = v, "A segunda linha, ou até onde o brilho vai"),
+                    Turn("Matiz da de fora", f => f.lineB, far), Part("Saturação da de fora", 0f, 1f, 0f, f => f.lineB.s, (f, v) => f.lineB.s = v, "Em 0% não há cor"), Part("Claridade da de fora", 0f, 1f, 0f, f => f.lineB.v, (f, v) => f.lineB.v = v, "Em 0% ela é preta")),
+                both = new[] { one[0], two[0] }.Concat(one.Skip(1)).Concat(two.Skip(1)).ToArray();
+            return new EditTopic {
+                name = "Contorno", note = "Linha em volta de quem posa", glyph = Glyph.Person, part = EditPart.Finish, knobs = () => Finish.Now.line == 0 ? Array.Empty<Knob>() : Finish.Now.line == (int)LineKind.One ? one : both,
+                choices = LineStyle.All.Select(l => new EditChoice {
+                    name = l.name, note = l.note, glyph = Glyph.Person, on = () => l.On(Finish.Now), click = () => l.Set(Finish.Now), peek = () => l.On(Finish.Now) ? null : Try(l.Set), draw = l.Sketch
+                }).ToArray()
+            };
+        }
+
+        private EditTopic Arts() {
+            var bars = Bars(EditPart.Look, Studio.ArtKnobs);
+            bool Now() => Studio.Look.back == StudioBack.Art;
+            return new EditTopic {
+                name = "Simples", note = "Fundo chapado, com formas ou traços. As cores ficam em Ajustes", glyph = Glyph.Picture, part = EditPart.Look,
+                knobs = () => !Now() ? Array.Empty<Knob>() : bars.Where((k, i) => i < 4 ? i != 1 || StudioArt.Thick(Studio.Look.art) : StudioArt.Centered(Studio.Look.art)).ToArray(),
+                choices = StudioArt.All.Select((a, i) => new EditChoice {
+                    name = a.name, note = a.note, glyph = Glyph.Picture, on = () => a.On(Studio.Look), click = () => a.Set(Studio.Look),
+                    draw = e => { e.style.backgroundImage = Background.FromTexture2D(StudioArt.Picture(i)); e.style.backgroundSize = new BackgroundSize(BackgroundSizeType.Cover); WallPage.Area(e, 0f, 0f, 0f, 0f, Color.clear); },
+                    peek = () => { if (a.On(Studio.Look)) return null; var was = JsonUtility.ToJson(Studio.Look); a.Set(Studio.Look); return () => JsonUtility.FromJsonOverwrite(was, Studio.Look); }
+                }).ToArray()
+            };
+        }
+
+        private EditTopic Themes() {
+            Knob Choice(Theme.Part part, string name, string note) => new Knob {
+                name = name, min = 0f, max = 1f, normal = part == Theme.Part.Always ? 0f : 1f, step = 1f, tip = note, text = v => v > 0.5f ? "Sim" : "Não",
+                get = () => (Theme.Use & part) != 0 ? 1f : 0f, set = v => Theme.Use = v > 0.5f ? Theme.Use | part : Theme.Use & ~part
+            };
+            // Escolher outra cor já mostra a foto com ela.
+            var lead = Marked(EditPart.All, new Knob {
+                name = "Cor que dá o tom", min = 0f, max = 6f, normal = 0f, step = 1f, tip = "0 é a mais viva da roupa. As outras vão da que mais aparece para a que menos aparece",
+                text = v => Theme.Colors == null ? "" : v < 0.5f ? "a mais viva: " + AvatarColors.Name(Theme.Colors.main) : Mathf.RoundToInt(v) + ": " + AvatarColors.Name(Theme.Colors.main),
+                get = () => Theme.Chosen && Theme.Colors != null ? Theme.Colors.mainAt + 1 : 0f,
+                set = v => { Theme.Lead(Mathf.RoundToInt(v) - 1); _model.Match(Theme.Last); }
+            });
+            var all = new[] { lead }.Concat(Theme.Parts.Select(p => Choice(p.part, "Muda: " + p.name, p.note))).Append(Choice(Theme.Part.Always, "Combinar sempre", Theme.AlwaysNote)).ToArray();
+            return new EditTopic {
+                name = "Do avatar", note = "Fundo, luz e textos no tom da roupa de agora", glyph = Glyph.Magic, part = EditPart.All,
+                knobs = () => { if (Theme.Colors != null) lead.max = Theme.Colors.all.Count; return all; },
+                renew = () => Theme.Follow(_model.Dressed),
+                choices = Theme.All.Select((t, i) => new EditChoice {
+                    name = t.name, note = t.note, glyph = Glyph.Magic, on = () => Theme.On(i, Studio.Look), draw = e => Theme.Sketch(e, i),
+                    click = () => { if (_model.Match(i)) _model.Say(t.name + ": a foto está nas cores do avatar"); }
+                }).ToArray()
+            };
+        }
+
         private EditTopic Lights() {
             var bars = Bars(EditPart.Look, Studio.EasyKnobs[1], Studio.Sun, Studio.Ambient, Studio.Rain);
             return new EditTopic {
@@ -314,7 +374,7 @@ namespace GodArtz.Forge.Play {
         }
 
         private static void Signs(VisualElement e) {
-            var three = AvatarTraits.All.Take(3).Select((t, i) => { var p = Thumb.New(ThumbKind.Badge, 0); p.text = t.name; p.id = t.id; p.size = 2.6f; p.y = 260f + i * 340f; return p; }).ToArray();
+            var three = AvatarTraits.All.Take(3).Select((t, i) => { var p = Thumb.New(ThumbKind.Badge, 0); p.text = Tx.T(t.name); p.id = t.id; p.size = 2.6f; p.y = 260f + i * 340f; return p; }).ToArray();
             ThumbView.Mini(e, three, PhotoDesk.Shot);
         }
 

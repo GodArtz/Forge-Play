@@ -24,17 +24,17 @@ namespace GodArtz.Forge.Play {
             for (var i = 0; i < Skies.Count; i++) {
                 var k = i;
                 var b = ForgeTheme.Button(Skies.NameOf(i), () => Skies.Use(k));
-                b.tooltip = Skies.NoteOf(i);
+                b.tooltip = Tx.T(Skies.NoteOf(i));
                 own.Add(b);
                 _states.Add((b, () => Skies.Shows(k)));
             }
             var tools = Wrap(this, null);
             var add = ForgeTheme.Button("Adicionar arquivo…", AddFile);
-            add.tooltip = "Copia o seu .hdr, .exr, .png ou .jpg para " + Skies.Folder + " e já usa";
+            add.tooltip = Tx.T("Copia o seu .hdr, .exr, .png ou .jpg para " + Skies.Folder + " e já usa");
             tools.Add(add);
             tools.Add(ForgeTheme.Button("Próximo", Skies.Next));
             tools.Add(ForgeTheme.Button("Tirar o céu", () => Skies.Use(null)));
-            Add(_file = new ObjectField("Imagem do projeto") { objectType = typeof(Texture), allowSceneObjects = false, tooltip = "Panorama duas vezes mais largo que alto, ou um Cubemap" });
+            Add(_file = new ObjectField(Tx.T("Imagem do projeto")) { objectType = typeof(Texture), allowSceneObjects = false, tooltip = Tx.T("Panorama duas vezes mais largo que alto, ou um Cubemap" )});
             _file.RegisterValueChangedCallback(e => Skies.Use(e.newValue as Texture));
             Add(_map = new VisualElement());
             foreach (var k in Lab.Image) {
@@ -46,7 +46,7 @@ namespace GodArtz.Forge.Play {
 
         /// <summary>O arquivo é copiado para o projeto só porque o usuário o escolheu; nada mais é gravado.</summary>
         private static void AddFile() {
-            var from = EditorUtility.OpenFilePanelWithFilters("Escolha a imagem do céu", "", new[] { "Imagens de céu", "hdr,exr,png,jpg,jpeg" });
+            var from = EditorUtility.OpenFilePanelWithFilters(Tx.T("Escolha a imagem do céu"), "", new[] { "Imagens de céu", "hdr,exr,png,jpg,jpeg" });
             if (string.IsNullOrEmpty(from)) return;
             var t = Import(from);
             if (t != null) Skies.Use(t);
@@ -72,7 +72,7 @@ namespace GodArtz.Forge.Play {
         }
 
         public override void Tick(PlaySession s) {
-            _where.text = (_note != null ? _note + " " : "") + (Studio.Inside ? "Você está no estúdio: o céu escolhido vale só aqui dentro." : "O céu escolhido ilumina o mapa. As esferas do Exterior mostram a mudança.");
+            _where.text = Tx.T((_note != null ? _note + " " : "") + (Studio.Inside ? "Você está no estúdio: o céu escolhido vale só aqui dentro." : "O céu escolhido ilumina o mapa. As esferas do Exterior mostram a mudança."));
             foreach (var (button, on) in _states) button.EnableInClassList("forge-on", on());
             _file.SetValueWithoutNotify(Skies.Index < 0 ? Skies.Image : null);
             // No estúdio o giro e o desfoque estão em Fundo e cores.

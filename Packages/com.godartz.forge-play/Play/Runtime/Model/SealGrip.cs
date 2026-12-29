@@ -255,54 +255,92 @@ namespace GodArtz.Forge.Play {
         internal SealGrip Grip(int side, float thick) {
             var key = (side, Mathf.RoundToInt(thick / Eye * 2000f));
             if (_grips.TryGetValue(key, out var known)) return known;
+            // O jeito de a mão se deitar é da mão, e não da placa: procura-se uma vez só.
+            var at = side < 0 ? 0 : 1;
+            _pitches[at] ??= Search(side, Eye * 0.02f, Pitches).pitch;
+            return _grips[key] = Loosen(side, thick, Search(side, thick, new[] { _pitches[at].Value }).grip);
+        }
+
+        private static readonly float[] Pitches = { 0f, 16f, 30f };
+        private readonly float?[] _pitches = new float?[2];
+
+        private (SealGrip grip, float pitch) Search(int side, float thick, float[] pitches) {
+            var chosen = pitches[0];
             var tilt = Tilt * Mathf.Deg2Rad;
-            var turn = HandTurn(side, new Vector3(-side * Mathf.Sin(tilt), Mathf.Cos(tilt), 0f), Vector3.forward);
+            var upright = HandTurn(side, new Vector3(-side * Mathf.Sin(tilt), Mathf.Cos(tilt), 0f), Vector3.forward);
             var skin = Skin(side);
             const int steps = 26;
             float From(int i) => Hand * Mathf.Lerp(0.2f, 1f, i / (steps - 1f));
             // Primeiro os quatro dedos, o mais planos que esta mão consegue.
-            var best = new SealGrip { shape = HandShape.All[2], edge = Hand * 0.6f, back = Hand * 0.15f, turn = turn };
-            var flat = float.MaxValue;
-            var curl = 0.8f;
-            foreach (var c in new[] { 0.5f, 0.62f, 0.74f, 0.86f, 1f, 1.2f }) {
-                var p = Posed(side, HandShape.Grip(c, 0f, 0f, 0f), turn);
-                var most = 0f;
-                for (var i = 0; i < p.Length; i++) if (!skin.thumb[i] && p[i].y > Hand * 0.45f) most = Mathf.Max(most, p[i].z);
-                if (most >= flat) continue;
-                flat = most;
-                curl = c;
-            }
+            var best = new SealGrip { shape = HandShape.All[2], edge = Hand * 0.6f, back = Hand * 0.15f, turn = upright };
             var least = float.MaxValue;
             var back = new float[steps];
-            foreach (var spread in new[] { -1.8f, -1.2f, -0.6f, 0f, 0.7f })
-                foreach (var root in new[] { -1.8f, -1.2f, -0.6f, 0f, 0.8f })
-                    foreach (var tip in new[] { -1.2f, -0.3f, 0.7f }) {
-                        var shape = HandShape.Grip(curl, spread, root, tip);
-                        var p = Posed(side, shape, turn);
-                        for (var e = 0; e < steps; e++) {
-                            back[e] = -Hand;
-                            for (var i = 0; i < p.Length; i++) if (!skin.thumb[i] && p[i].y > From(e)) back[e] = Mathf.Max(back[e], p[i].z);
-                        }
-                        for (var e = 0; e < steps; e++) {
-                            var d = back[e] + Hand * 0.015f;
-                            if (d < -Hand * 0.5f) continue;
-                            float gap = float.MaxValue, over = 0f, front = d + thick;
-                            var clear = true;
-                            for (var i = 0; i < p.Length && clear; i++) {
-                                if (!skin.thumb[i] || p[i].y < From(e) - Hand * 0.03f) continue;
-                                if (p[i].z < front + Hand * 0.012f) clear = false;
-                                gap = Mathf.Min(gap, p[i].z - front);
-                                over = Mathf.Max(over, p[i].y - From(e));
-                            }
-                            if (!clear) continue;
-                            var held = over > Hand * 0.05f;
-                            var cost = From(e) / Hand + d / Hand * 0.8f + (held ? gap / Hand * 1.5f - Mathf.Min(over / Hand, 0.35f) * 1.3f : 0.9f);
-                            if (cost >= least) continue;
-                            least = cost;
-                            best = new SealGrip { shape = shape, edge = From(e), back = d, turn = turn };
-                        }
+            // A mão deitada para trás abre lugar para a placa entre o polegar e a palma, e os dedos voltam dobrados até ela.
+            foreach (var pitch in pitches) {
+                var turn = Quaternion.AngleAxis(-pitch, Vector3.right) * upright;
+                var flat = float.MaxValue;
+                var curl = 0.8f;
+                foreach (var c in new[] { 1.2f, 1f, 0.86f, 0.74f, 0.62f, 0.5f, 0.3f, 0.1f, -0.1f }) {
+                    if (pitch == 0f && c < 0.5f) break;
+                    var p = Posed(side, HandShape.Grip(c, 0f, 0f, 0f), turn);
+                    float most = -Hand, palm = -Hand;
+                    for (var i = 0; i < p.Length; i++) {
+                        if (skin.thumb[i]) continue;
+                        if (p[i].y > Hand * 0.45f) most = Mathf.Max(most, p[i].z); else if (p[i].y > Hand * 0.25f) palm = Mathf.Max(palm, p[i].z);
                     }
-            return _grips[key] = best;
+                    if (most >= flat && (pitch == 0f || most > palm + Hand * 0.02f)) continue;
+                    flat = Mathf.Min(flat, most);
+                    curl = c;
+                }
+                foreach (var spread in new[] { -1.8f, -1.2f, -0.6f, 0f, 0.7f })
+                    foreach (var root in new[] { -1.8f, -1.2f, -0.6f, 0f, 0.8f })
+                        foreach (var tip in new[] { -1.2f, -0.3f, 0.7f }) {
+                            var shape = HandShape.Grip(curl, spread, root, tip);
+                            var p = Posed(side, shape, turn);
+                            for (var e = 0; e < steps; e++) {
+                                back[e] = -Hand;
+                                for (var i = 0; i < p.Length; i++) if (!skin.thumb[i] && p[i].y > From(e)) back[e] = Mathf.Max(back[e], p[i].z);
+                            }
+                            for (var e = 0; e < steps; e++) {
+                                var d = back[e] + Hand * 0.015f;
+                                if (d < -Hand * 0.5f) continue;
+                                float gap = float.MaxValue, over = 0f, front = d + thick;
+                                var clear = true;
+                                for (var i = 0; i < p.Length && clear; i++) {
+                                    if (!skin.thumb[i] || p[i].y < From(e) - Hand * 0.03f) continue;
+                                    if (p[i].z < front + Hand * 0.012f) clear = false;
+                                    gap = Mathf.Min(gap, p[i].z - front);
+                                    over = Mathf.Max(over, p[i].y - From(e));
+                                }
+                                if (!clear) continue;
+                                var held = over > Hand * 0.05f;
+                                var cost = pitch * 0.004f + From(e) / Hand + d / Hand * 0.8f + (held ? gap / Hand * 1.5f - Mathf.Min(over / Hand, 0.35f) * 1.3f : 0.9f);
+                                if (cost >= least) continue;
+                                (least, chosen) = (cost, pitch);
+                                best = new SealGrip { shape = shape, edge = From(e), back = d, turn = turn };
+                            }
+                        }
+            }
+            return (best, chosen);
+        }
+
+        /// <summary>Quatro dedos iguais parecem de luva: cada um dobra e se abre um pouco diferente, enquanto a pele não entrar na placa.</summary>
+        private SealGrip Loosen(int side, float thick, SealGrip grip) {
+            var skin = Skin(side);
+            foreach (var much in new[] { 1f, 0.75f, 0.5f, 0.25f }) {
+                var shape = grip.shape.Fanned(much);
+                var p = Posed(side, shape, grip.turn);
+                var back = -Hand;
+                for (var i = 0; i < p.Length; i++) if (!skin.thumb[i] && p[i].y > grip.edge) back = Mathf.Max(back, p[i].z);
+                back += Hand * 0.015f;
+                // Dedo dobrado é mais grosso: a placa se afasta um pouco, e o polegar tem de continuar na frente dela.
+                if (back > grip.back + Hand * 0.14f) continue;
+                back = Mathf.Max(back, grip.back);
+                var clear = true;
+                for (var i = 0; i < p.Length && clear; i++) clear = !skin.thumb[i] || p[i].y < grip.edge - Hand * 0.03f || p[i].z >= back + thick + Hand * 0.004f;
+                if (clear) return new SealGrip { shape = shape, edge = grip.edge, back = back, turn = grip.turn };
+            }
+            return grip;
         }
 
         /// <summary>A ponta do indicador que aponta, vista do pulso, com a mão como em pé.</summary>
@@ -400,7 +438,13 @@ namespace GodArtz.Forge.Play {
                     Twist?.OnReach(side, ref pole, ref way, ref shrug);
                     Bone hand = Side(Bone.LeftHand, side);
                     Bend(Side(Bone.LeftUpperArm, side), Side(Bone.LeftLowerArm, side), hand, wrist, Out(side, pole), Hinge(side));
-                    _bones[hand].rotation = turn * g.turn * _turn[hand];
+                    // A mão continua a linha do antebraço em vez de ficar reta em pé. Gira no plano da placa, em volta de onde a segura, e nada entra nela.
+                    var fore = Quaternion.Inverse(turn) * (At(hand) - At(Side(Bone.LeftLowerArm, side)));
+                    var natural = fore.y > 0f ? Mathf.Atan2(-fore.x, fore.y) * Mathf.Rad2Deg - side * Tilt : 0f;
+                    var lean = Quaternion.AngleAxis(Mathf.Clamp(natural * 0.6f + side * -1.5f, -16f, 16f), Vector3.forward);
+                    wrist = at + turn * (new Vector3(x, -Size.y * 0.5f, 0f) + lean * new Vector3(0f, -g.edge, -Size.z * 0.5f - g.back));
+                    Bend(Side(Bone.LeftUpperArm, side), Side(Bone.LeftLowerArm, side), hand, wrist, Out(side, pole), Hinge(side));
+                    _bones[hand].rotation = turn * lean * g.turn * _turn[hand];
                     _holds[side < 0 ? 0 : 1] = 1f;
                     off += At(hand) - wrist;
                     hands++;

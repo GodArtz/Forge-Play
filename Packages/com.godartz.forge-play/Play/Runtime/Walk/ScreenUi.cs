@@ -113,8 +113,11 @@ namespace GodArtz.Forge.Play {
         /// <summary>De pixels da tela (origem embaixo) para a página (origem em cima).</summary>
         public Vector2 FromScreen(Vector2 at) => new Vector2(at.x / Screen.width * Width, (1f - at.y / Screen.height) * Height);
 
+        /// <summary>Uma tela do Forge, e não do avatar ou do mapa de alguém.</summary>
+        internal static bool Mine(UIDocument d) => _letters != null && d.panelSettings.textSettings == _letters;
+
         public static Label Text(string text, float size, FontStyle weight = FontStyle.Normal) {
-            var l = new Label(text) { pickingMode = PickingMode.Ignore };
+            var l = new Label(Tx.T(text)) { pickingMode = PickingMode.Ignore };
             l.style.fontSize = size;
             l.style.unityFontStyleAndWeight = weight;
             l.style.unityTextAlign = TextAnchor.MiddleCenter;

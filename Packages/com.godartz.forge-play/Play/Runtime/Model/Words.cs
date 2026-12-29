@@ -141,8 +141,8 @@ namespace GodArtz.Forge.Play {
             var t = Plain(text.Trim());
             if (t == "") return Every.ToList();
             int Rank(Word w) {
-                var n = Plain(w.name);
-                return n.StartsWith(t) ? 0 : n.Contains(t) ? 1 : Plain(w.also).Split(' ').Any(a => a.StartsWith(t)) ? 2 : Plain(w.also).Contains(t) ? 3 : 9;
+                string n = Plain(w.name), other = Plain(Tx.T(w.name));
+                return n.StartsWith(t) || other.StartsWith(t) ? 0 : n.Contains(t) || other.Contains(t) ? 1 : Plain(w.also).Split(' ').Any(a => a.StartsWith(t)) ? 2 : Plain(w.also).Contains(t) ? 3 : 9;
             }
             return Every.Select(w => (w, r: Rank(w))).Where(p => p.r < 9).OrderBy(p => p.r).Select(p => p.w).ToList();
         }

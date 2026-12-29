@@ -449,6 +449,16 @@ namespace GodArtz.Forge.Play {
             return new HandShape("Selo", new float[5], new[] { spread, 0f, 0f, 0f, 0f }) { _joints = all };
         }
 
+        /// <summary>A mesma mão com cada dedo um pouco diferente do outro: o indicador mais solto, o mínimo mais dobrado e mais aberto.</summary>
+        internal HandShape Fanned(float much) {
+            var all = new float[15];
+            for (var f = 0; f < 5; f++) for (var k = 0; k < 3; k++)
+                all[f * 3 + k] = Curl(f, k) + (f == 0 ? 0f : (k == 0 ? new[] { 0.1f, -0.02f, -0.12f, -0.26f }[f - 1] : new[] { -0.12f, -0.24f, -0.34f, -0.46f }[f - 1]) * much);
+            var open = (float[])spread.Clone();
+            for (var f = 1; f < 5; f++) open[f] += new[] { -0.35f, 0f, 0.25f, 0.55f }[f - 1] * much;
+            return new HandShape(name, new float[5], open) { _joints = all };
+        }
+
         /// <summary>Dedos moldados ao que tocam, junta por junta.</summary>
         internal static HandShape Molded(float[] joints, float[] spread) => new HandShape("Apoiada", new float[5], spread) { _joints = joints };
 

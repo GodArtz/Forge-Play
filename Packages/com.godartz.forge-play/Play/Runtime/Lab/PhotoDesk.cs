@@ -45,7 +45,7 @@ namespace GodArtz.Forge.Play {
         private EditTopic _open;
         private int _knob, _turn;
         private Card _over;
-        private float _overAt;
+        private float _overAt, _renewAt;
 
         public PhotoDesk(StudioModel model, WallPage page, VisualElement parent) {
             _model = model;
@@ -178,6 +178,10 @@ namespace GodArtz.Forge.Play {
             _model.Camera.MinisDeep = _open.name == "Desfoque";
             Lay();
             var r = _sheets[_open];
+            if (_open.renew != null && Time.unscaledTime > _renewAt) {
+                _renewAt = Time.unscaledTime + 1f;
+                if (_open.renew()) foreach (var c in r.cards) foreach (var e in c.shot.Children()) e.MarkDirtyRepaint();
+            }
             Card over = null;
             foreach (var c in r.cards) if (_page.Hovering(c.box)) over = c;
             if (over != _over) { _over = over; _overAt = Time.unscaledTime; if (over == null) _edit.Peek(null); }
@@ -196,7 +200,7 @@ namespace GodArtz.Forge.Play {
             WallPage.Show(_empty, knobs.Length == 0);
             WallPage.Show(_fine, knobs.Length > 0);
             _fine.style.height = 60f + Mathf.Min(Bars, knobs.Length - _knob) * WallRow.Tall;
-            if (knobs.Length == 0) WallPage.Set(_empty, "Clique numa peça da foto para mudar tamanho, cor e contorno. O X vermelho apaga.");
+            if (knobs.Length == 0) WallPage.Set(_empty, _open.name == "Ícones" ? "Clique numa peça da foto para mudar tamanho, cor e contorno. O X vermelho apaga." : "Escolha um acima e as barras dele aparecem aqui.");
             WallPage.Show(_more.parent, knobs.Length > Bars);
             if (knobs.Length > Bars) WallPage.Set(_more, $"Mais barras {_knob / Bars + 1}/{(knobs.Length + Bars - 1) / Bars}");
         }

@@ -113,7 +113,7 @@ namespace GodArtz.Forge.Play {
                     Show(art, !on);
                     Show(five, !on);
                     Show(cancel, on);
-                    label.text = on ? "Cancelar" : "Temporizador\n(5s)";
+                    label.text = Tx.T(on ? "Cancelar" : "Temporizador\n(5s)");
                 });
             }
             MenuGlyph reset = null;
@@ -403,7 +403,7 @@ namespace GodArtz.Forge.Play {
                 }
             });
             _liveOptions.Add(() => {
-                if (it.text != null) label.text = it.text();
+                if (it.text != null) label.text = Tx.T(it.text());
                 if (image != null) {
                     image.image = it.image();
                     image.MarkDirtyRepaint();

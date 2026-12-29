@@ -45,6 +45,8 @@ namespace GodArtz.Forge.Play {
         private SealProp _seal;
         private PoseProp _item;
         private PoseRecipe _recipe;
+        /// <summary>As mãos estão num letreiro, num guarda-chuva ou numa flor.</summary>
+        public bool Holds => _recipe != null && (_recipe.seal || _recipe.item == PoseItem.Umbrella || _recipe.item == PoseItem.Rose);
         private bool _flip;
 
         public readonly List<Piece> pieces = new List<Piece>();
@@ -63,6 +65,18 @@ namespace GodArtz.Forge.Play {
         public SealTrack Track { get; private set; }
         public SealProp Seal => _seal;
         public PoseProp Item => _item;
+
+        /// <summary>Fora da foto; e fora dela ou travada, quando o mouse passa por ela.</summary>
+        public bool Hidden { get; private set; }
+        public bool Away { get; private set; }
+
+        /// <summary>Esconder não desliga nada: a pose, a roupa e o selo continuam como estão.</summary>
+        public void Layer(bool hidden, bool held) {
+            Away = hidden || held;
+            if (!hidden && !Hidden) return;
+            Hidden = hidden;
+            foreach (var g in new[] { Body.gameObject, _seal?.Object, _item?.Thing }) if (g != null) foreach (var r in g.GetComponentsInChildren<Renderer>(true)) r.forceRenderingOff = hidden;
+        }
         public Transform BoneOf(Bone b) => _bones.TryGetValue(b, out var t) ? t : null;
 
         public StillSitter(VRCAvatarDescriptor avatar, Transform holder) {

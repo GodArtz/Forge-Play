@@ -25,7 +25,7 @@ namespace GodArtz.Forge.Play {
 
         public MediaQueueView() {
             var add = Wrap(this);
-            add.Add(_link = new TextField { tooltip = "Enter toca, ou deixa escolhido antes do teste" });
+            add.Add(_link = new TextField { tooltip = Tx.T("Enter toca, ou deixa escolhido antes do teste") });
             _link.AddToClassList("forge-quick");
             ForgeTheme.Hint(_link, "Colar o link de um vídeo");
             _link.RegisterCallback<KeyDownEvent>(e => { if (e.keyCode == KeyCode.Return || e.keyCode == KeyCode.KeypadEnter) Use(true); }, TrickleDown.TrickleDown);
@@ -34,7 +34,7 @@ namespace GodArtz.Forge.Play {
             Add(_said = ForgeTheme.Text(MediaQueue.Accepts + ".", "forge-hint"));
             var more = Wrap(this);
             var pick = ForgeTheme.Button("Arquivo do PC", () => MediaQueue.Ask?.Invoke());
-            pick.tooltip = "Para testar o AudioLink sem internet. O arquivo toca de onde está; nada é copiado. Também dá para arrastar até aqui";
+            pick.tooltip = Tx.T("Para testar o AudioLink sem internet. O arquivo toca de onde está; nada é copiado. Também dá para arrastar até aqui");
             more.Add(pick);
             LocalButtons(more);
             Add(_queued = ForgeTheme.Text("Na fila", "forge-section"));
@@ -58,7 +58,7 @@ namespace GodArtz.Forge.Play {
         private void Use(bool play) {
             var why = MediaQueue.Paste(_link.value, play);
             if (why == null) _link.value = "";
-            _said.text = why ?? MediaQueue.Accepts + ".";
+            _said.text = Tx.T(why ?? MediaQueue.Accepts + ".");
             _said.EnableInClassList("forge-warning", why != null);
         }
 
@@ -75,11 +75,11 @@ namespace GodArtz.Forge.Play {
                 b.AddToClassList("forge-clip-text");
                 b.EnableInClassList("forge-on", i == MediaQueue.Index);
                 // Antes do teste nada toca: só fica escolhido.
-                b.tooltip = MediaQueue.WhyNot(item) ?? (PlaySession.Current == null ? "Usar esta no teste. Começa pausada." : "Tocar esta");
+                b.tooltip = Tx.T(MediaQueue.WhyNot(item) ?? (PlaySession.Current == null ? "Usar esta no teste. Começa pausada." : "Tocar esta"));
                 row.Add(b);
                 var off = ForgeTheme.Button("✕", () => MediaQueue.Remove(k));
                 off.style.alignSelf = Align.Stretch;
-                off.tooltip = "Tira da fila. Nenhum arquivo é apagado";
+                off.tooltip = Tx.T("Tira da fila. Nenhum arquivo é apagado");
                 row.Add(off);
                 _list.Add(row);
             }
@@ -98,7 +98,7 @@ namespace GodArtz.Forge.Play {
         public MediaTab() {
             var power = Wrap(this, null);
             power.Add(_local = Act("Local", m => m.Power(!m.On)));
-            _local.tooltip = "Liga ou desliga o player neste computador. Desligado, nada dele roda em segundo plano, nem o AudioLink. Ligar volta ao mesmo ponto";
+            _local.tooltip = Tx.T("Liga ou desliga o player neste computador. Desligado, nada dele roda em segundo plano, nem o AudioLink. Ligar volta ao mesmo ponto");
             Add(_name = ForgeTheme.Text("", "forge-card-title"));
             Add(_state = ForgeTheme.Text("", "forge-hint"));
             var fix = Wrap(this, null);
@@ -125,7 +125,7 @@ namespace GodArtz.Forge.Play {
             Add(_link = ForgeTheme.Text("", "forge-hint"));
             for (var i = 0; i < 4; i++) {
                 Add(_bands[i] = new ProgressBar { lowValue = 0f, highValue = 1f });
-                _bands[i].tooltip = "Lido da textura que os materiais do avatar recebem";
+                _bands[i].tooltip = Tx.T("Lido da textura que os materiais do avatar recebem");
             }
             Add(_gain = Bar("Ganho da análise", 2f, "Aumenta ou reduz o que os materiais recebem. 1 é o normal.", v => MediaQueue.Gain = v));
             Add(_materials = ForgeTheme.Text("", "forge-hint"));
@@ -135,7 +135,7 @@ namespace GodArtz.Forge.Play {
             var map = Wrap(this, "Mapa");
             map.Add(_near = ForgeTheme.Button("", () => PlaySession.Current?.Walk?.BringScreen()));
             map.Add(_lights = ForgeTheme.Button("Luzes da música", () => MediaQueue.MapLights = !MediaQueue.MapLights));
-            _lights.tooltip = "Só as luzes do mapa. O avatar continua recebendo o AudioLink.";
+            _lights.tooltip = Tx.T("Só as luzes do mapa. O avatar continua recebendo o AudioLink.");
             Add(_light = new VisualElement());
             _light.Add(_glow = Bar("Intensidade", 2f, null, v => MediaQueue.Glow = v));
             _light.Add(_smooth = Bar("Suavização", 1f, "Mais alto: as luzes mudam mais devagar", v => MediaQueue.Smooth = v));
@@ -147,7 +147,7 @@ namespace GodArtz.Forge.Play {
         private static Button Act(string text, Action<MediaPlayer> act) => ForgeTheme.Button(text, () => { if (Media != null) act(Media); });
 
         private static Slider Bar(string name, float max, string tip, Action<float> set) {
-            var s = new Slider(name, 0f, max) { tooltip = tip };
+            var s = new Slider(Tx.T(name), 0f, max) { tooltip = Tx.T(tip) };
             s.AddToClassList("forge-short");
             // Aqui as barras ficam uma embaixo da outra: a largura mínima do estilo viraria altura.
             s.style.flexBasis = StyleKeyword.Auto;
@@ -158,9 +158,9 @@ namespace GodArtz.Forge.Play {
 
         public override void Bind(PlaySession s) => CheckMaterials(s);
 
-        private void CheckMaterials(PlaySession s) => _materials.text = s == null ? "" : SoundLink.Materials(s.Avatar.gameObject);
+        private void CheckMaterials(PlaySession s) => _materials.text = Tx.T(s == null ? "" : SoundLink.Materials(s.Avatar.gameObject));
 
-        private static void Text(TextElement e, string text) { if (e.text != text) e.text = text; }
+        private static void Text(TextElement e, string text) { Tx.Put(e, text); }
 
         public override void Tick(PlaySession s) {
             var m = s.Media;

@@ -13,6 +13,10 @@ namespace GodArtz.Forge.Play {
         /// <summary>Os efeitos ligados, um bit cada, e a força de todos.</summary>
         public int fx;
         public float[] power = NewPower();
+        /// <summary>O contorno de quem posa: 0 nenhum, 1 uma cor, 2 duas cores, 3 brilho. As grossuras são partes da altura da foto.</summary>
+        public int line;
+        public float lineWide = 0.01f, lineMore = 0.006f;
+        public Tint lineA = new Tint(0xFFFFFF), lineB = new Tint(0x000000);
 
         private static float[] NewPower() {
             var all = new float[Finish.Effects.Length];
@@ -23,7 +27,7 @@ namespace GodArtz.Forge.Play {
         public bool Has(int effect) => (fx & 1 << effect) != 0;
         /// <summary>A cor, o brilho ou os efeitos mudam a imagem.</summary>
         internal bool Colors => filter > 0 || glow > 0 || fx != 0 || color != 0f || contrast != 0f || warm != 0f;
-        public bool Any => Colors || blur > 0;
+        public bool Any => Colors || blur > 0 || line > 0;
         internal PhotoFinish With(Action<PhotoFinish> change) {
             var next = JsonUtility.FromJson<PhotoFinish>(JsonUtility.ToJson(this));
             change(next);
@@ -119,6 +123,7 @@ namespace GodArtz.Forge.Play {
             if (f.blur > 0) Say("", Blurs[f.blur].name, f.blurPower);
             if (f.glow > 0) Say("", Glows[f.glow].name, f.glowPower);
             for (var i = 0; i < Effects.Length; i++) if (f.Has(i)) Say("", Effects[i].name, f.power[i]);
+            if (f.line > 0) all.Append("Contorno\n");
             return all.ToString().TrimEnd();
         }
     }
@@ -129,6 +134,8 @@ namespace GodArtz.Forge.Play {
         private readonly float[] _fx = new float[Finish.Effects.Length];
 
         internal Material Paint => _paint;
+        /// <summary>Onde está o letreiro de vidro nesta foto, de <see cref="GlassMark"/>. Null: não há.</summary>
+        internal RenderTexture Glass;
 
         /// <param name="focus">Até que distância é nítido, e quanto leva para desfocar tudo.</param>
         public void Blur(RenderTexture from, RenderTexture to, PhotoFinish f, Vector2 focus) {
@@ -137,6 +144,8 @@ namespace GodArtz.Forge.Play {
             _paint.SetFloat("_Mode", b.mode);
             _paint.SetFloat("_Radius", b.radius * f.blurPower * 2f);
             _paint.SetVector("_Focus", new Vector4(focus.x, focus.y, f.focusY, 0f));
+            _paint.SetFloat("_GlassOn", Glass != null ? 1f : 0f);
+            _paint.SetTexture("_Glass", Glass != null ? Glass : (Texture)Texture2D.blackTexture);
             Graphics.Blit(from, to, _paint, 1);
         }
 

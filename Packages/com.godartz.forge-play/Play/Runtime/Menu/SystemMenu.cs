@@ -109,6 +109,8 @@ namespace GodArtz.Forge.Play {
             Page("Action Menu", Glyph.Wheel, ActionMenu),
             Page("Personal\nMirror", Glyph.Mirror, PersonalPage),
             Page("Face Mirror", Glyph.Face, FacePage),
+            // O nome fica em cada idioma, para quem não lê o outro achar.
+            Switch("Português", Glyph.Globe, () => !Tx.English, () => Tx.English = !Tx.English),
             Do("Close Menu", Glyph.Close, _menu.Close)
         };
 
@@ -250,7 +252,7 @@ namespace GodArtz.Forge.Play {
                 Page("Posições", Glyph.Stack, BoneSlots),
                 Page("Ajustes", Glyph.Gear, () => new Control[] {
                     Switch("Limites\ndo corpo", Glyph.Bone, () => PoseDesk.Limits, () => PoseDesk.Limits = !PoseDesk.Limits),
-                    Switch("Evitar\natravessar", Glyph.Person, () => PoseDesk.Solid, () => PoseDesk.Solid = !PoseDesk.Solid), Do("Analisar\ne corrigir", Glyph.Gear, () => desk.Editor.Fix()), Of(PoseDesk.Friends, Glyph.Follow)
+                    Switch("Evitar\natravessar", Glyph.Person, () => PoseDesk.Solid, () => PoseDesk.Solid = !PoseDesk.Solid), Do("Analisar\ne corrigir", Glyph.Gear, () => desk.Editor.Fix()), Of(PoseDesk.Strength, Glyph.Gear), Of(PoseDesk.Friends, Glyph.Follow)
                 }),
                 Page("Quem", Glyph.Person, () => {
                     var all = new List<Control> { Switch("Você", Glyph.Person, () => desk.Target == null, () => desk.Target = null) };
@@ -323,11 +325,12 @@ namespace GodArtz.Forge.Play {
         private IReadOnlyList<Control> EditPage() {
             var edit = Model?.Edit;
             if (edit == null) return new Control[] { InStudio(Do("Editar\na foto", Glyph.Magic, () => { })) };
-            var all = edit.Topics.Where(t => t.name != "Ícones").Select(t => (Control)Page(t.name, t.glyph, () => EditList(t, 0))).ToList();
+            var all = edit.Topics.Where(t => t.name != "Ícones" && t.name != "Contorno" && t.name != "Simples" && t.name != "Do avatar").Select(t => (Control)Page(t.name, t.glyph, () => EditList(t, 0))).ToList();
             all.Add(Page("Mais", Glyph.Right, () => {
                 var more = new List<Control> {
                     InStudio(Switch("Antes e\ndepois", Glyph.Flip, () => Finish.Compare, edit.ToggleCompare)), InStudio(Do("Desfazer", Glyph.Undo, edit.Undo)), InStudio(Do("Tirar\nefeitos", Glyph.Trash, edit.Clean)),
-                    InStudio(Do("Câmera\noriginal", Glyph.Camera, edit.OriginalCamera)), InStudio(Do("Pose\noriginal", Glyph.Person, edit.OriginalPose)), Page("Ícones", Glyph.Sticker, () => EditList(edit.Topics.First(t => t.name == "Ícones"), 0))
+                    InStudio(Do("Câmera\noriginal", Glyph.Camera, edit.OriginalCamera)), InStudio(Do("Pose\noriginal", Glyph.Person, edit.OriginalPose)), Page("Ícones", Glyph.Sticker, () => EditList(edit.Topics.First(t => t.name == "Ícones"), 0)),
+                    Page("Contorno", Glyph.Person, () => EditList(edit.Topics.First(t => t.name == "Contorno"), 0))
                 };
                 var back = InStudio(Do("Recuperar\nmontagem", Glyph.Loop, () => Model.Recover()));
                 if (!StudioModel.HasMontage) back.why = () => "Nada guardado ainda";
@@ -494,7 +497,8 @@ namespace GodArtz.Forge.Play {
         private IReadOnlyList<Control> Chances() => new Control[] {
             InStudio(Do("Sortear", Glyph.Behave, Studio.Shuffle)), InStudio(Do("Voltar ao\nanterior", Glyph.Undo, Studio.Back)),
             InStudio(Switch("Reagir à\nmúsica", Glyph.Bars, () => Studio.React, () => _session.Walk.ToggleReact())),
-            InStudio(Switch("Leve", Glyph.Timer, () => Studio.Lean, () => Studio.Lean = !Studio.Lean))
+            InStudio(Switch("Leve", Glyph.Timer, () => Studio.Lean, () => Studio.Lean = !Studio.Lean)),
+            Page("Cores do\navatar", Glyph.Magic, () => Model?.Edit is { } edit ? EditList(edit.Topics.First(t => t.name == "Do avatar"), 0) : Array.Empty<Control>())
         };
 
         /// <summary>Céus em imagem: valem para o mapa ou para o estúdio, conforme onde se está.</summary>
@@ -533,6 +537,7 @@ namespace GodArtz.Forge.Play {
                 all.Add(InStudio(Switch(Studio.BackNames[i], Glyph.Globe, () => Studio.Look.back == b, () => Studio.SetBack(b))));
             }
             all.Add(Page("Céus", Glyph.Picture, () => SkyPage(0)));
+            if (Model?.Edit is { } edit) all.Add(Page("Fundos\nsimples", Glyph.Picture, () => EditList(edit.Topics.First(t => t.name == "Simples"), 0)));
             return all;
         }
 

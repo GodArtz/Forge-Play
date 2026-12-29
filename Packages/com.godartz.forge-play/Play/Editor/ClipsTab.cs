@@ -29,7 +29,7 @@ namespace GodArtz.Forge.Play {
             Add(_installed = ForgeTheme.Text("O avatar já tem o Test Animations instalado. Este aqui é separado e não mexe nele; use um de cada vez.", "forge-hint", "forge-warning"));
 
             Add(ForgeTheme.Text("Um clipe do seu projeto", "forge-section"));
-            Add(_file = new ObjectField { objectType = typeof(AnimationClip), allowSceneObjects = false, tooltip = "Escolha ou arraste uma animação até aqui" });
+            Add(_file = new ObjectField { objectType = typeof(AnimationClip), allowSceneObjects = false, tooltip = Tx.T("Escolha ou arraste uma animação até aqui" )});
             _file.RegisterValueChangedCallback(e => Choose(e.newValue as AnimationClip));
             var own = Wrap(this, null);
             own.Add(_playOwn = ForgeTheme.Button("Tocar", () => { if (_own != null) PlaySession.Current?.Clips.Toggle(_own); }));
@@ -40,7 +40,7 @@ namespace GodArtz.Forge.Play {
             foreach (var clip in TestLibrary.Clips) {
                 var c = clip;
                 var b = ForgeTheme.Button(c.name, () => PlaySession.Current?.Clips.Toggle(c));
-                b.tooltip = "O que observar: " + c.watch;
+                b.tooltip = Tx.T("O que observar: " + c.watch);
                 moves.Add(b);
                 _clips.Add((b, c));
             }
@@ -53,11 +53,11 @@ namespace GodArtz.Forge.Play {
             play.Add(_ahead = Act("Quadro +", "Avança um quadro e pausa", c => c.Step(1)));
             play.Add(_stop = Act("Parar", "Devolve o corpo ao avatar", c => c.Stop()));
             play.Add(_loop = Act("Repetir", "Recomeça ao chegar no fim", c => c.Loop = !c.Loop));
-            _player.Add(_at = new Slider("Tempo", 0f, 1f));
+            _player.Add(_at = new Slider(Tx.T("Tempo"), 0f, 1f));
             _at.AddToClassList("forge-short");
             _at.RegisterValueChangedCallback(e => PlaySession.Current?.Clips.Seek(e.newValue));
             _player.Add(_time = ForgeTheme.Text("", "forge-hint"));
-            _player.Add(_speed = new Slider("Velocidade", -ClipPreview.MaxSpeed, ClipPreview.MaxSpeed) { showInputField = true, tooltip = "Esquerda volta no tempo, meio pausa, direita avança" });
+            _player.Add(_speed = new Slider(Tx.T("Velocidade"), -ClipPreview.MaxSpeed, ClipPreview.MaxSpeed) { showInputField = true, tooltip = Tx.T("Esquerda volta no tempo, meio pausa, direita avança" )});
             _speed.AddToClassList("forge-short");
             _speed.RegisterValueChangedCallback(e => PlaySession.Current?.Clips.SetSpeed(Mathf.Abs(e.newValue) < 0.05f ? 0f : e.newValue));
             var speeds = Wrap(_player, null);
@@ -72,7 +72,7 @@ namespace GodArtz.Forge.Play {
                 var k = i;
                 var letter = i == 0 ? "A" : "B";
                 var save = ForgeTheme.Button("Guardar " + letter, () => PlaySession.Current?.Looks.Save(k));
-                save.tooltip = "Guarda roupas, cores e acessórios de agora";
+                save.tooltip = Tx.T("Guarda roupas, cores e acessórios de agora");
                 looks.Add(save);
                 looks.Add(_look[i] = ForgeTheme.Button("Ver " + letter, () => PlaySession.Current?.Looks.Show(k)));
             }
@@ -81,7 +81,7 @@ namespace GodArtz.Forge.Play {
             var files = Wrap(this, "Pacote");
             files.Add(ForgeTheme.Button("Localizar pasta", () => TestLibrary.Ask?.Invoke()));
             var site = ForgeTheme.Button("Página dos autores", () => Application.OpenURL(TestLibrary.Site));
-            site.tooltip = "O pacote é distribuído pelos autores, no Jinxxy de Kudalyn's Creations. O Forge não o inclui.";
+            site.tooltip = Tx.T("O pacote é distribuído pelos autores, no Jinxxy de Kudalyn's Creations. O Forge não o inclui.");
             files.Add(site);
             Add(_folder = ForgeTheme.Text("", "forge-hint"));
             Add(ForgeTheme.Text("Captura de movimento e ícones: Kudalyn's Creations. Controlador: Fara McCaw. Cat Walk: Mixamo.", "forge-hint"));
@@ -97,7 +97,7 @@ namespace GodArtz.Forge.Play {
         private void Explain(PlaySession s) {
             var r = _own != null && s != null ? ClipReport.Of((AnimationClip)_file.value, s.Rig.animator) : null;
             _refused = r?.refuse != null;
-            _report.text = r == null ? "Toca por cima do avatar, só no teste. Nada é gravado." : _refused ? "Não dá para tocar. " + r.refuse : string.Join("\n", r.notes);
+            _report.text = Tx.T(r == null ? "Toca por cima do avatar, só no teste. Nada é gravado." : _refused ? "Não dá para tocar. " + r.refuse : string.Join("\n", r.notes));
             _report.EnableInClassList("forge-warning", _refused);
         }
 
@@ -105,7 +105,7 @@ namespace GodArtz.Forge.Play {
 
         private static Button Act(string text, string tip, Action<ClipPreview> run) {
             var b = ForgeTheme.Button(text, () => { var s = PlaySession.Current; if (s != null) run(s.Clips); });
-            b.tooltip = tip;
+            b.tooltip = Tx.T(tip);
             return b;
         }
 
@@ -116,13 +116,13 @@ namespace GodArtz.Forge.Play {
             var found = TestLibrary.Found;
             Show(_library, found);
             Show(_installed, c.AlreadyInAvatar);
-            _folder.text = found ? TestLibrary.Folder : "Escolha a pasta do pacote já extraído. Os arquivos ficam onde estão.";
+            _folder.text = Tx.T(found ? TestLibrary.Folder : "Escolha a pasta do pacote já extraído. Os arquivos ficam onde estão.");
             var note = TestLibrary.Error ?? c.Note;
             Show(_note, note != null);
-            _note.text = note ?? "";
+            _note.text = Tx.T(note ?? "");
             var mine = _own != null && c.Current == _own;
             _playOwn.SetEnabled(_own != null && !_refused);
-            _playOwn.text = mine ? "Parar" : "Tocar";
+            _playOwn.text = Tx.T(mine ? "Parar" : "Tocar");
             _playOwn.EnableInClassList("forge-test--on", mine);
             for (var i = 0; i < 2; i++) {
                 _look[i].SetEnabled(s.Looks.Has(i));
@@ -134,10 +134,10 @@ namespace GodArtz.Forge.Play {
                 button.SetEnabled(c.WhyNot(clip) == null);
             }
             Show(_watch, c.Active && c.Current.watch != null);
-            if (c.Active) _watch.text = "O que observar: " + c.Current.watch;
+            if (c.Active) _watch.text = Tx.T("O que observar: " + c.Current.watch);
             foreach (var b in new[] { _back, _pause, _ahead, _stop }) b.SetEnabled(c.Active);
             _at.SetEnabled(c.Active);
-            _pause.text = c.Paused ? "Retomar" : "Pausar";
+            _pause.text = Tx.T(c.Paused ? "Retomar" : "Pausar");
             _loop.EnableInClassList("forge-on", c.Loop);
             _at.highValue = Mathf.Max(0.01f, c.Length);
             _at.SetValueWithoutNotify(c.Time);

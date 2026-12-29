@@ -43,6 +43,8 @@ Shader "Hidden/GodArtz/Forge/StudioFloor" {
                 r.y = abs(r.y);
                 near_ = lerp(near_, StudioBack(normalize(r)), saturate(_FsRange.w * (0.12 + 0.88 * pow(1 - saturate(dot(n, -d)), 4))));
                 half3 c = lerp(near_, StudioBack(d), Far(i.at));
+                // No fundo de desenho o chão não existe, mas quem posa ainda pisa em algum lugar.
+                if (_FsShape.z > 2.5) c *= lerp(1, shade, _FsArtAt.z * (1 - smoothstep(3, 8, length(i.at.xz - _FsCenter.xz))));
                 return half4(max(0, c + (FsHash(i.pos.xy) - 0.5) / 200 * sqrt(c + 0.001)), 1);
             }
             ENDCG

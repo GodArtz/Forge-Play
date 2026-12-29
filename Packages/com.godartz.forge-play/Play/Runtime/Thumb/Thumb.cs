@@ -14,6 +14,8 @@ namespace GodArtz.Forge.Play {
         public float x = 800f, y = 600f, size = 1f, wide = 1f, tall = 1f, turn, alpha = 1f, thick = 1f, edge, shade;
         public Color a = Color.white, b = Color.black, rim = Color.black, dark = Color.black;
         public bool flip, hidden;
+        /// <summary>Travada: não se escolhe na foto, não muda, não some e fica quando o modelo troca.</summary>
+        public bool locked;
         /// <summary>Posta à mão, e não por um modelo; e já confirmada, para passar de um preset ao outro.</summary>
         public bool mine, kept;
         public string text = "";
@@ -55,7 +57,15 @@ namespace GodArtz.Forge.Play {
             ("Verde", new Color(0.3f, 0.85f, 0.4f)), ("Ciano", new Color(0.15f, 0.9f, 0.95f)), ("Azul", new Color(0.2f, 0.42f, 0.98f)), ("Violeta", new Color(0.55f, 0.28f, 0.95f)), ("Rosa", new Color(1f, 0.4f, 0.7f)), ("Rosa claro", new Color(1f, 0.82f, 0.9f))
         };
         /// <summary>Letras que vêm com o Windows. A que faltar é trocada pela comum.</summary>
-        public static readonly string[] Fonts = { "Impact", "Arial Black", "Bahnschrift", "Segoe UI", "Georgia", "Comic Sans MS", "Segoe Print", "Segoe Script", "Consolas" };
+        public static readonly string[] Fonts = { "Impact", "Arial Black", "Bahnschrift", "Segoe UI", "Georgia", "Comic Sans MS", "Segoe Print", "Segoe Script", "Consolas",
+            "Bebas Neue", "Bowlby One", "Black Ops One", "Russo One", "Bungee", "Bangers", "Lilita One", "Bubblegum Sans", "Chango", "Gochi Hand", "Pacifico", "Kaushan Script", "Great Vibes",
+            "Sedgwick Ave Display", "Abril Fatface", "Cinzel Decorative", "Poiret One", "Limelight", "Audiowide", "Press Start 2P", "VT323", "Rubik Glitch", "Creepster", "Rye", "UnifrakturCook" };
+        /// <summary>Até aqui, as letras são do Windows. As outras vêm com o Forge, na pasta Fontes.</summary>
+        public const int OwnFonts = 9;
+        /// <summary>A letra que vem com o Forge, pelo nome.</summary>
+        internal static Func<string, Font> FontFile;
+        /// <summary>As letras por jeito, na ordem em que os quadros aparecem.</summary>
+        public static readonly (string name, int[] fonts)[] FontShelves = { ("Fortes", new[] { 0, 1, 2, 9, 10, 11, 12, 13, 14 }), ("Elegantes", new[] { 4, 3, 23, 24, 25, 26 }), ("Fofas", new[] { 5, 15, 16, 17, 18 }), ("À mão", new[] { 6, 7, 19, 20, 21, 22 }), ("Digitais", new[] { 8, 27, 28, 29, 30 }), ("Temáticas", new[] { 31, 32, 33 }) };
         public static readonly string[] BadgeStyles = { "Pílula", "Só ícone", "Cartão", "Contorno" };
         public static readonly string[] Rows = { "Embaixo", "Em cima", "À esquerda", "À direita" };
         public static readonly string[] Inks = { "Cor 1", "Cor 2", "Contorno", "Sombra" };
@@ -70,6 +80,8 @@ namespace GodArtz.Forge.Play {
         public static IReadOnlyList<ThumbPiece> Pieces => _pieces ??= Load();
         /// <summary>Muda a cada alteração de qualquer peça.</summary>
         public static int Version { get; private set; }
+        /// <summary>Desenha de novo sem mudar nada: os selos falam o idioma escolhido.</summary>
+        internal static void Redraw() => Version++;
         /// <summary>As peças saem na foto.</summary>
         public static bool On {
             get => _lent ? _lentOn : PlayerPrefs.GetInt(OnKey, 0) != 0;
@@ -82,6 +94,9 @@ namespace GodArtz.Forge.Play {
         private static bool _guides = true;
         /// <summary>As linhas de área segura, que só existem na tela.</summary>
         public static bool Guides { get => _guides; set { _guides = value; Version++; } }
+        private static bool _ruled = true;
+        /// <summary>A ferramenta aberta é a que usa essas linhas.</summary>
+        internal static bool Ruled { get => _ruled; set { if (_ruled == value) return; _ruled = value; Version++; } }
         private static bool _editing;
         /// <summary>O painel do editor está aberto: a foto mostra a seleção e deixa arrastar as peças.</summary>
         public static bool Editing { get => _editing; internal set { if (_editing == value) return; _editing = value; Writing = false; Version++; } }
@@ -140,7 +155,7 @@ namespace GodArtz.Forge.Play {
 
         // Guardar --------------------------------------------------------------------------
 
-        private static List<ThumbPiece> Read(string json) {
+        internal static List<ThumbPiece> Read(string json) {
             try {
                 var all = JsonUtility.FromJson<Sheet>(json)?.pieces ?? new List<ThumbPiece>();
                 foreach (var p in all) { p.stamp = ++_count; p.text ??= ""; p.spans ??= new List<ThumbSpan>(); }
@@ -198,9 +213,9 @@ namespace GodArtz.Forge.Play {
         }
 
         internal static void RemoveKinds(params ThumbKind[] kinds) {
-            if (!Pieces.Any(p => kinds.Contains(p.kind))) return;
+            if (!Pieces.Any(p => kinds.Contains(p.kind) && !p.locked)) return;
             Before(null);
-            _pieces.RemoveAll(p => kinds.Contains(p.kind));
+            _pieces.RemoveAll(p => kinds.Contains(p.kind) && !p.locked);
             if (Selected != null && !_pieces.Contains(Selected)) Selected = null;
             Writing = false;
             Changed();
@@ -240,6 +255,23 @@ namespace GodArtz.Forge.Play {
         private static void Changed(ThumbPiece redraw = null) {
             if (redraw != null) redraw.stamp = ++_count;
             Version++;
+        }
+
+        /// <summary>Muda as cores de todas de uma vez. Quem muda diz se mudou alguma coisa.</summary>
+        internal static void Recolor(Func<List<ThumbPiece>, bool> change) {
+            // A mudança é feita numa cópia: sem nada a mudar, não nasce um passo de Desfazer.
+            var was = Snapshot();
+            var now = Read(was);
+            if (!change(now)) return;
+            var old = Read(was);
+            for (var i = 0; i < now.Count && i < old.Count; i++) if (old[i].locked) now[i] = old[i];
+            if (Write(now) == was) return;
+            var at = Marked();
+            Before(null);
+            _pieces = now;
+            Remark(at);
+            Changed();
+            Store();
         }
 
         public static void Undo() => Step(Past, Next);
@@ -288,6 +320,7 @@ namespace GodArtz.Forge.Play {
         public static void Add(ThumbKind kind, int style) {
             var old = kind == ThumbKind.Frame ? Pieces.FirstOrDefault(p => p.kind == ThumbKind.Frame) : null;
             if (old != null) {
+                if (old.locked) return;
                 if (old.style == style) { Remove(old); return; }
                 Before(null);
                 old.style = style;
@@ -319,7 +352,7 @@ namespace GodArtz.Forge.Play {
                 p.shade = 0.4f;
             }
             if (kind == ThumbKind.Mark) { p.shade = style == 7 ? 0f : 0.4f; if (style == 7) p.a = Paints[5].color; if (style == 5) p.a = Paints[6].color; }
-            if (kind == ThumbKind.Text) { p.a = Color.white; p.rim = Paints[1].color; p.edge = 0.5f; p.shade = 0.5f; p.text = "Texto"; }
+            if (kind == ThumbKind.Text) { p.a = Color.white; p.rim = Paints[1].color; p.edge = 0.5f; p.shade = 0.5f; p.text = Tx.T("Texto"); }
             if (kind == ThumbKind.Badge) { p.a = Paints[1].color; p.b = Color.white; p.rim = red; p.shade = 0.35f; }
             return p;
         }
@@ -334,7 +367,7 @@ namespace GodArtz.Forge.Play {
         }
 
         public static void Remove(ThumbPiece p) {
-            if (p == null || !Pieces.Contains(p)) return;
+            if (p == null || p.locked || !Pieces.Contains(p)) return;
             Before(null);
             _pieces.Remove(p);
             if (Selected == p) { Selected = null; Writing = false; } else Others.Remove(p);
@@ -355,8 +388,8 @@ namespace GodArtz.Forge.Play {
         /// <summary>Muda a peça escolhida, ou o grupo inteiro. As mudanças seguidas de mesmo nome se desfazem juntas.</summary>
         /// <param name="redraw">Falso quando só o lugar mudou.</param>
         public static void Edit(string what, Action<ThumbPiece> change, bool redraw = true, ThumbPiece of = null) {
-            var all = of != null ? new[] { of } : Chosen;
-            if (all.Count == 0) return;
+            var all = of != null ? new[] { of } : Chosen.Where(p => !p.locked).ToArray();
+            if (all.Length == 0) return;
             Before(what);
             foreach (var p in all) {
                 change(p);
@@ -366,6 +399,20 @@ namespace GodArtz.Forge.Play {
         }
 
         public static void Hide(ThumbPiece p) => Edit(null, q => q.hidden = !q.hidden, false, p);
+        public static void Lock(ThumbPiece p) => Edit(null, q => q.locked = !q.locked, false, p);
+
+        /// <summary>Muda a ordem: 0 é a de trás de todas.</summary>
+        public static void Move(ThumbPiece p, int to) {
+            var at = p == null ? -1 : _pieces.IndexOf(p);
+            to = Mathf.Clamp(to, 0, Pieces.Count - 1);
+            if (at < 0 || at == to) return;
+            Before(null);
+            _pieces.RemoveAt(at);
+            _pieces.Insert(to, p);
+            Changed();
+            Store();
+        }
+
         public static void Flip() => Edit(null, p => p.flip = !p.flip, false);
 
         public static Color InkOf(ThumbPiece p, int ink) => ink == 0 ? p.a : ink == 1 ? p.b : ink == 2 ? p.rim : p.dark;
@@ -443,7 +490,7 @@ namespace GodArtz.Forge.Play {
         private static ThumbPiece BadgeOf(string id) {
             var p = New(ThumbKind.Badge, BadgeStyle);
             p.id = id;
-            p.text = AvatarTraits.All.First(t => t.id == id).name;
+            p.text = Tx.T(AvatarTraits.All.First(t => t.id == id).name);
             // O selo novo copia a cara dos que já estão na foto.
             var like = Pieces.LastOrDefault(q => q.kind == ThumbKind.Badge);
             if (like != null) { p.style = like.style; p.size = like.size; p.a = like.a; p.b = like.b; p.rim = like.rim; p.edge = like.edge; p.shade = like.shade; p.dark = like.dark; p.alpha = like.alpha; p.font = like.font; }
@@ -453,7 +500,7 @@ namespace GodArtz.Forge.Play {
         /// <summary>Só os achados no avatar, em fila.</summary>
         public static void FoundOnly() {
             Before(null);
-            _pieces.RemoveAll(p => p.kind == ThumbKind.Badge && !AvatarTraits.Has(p.id));
+            _pieces.RemoveAll(p => p.kind == ThumbKind.Badge && !p.locked && !AvatarTraits.Has(p.id));
             foreach (var t in AvatarTraits.All)
                 if (AvatarTraits.Has(t.id) && !HasBadge(t.id) && _pieces.Count < MaxPieces) { var p = BadgeOf(t.id); p.stamp = ++_count; _pieces.Add(p); }
             if (Selected != null && !_pieces.Contains(Selected)) Selected = null;
@@ -472,7 +519,7 @@ namespace GodArtz.Forge.Play {
         public static void StyleBadges(int style) {
             Before(null);
             BadgeStyle = style;
-            foreach (var p in Pieces) if (p.kind == ThumbKind.Badge) { p.style = style; p.stamp = ++_count; }
+            foreach (var p in Pieces) if (p.kind == ThumbKind.Badge && !p.locked) { p.style = style; p.stamp = ++_count; }
             Line(null, _row);
             Changed();
             Store();
@@ -482,7 +529,7 @@ namespace GodArtz.Forge.Play {
         public static void MatchBadges() {
             if (Selected == null || Selected.kind != ThumbKind.Badge) return;
             Before(null);
-            foreach (var p in Pieces) if (p.kind == ThumbKind.Badge && p != Selected) {
+            foreach (var p in Pieces) if (p.kind == ThumbKind.Badge && p != Selected && !p.locked) {
                 p.a = Selected.a; p.b = Selected.b; p.rim = Selected.rim; p.dark = Selected.dark; p.edge = Selected.edge; p.shade = Selected.shade; p.size = Selected.size; p.alpha = Selected.alpha; p.font = Selected.font;
                 p.stamp = ++_count;
             }
@@ -499,7 +546,7 @@ namespace GodArtz.Forge.Play {
 
         private static void Line(List<ThumbPiece> of, int row) {
             _row = row;
-            var all = (of ?? _pieces).Where(p => p.kind == ThumbKind.Badge).ToList();
+            var all = (of ?? _pieces).Where(p => p.kind == ThumbKind.Badge && !p.locked).ToList();
             if (all.Count == 0) return;
             const float gap = 16f, edge = 100f;
             if (row >= 2) {
@@ -573,9 +620,32 @@ namespace GodArtz.Forge.Play {
             KeptVersion++;
         }
 
-        public static void UseMine(int i) { if (i >= 0 && i < Mine.Count) Use(Read(Mine[i].json), false); }
+        public static void UseMine(int i) {
+            if (i < 0 || i >= Mine.Count) return;
+            var all = Read(Mine[i].json);
+            foreach (var p in all) p.locked = false;
+            Use(all, false);
+        }
 
         /// <summary>Troca tudo pelo modelo, mantendo o nome que você já escreveu e os selos que você escolheu.</summary>
+        /// <summary>Nome comprido encolhe até caber na foto e na faixa em que ele está. Nome curto fica como o modelo pede.</summary>
+        internal static void Fit(ThumbPiece p, List<ThumbPiece> all) {
+            var wide = ThumbView.Wide(p);
+            if (!(wide > 1f)) return;
+            // Num canto estreito a margem é menor.
+            var edge = Mathf.Min(p.x, ThumbArt.Wide - p.x) < 250f && Mathf.Abs(p.turn) < 45f ? 45f : 90f;
+            float turn = p.turn * Mathf.Deg2Rad, c = Mathf.Abs(Mathf.Cos(turn)), s = Mathf.Abs(Mathf.Sin(turn)), room = 1600f;
+            if (c > 0.2f) room = Mathf.Min(room, 2f * (Mathf.Min(p.x, ThumbArt.Wide - p.x) - edge) / c);
+            if (s > 0.2f) room = Mathf.Min(room, 2f * (Mathf.Min(p.y, ThumbArt.High - p.y) - edge) / s);
+            foreach (var b in all) {
+                if (b.kind == ThumbKind.Mark && b.style == 7 && new Vector2(b.x - p.x, b.y - p.y).magnitude < 70f) room = Mathf.Min(room, ThumbArt.SizeOf(b.kind, b.style).x * b.size * b.wide * 0.9f);
+                if (b.kind != ThumbKind.Band || b.style >= 3 && b.style <= 6 || b.style == 9 || new Vector2(b.x - p.x, b.y - p.y).magnitude > 70f) continue;
+                var on = ThumbArt.SizeOf(b.kind, b.style).x * b.size * b.wide;
+                room = Mathf.Min(room, on * (b.style == 2 || b.style == 11 ? 0.7f : 0.84f));
+            }
+            if (wide > room) p.size *= room / wide;
+        }
+
         internal static void Use(List<ThumbPiece> all, bool dress) {
             Before(null);
             foreach (var p in all) {
@@ -585,13 +655,14 @@ namespace GodArtz.Forge.Play {
                 if (mine != null) { p.text = mine.text; p.spans = mine.spans.Select(s => s.Copy()).ToList(); }
                 else if (p.id == "nome" && dress) p.text = AvatarTraits.Name;
             }
+            foreach (var p in all) if (p.kind == ThumbKind.Text && p.id != "") Fit(p, all);
             if (dress) {
                 var like = all.Find(p => p.kind == ThumbKind.Badge);
                 if (like != null) {
                     var at = all.IndexOf(like);
                     all.Remove(like);
                     var old = Pieces.Where(p => p.kind == ThumbKind.Badge).ToList();
-                    var ids = old.Count > 0 ? old.Select(p => (p.id, p.text)).ToList() : AvatarTraits.All.Where(t => AvatarTraits.Has(t.id)).Select(t => (t.id, text: t.name)).ToList();
+                    var ids = old.Count > 0 ? old.Select(p => (p.id, p.text)).ToList() : AvatarTraits.All.Where(t => AvatarTraits.Has(t.id)).Select(t => (t.id, text: Tx.T(t.name))).ToList();
                     foreach (var (id, text) in ids) {
                         var p = JsonUtility.FromJson<ThumbPiece>(JsonUtility.ToJson(like));
                         p.id = id;
@@ -605,6 +676,10 @@ namespace GodArtz.Forge.Play {
                     Line(all, row);
                 }
             }
+            // As travadas ficam no lugar das parecidas do modelo.
+            var held = Pieces.Where(p => p.locked && !all.Contains(p)).ToList();
+            all.RemoveAll(p => held.Any(q => q.kind == p.kind && (p.kind == ThumbKind.Frame || p.id != "" && q.id == p.id)));
+            foreach (var p in held) if (p.kind == ThumbKind.Frame) all.Insert(0, p); else all.Add(p);
             _pieces = all;
             Selected = null;
             Writing = false;

@@ -28,13 +28,13 @@ namespace GodArtz.Forge.Play {
 
         private const int Ready = 0, Pose = 1, Face = 2, Shot = 3, Back = 4, Light = 5, Colors = 6, Icons = 7;
         private static readonly Subject[] Subjects = {
-            new Subject { name = "Presets", glyph = Glyph.Stack, note = "Fotos inteiras num clique, prontas ou por palavras", subs = new[] { ("Presets", "Pose, rosto, câmera, fundo e moldura num clique"), ("Palavras", "Marque palavras como fofo, gótico ou cyber, e o Forge monta a foto") } },
+            new Subject { name = "Presets", glyph = Glyph.Stack, note = "Fotos inteiras num clique, prontas ou por palavras", subs = new[] { ("Presets", "Pose, rosto, câmera, fundo e moldura num clique"), ("Palavras", "Marque palavras como fofo, gótico ou cyber, e o Forge monta a foto"), ("Do avatar", "A foto no tom da roupa que ele está usando") } },
             new Subject { name = "Pose", glyph = Glyph.Person, note = "Pose, mãos, olhar, lugar, elenco e selo", subs = Array.Empty<(string, string)>() },
             new Subject { name = "Rosto", glyph = Glyph.Face, note = "Expressões, gestos e formas do rosto", subs = Array.Empty<(string, string)>() },
             new Subject { name = "Câmera", glyph = Glyph.Camera, note = "Girar, subir, aproximar, ir para o lado, lente e ângulos prontos", subs = new[] { ("Ajuste", "Sete barras, e o tamanho da foto"), ("Ângulos prontos", "De baixo, de cima, inclinado, de perto e outros") } },
-            new Subject { name = "Fundo", glyph = Glyph.Picture, note = "Visuais, cenários e céus em volta do avatar", subs = new[] { ("Visuais", "Fundo, cor e luz"), ("Cenários", "Lugares em volta da plataforma, para fotos"), ("Céus", "Imagens que cercam e iluminam o avatar"), ("Ajustes", "Cores, fundo, peças de luz, partículas e giro") } },
+            new Subject { name = "Fundos", glyph = Glyph.Picture, note = "Visuais, cenários e céus em volta do avatar", subs = new[] { ("Visuais", "Fundo, cor e luz"), ("Cenários", "Lugares em volta da plataforma, para fotos"), ("Céus", "Imagens que cercam e iluminam o avatar"), ("Ajustes", "Cores, fundo, peças de luz, partículas e giro"), ("Simples", "Fundo chapado, com formas ou traços") } },
             new Subject { name = "Luz", glyph = Glyph.Sun, note = "Luzes prontas, cada luz por si, céu e clima", subs = new[] { ("Prontas", "Luzes prontas, sem mudar o fundo"), ("Uma a uma", "Cor e força da principal, do preenchimento e do recorte"), ("Céu e clima", "O mesmo painel do Exterior: luzes vistas de cima, clima e combinações") } },
-            new Subject { name = "Filtros", glyph = Glyph.Filter, note = "Cor da foto, desfoque, brilho e efeitos", subs = new[] { ("Filtros", "Cor da foto inteira"), ("Desfoque", "Fundo macio, miniatura, zoom e movimento"), ("Brilho", "Véu, estrelas, risco de cinema e claridade"), ("Efeitos", "Vários ao mesmo tempo, cada um com a sua força") } },
+            new Subject { name = "Filtros", glyph = Glyph.Filter, note = "Cor da foto, desfoque, brilho, efeitos e contorno", subs = new[] { ("Filtros", "Cor da foto inteira"), ("Desfoque", "Fundo macio, miniatura, zoom e movimento"), ("Brilho", "Véu, estrelas, risco de cinema e claridade"), ("Efeitos", "Vários ao mesmo tempo, cada um com a sua força"), ("Contorno", "Linha em volta de quem posa") } },
             new Subject { name = "Ícones", glyph = Glyph.Sticker, note = "Ícones, molduras, textos e selos por cima da foto", subs = new[] { ("Ícones", "Adesivos, marcas, formas e selos"), ("Moldura", "Uma por vez"), ("Thumbnail", "Modelos, faixas, textos e selos"), ("Camadas", "A ordem, as cores e os ajustes da peça escolhida") } }
         };
         private static readonly string[] Tabs = { "Fundo", "Cores", "Efeitos", "Imagem", "Luzes", "Foto" };
@@ -228,7 +228,7 @@ namespace GodArtz.Forge.Play {
             var at = 0f;
             for (var i = 0; i < Studio.BackNames.Length; i++) {
                 var b = (StudioBack)i;
-                Choice(_tools[0], ref at, 0f, Studio.BackNames[i], Studio.BackNotes[i], () => Studio.SetBack(b), () => Studio.Look.back == b, 164f);
+                Choice(_tools[0], ref at, 0f, Studio.BackNames[i], Studio.BackNotes[i], () => Studio.SetBack(b), () => Studio.Look.back == b, 142f, 24f);
             }
             at = 0f;
             Choice(_tools[0], ref at, 110f, "Outro céu", "Passa para o próximo céu: os do Forge e depois os do seu projeto", Skies.Next, null, 200f);
@@ -322,7 +322,7 @@ namespace GodArtz.Forge.Play {
         private void Entry(VisualElement parent, int i, string name, Glyph icon, string hint, Action click, Func<bool> on) {
             var x = 10f;
             const float step = 98f;
-            _page.Tagged(parent, ref x, icon, name, hint, click, i > Subjects.Length ? Short - step + 4f : 8f + i * step, Rail - 20f, step - 14f, 32f, on);
+            _page.Tagged(parent, ref x, icon, name, hint, click, i > Subjects.Length ? Short - step + 4f : 8f + i * step, Rail - 20f, step - 14f, 28f, on);
         }
 
         private void Click(int subject) {
@@ -333,9 +333,11 @@ namespace GodArtz.Forge.Play {
 
         /// <summary>O assunto da edição que esta aba mostra, ou null.</summary>
         private static string TopicOf(int subject, int sub) => subject switch {
+            Ready => sub == 2 ? "Do avatar" : null,
             Shot => sub == 1 ? "Câmera" : null,
             Light => sub == 0 ? "Luz" : null,
             Colors => Subjects[Colors].subs[sub].name,
+            Back => sub == 4 ? "Simples" : null,
             Icons => sub < 2 ? Subjects[Icons].subs[sub].name : null,
             _ => null
         };
@@ -454,7 +456,7 @@ namespace GodArtz.Forge.Play {
             if (!_page.Tick() || !_stand.activeSelf) return;
             var u = _subs[_subject];
             if (_photo.Stand.activeSelf) _desk.Tick();
-            if (_subject == Ready) { if (u == 0) _mixes.Paint(); else _words.Paint(); return; }
+            if (_subject == Ready) { if (u == 0) _mixes.Paint(); else if (u == 1) _words.Paint(); return; }
             if (_subject == Shot) { if (u == 0) _camera.Paint(); return; }
             if (_subject == Icons) { if (u > 1) _thumb.Paint(); return; }
             if (_subject != Back && (_subject != Light || u != 1)) return;

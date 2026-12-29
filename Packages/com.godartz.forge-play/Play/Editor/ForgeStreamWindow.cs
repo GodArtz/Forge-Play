@@ -31,7 +31,7 @@ namespace GodArtz.Forge.Play {
                 if (Event.current.type == EventType.Repaint) GUI.DrawTexture(all, image, ScaleMode.ScaleToFit, false);
                 return;
             }
-            GUI.Label(all, "A imagem aparece aqui com a câmera aberta em\nModo de Câmera > Transmissão local.", new GUIStyle(EditorStyles.centeredGreyMiniLabel) { fontSize = 12 });
+            GUI.Label(all, Tx.T("A imagem aparece aqui com a câmera aberta em\nModo de Câmera > Transmissão local."), new GUIStyle(EditorStyles.centeredGreyMiniLabel) { fontSize = 12 });
         }
     }
 }

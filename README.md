@@ -54,6 +54,8 @@ Use um jeito só. Para trocar, apague antes `Assets/GodArtz/Forge`.
 2. Escolha o avatar e clique em **Testar**.
 3. Ao parar, tudo volta como estava. Nada é gravado no avatar.
 
+The window opens in English. Para português, clique em **PT**, no alto dela.
+
 A lista completa de teclas e funções está em **Ajuda**, na própria janela.
 
 ## O que tem
@@ -61,6 +63,7 @@ A lista completa de teclas e funções está em **Ajuda**, na própria janela.
 - Menu radial, gestos, parâmetros, Face Tracking e contatos
 - Primeira e terceira pessoa, espelhos e câmera de fotos
 - Estúdio com visuais, poses, luzes e thumbnail
+- Modo foto sem dar Play: camadas, clones, roupas, 40 modelos de texto e pose corrigida com um clique
 - Laboratório com céu, clima e luz
 - Provador, com seis testes do avatar
 - Player de vídeo por link e AudioLink

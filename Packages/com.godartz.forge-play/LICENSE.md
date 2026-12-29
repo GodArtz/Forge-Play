@@ -16,6 +16,9 @@ Copyright (c) 2026 GodArtz. Todos os direitos reservados, exceto o que está per
 **Sons**
 As gravações em `Play/Sounds` são de uso livre (CC0 ou domínio público) e continuam assim. A origem de cada uma está em `Play/Sounds/origem dos sons.txt`.
 
+**Letras**
+As 25 letras em `Play/Fontes` são de outros autores, livres pela SIL Open Font License 1.1, e continuam assim. A licença e o autor de cada uma estão no arquivo terminado em `OFL.txt`, ao lado dela.
+
 **Sem garantia**
 O Forge Play é entregue como está, sem garantia de nenhum tipo. O autor não responde por danos causados pelo uso.
 

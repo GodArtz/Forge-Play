@@ -10,7 +10,8 @@ namespace GodArtz.Forge.Play {
         Timer, Globe, Behave, Aperture, Pin, Mask, Dolly, Lens, Filter, Resize, Photo,
         Stack, Video, Picture, Profile, Sticker, Print, Trash, SideFlip, Follow, Corners, Ghost, Down,
         Clip, Pause, Stop, Loop, Folder, Bone,
-        Drop, Shine, Sun, Magic, Heart
+        Drop, Shine, Sun, Magic, Heart,
+        Shirt, Letters, Palette, Outline, Eye, Lock, Unlock, Grip
     }
 
     /// <summary>Ícones do sistema, desenhados por código. Nenhuma imagem do jogo é copiada.</summary>

@@ -4,7 +4,7 @@ using UnityEngine.UIElements;
 
 namespace GodArtz.Forge.Play {
     public sealed class ForgePlayWindow : ForgeWindow {
-        [MenuItem("GodArtz/Forge Play/Abrir janela", priority = 20)]
+        [MenuItem("GodArtz/Forge Play/Open window", priority = 20)]
         public static void Open() => GetWindow<ForgePlayWindow>();
 
         protected override string Title => "Forge Play";
@@ -32,11 +32,11 @@ namespace GodArtz.Forge.Play {
         private RadialView _radial;
         private Label _empty;
 
-        [MenuItem("GodArtz/Forge Play/Menu radial destacado", priority = 22)]
+        [MenuItem("GodArtz/Forge Play/Detached radial menu", priority = 22)]
         public static void Open() => GetWindow<ForgeRadialWindow>();
 
         private void OnEnable() {
-            titleContent = new GUIContent("Menu radial", ForgeTheme.Logo);
+            titleContent = new GUIContent(Tx.T("Menu radial"), ForgeTheme.Logo);
             minSize = new Vector2(220, 240);
             PlaySession.StateChanged += Refresh;
         }

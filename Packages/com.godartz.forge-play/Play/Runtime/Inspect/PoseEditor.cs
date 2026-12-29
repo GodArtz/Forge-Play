@@ -208,7 +208,7 @@ namespace GodArtz.Forge.Play {
             Take();
         }
 
-        /// <summary>Arruma a pose sem trocá-la: o que se atravessa, juntas forçadas, pé no chão, equilíbrio e a mão na frente dos olhos.</summary>
+        /// <summary>Deixa a pose solta e natural sem trocá-la, com a força da mesa: defeitos, equilíbrio, coluna, braços e dedos.</summary>
         /// <returns>O que foi corrigido, em uma linha.</returns>
         public string Fix() {
             if (_bones.Count == 0) return "Este avatar não é humanoide";
@@ -217,7 +217,7 @@ namespace GodArtz.Forge.Play {
             var camera = _copy == null ? _session.Walk?.View.Camera : null;
             var had = _undo.Count;
             Before(HumanBodyBones.LastBone);
-            var said = Body.Fix(new HashSet<HumanBodyBones>(_state.held.Keys), b => _below.TryGetValue(b, out var q) && _shown.ContainsKey(b) ? q : _animator.GetBoneTransform(b).localRotation, BelowHips, camera != null ? _animator.transform.InverseTransformPoint(camera.transform.position) : (Vector3?)null);
+            var said = Body.Fix(new HashSet<HumanBodyBones>(_state.held.Keys), b => _below.TryGetValue(b, out var q) && _shown.ContainsKey(b) ? q : _animator.GetBoneTransform(b).localRotation, BelowHips, camera != null ? _animator.transform.InverseTransformPoint(camera.transform.position) : (Vector3?)null, null, PoseDesk.Power);
             _last = HumanBodyBones.LastBone;
             if (said.Count == 0) {
                 if (_undo.Count > had) _undo.RemoveAt(_undo.Count - 1);

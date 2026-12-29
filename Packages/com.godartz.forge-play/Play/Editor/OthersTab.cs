@@ -18,13 +18,13 @@ namespace GodArtz.Forge.Play {
         public OthersTab() {
             Add(_copies = new CopiesBox());
             var others = Wrap(this, "Como os outros veem");
-            State(others, "Cópia remota", s => s.Others != null, s => s.SetOthers(s.Others == null)).tooltip = "O avatar ao lado, recebendo só o que a rede leva (Shift + O, andando)";
+            State(others, "Cópia remota", s => s.Others != null, s => s.SetOthers(s.Others == null)).tooltip = Tx.T("O avatar ao lado, recebendo só o que a rede leva (Shift + O, andando)");
             Add(_others = new VisualElement());
             var options = Wrap(_others, null);
-            State(options, "Quem vê é amigo", s => s.Others?.Friend ?? false, s => s.Others.Friend = !s.Others.Friend).tooltip = "Parâmetro IsOnFriendsList";
-            State(options, "Ouvir os outros", s => s.Others?.Listen ?? false, s => s.Others.Listen = !s.Others.Listen).tooltip = "Toca o som da cópia no lugar do seu";
+            State(options, "Quem vê é amigo", s => s.Others?.Friend ?? false, s => s.Others.Friend = !s.Others.Friend).tooltip = Tx.T("Parâmetro IsOnFriendsList");
+            State(options, "Ouvir os outros", s => s.Others?.Listen ?? false, s => s.Others.Listen = !s.Others.Listen).tooltip = Tx.T("Toca o som da cópia no lugar do seu");
             var late = ForgeTheme.Button("Alguém entrou agora", () => PlaySession.Current?.SetOthers(true));
-            late.tooltip = "Recomeça a cópia: quem entra depois só recebe os parâmetros sincronizados";
+            late.tooltip = Tx.T("Recomeça a cópia: quem entra depois só recebe os parâmetros sincronizados");
             options.Add(late);
             var nets = Wrap(_others, null);
             foreach (var n in RemoteCopy.Networks) {
@@ -55,11 +55,11 @@ namespace GodArtz.Forge.Play {
             foreach (var (button, on) in _states) button.EnableInClassList("forge-on", on(s));
             if (s.Others != null) {
                 var all = s.Others.Differences();
-                _differences.text = all.Count == 0 ? "Os outros veem o mesmo que você."
-                    : "O que muda para os outros:\n" + string.Join("\n", all.Take(MaxLines)) + (all.Count > MaxLines ? $"\n… e mais {all.Count - MaxLines}" : "");
+                _differences.text = Tx.T(all.Count == 0 ? "Os outros veem o mesmo que você."
+                    : "O que muda para os outros:\n" + string.Join("\n", all.Take(MaxLines)) + (all.Count > MaxLines ? $"\n… e mais {all.Count - MaxLines}" : ""));
             }
             var playing = _sources.Where(a => a != null && a.isPlaying).Select(a => $"{a.name}: {(a.clip != null ? a.clip.name : "sem clipe")} · volume {a.volume:0.##}").ToList();
-            _sounds.text = _sources.Length == 0 ? "O avatar não tem fontes de som." : playing.Count == 0 ? $"Nenhum. Fontes de som no avatar: {_sources.Length}." : string.Join("\n", playing);
+            _sounds.text = Tx.T(_sources.Length == 0 ? "O avatar não tem fontes de som." : playing.Count == 0 ? $"Nenhum. Fontes de som no avatar: {_sources.Length}." : string.Join("\n", playing));
         }
     }
 }

@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.UIElements;
 using VRC.SDK3.Avatars.Components;
 using Object = UnityEngine.Object;
 
@@ -28,7 +29,7 @@ namespace GodArtz.Forge.Play {
             PlaySession.ResetRequested = () => EditorApplication.delayCall += ResetToDefault;
             PhotoFiles.Ask = folder => {
                 ForgeMouseLock.Release();
-                return EditorUtility.OpenFilePanel("Importar percurso", System.IO.Directory.Exists(folder) ? folder : "", "json");
+                return EditorUtility.OpenFilePanel(Tx.T("Importar percurso"), System.IO.Directory.Exists(folder) ? folder : "", "json");
             };
             MediaQueue.Ask = () => EditorApplication.delayCall += AskForMedia;
             SoundLink.Prefab = () => AssetDatabase.LoadAssetAtPath<GameObject>("Packages/com.llealloo.audiolink/Runtime/AudioLinkAvatar.prefab");
@@ -39,15 +40,36 @@ namespace GodArtz.Forge.Play {
             // O arquivo do usuário vem antes do som do Forge.
             WeatherSounds.Find = name => OwnSound(WeatherSounds.Folder, name) ?? OwnSound(Home + "/Sounds", name);
             Rest.Picture = name => AssetDatabase.LoadAssetAtPath<Texture2D>(Home + "/Imagens/" + name + ".jpg");
+            Tx.Table = () => Home + "/Idiomas/en.txt";
+            ForgeTheme.Say = Tx.T;
+            ForgeTheme.Header = header => {
+                // Os dois à vista, com o escolhido aceso: quem não lê um acha o outro.
+                var pair = new VisualElement();
+                pair.AddToClassList("forge-tongues");
+                var en = ForgeTheme.Button("EN", () => Tx.English = true);
+                var pt = ForgeTheme.Button("PT", () => Tx.English = false);
+                (en.tooltip, pt.tooltip) = ("Everything in English", "Tudo em português do Brasil");
+                void Light() { en.EnableInClassList("forge-on", Tx.English); pt.EnableInClassList("forge-on", !Tx.English); }
+                pair.Add(en);
+                pair.Add(pt);
+                header.Add(pair);
+                Light();
+                pair.RegisterCallback<AttachToPanelEvent>(_ => { Tx.Changed -= Light; Tx.Changed += Light; Light(); });
+                pair.RegisterCallback<DetachFromPanelEvent>(_ => Tx.Changed -= Light);
+            };
+            Thumb.FontFile = name => {
+                var file = Home + "/Fontes/" + name.Replace(" ", "");
+                return AssetDatabase.LoadAssetAtPath<Font>(file + "-Regular.ttf") ?? AssetDatabase.LoadAssetAtPath<Font>(file + "-Bold.ttf");
+            };
             ForgeHub.Register(new ForgeModule {
                 name = "Forge Play",
                 description = "Testa o avatar no Play: menu radial, gestos, parâmetros e primeira pessoa.",
-                version = "0.34.0",
+                version = "0.35.0",
                 open = ForgePlayWindow.Open
             });
         }
 
-        [MenuItem("GodArtz/Forge Play/Adicionar à cena", priority = 21)]
+        [MenuItem("GodArtz/Forge Play/Add to scene", priority = 21)]
         [MenuItem("GameObject/GodArtz/Forge Play", priority = 10)]
         public static void AddToScene() {
             var player = Object.FindFirstObjectByType<ForgePlayer>(FindObjectsInactive.Include);
@@ -162,13 +184,13 @@ namespace GodArtz.Forge.Play {
         private static void AskForMedia() {
             ForgeMouseLock.Release();
             var folder = MediaQueue.Current is { IsLink: false } last ? System.IO.Path.GetDirectoryName(last.at) : "";
-            var file = EditorUtility.OpenFilePanelWithFilters("Escolher áudio ou vídeo", System.IO.Directory.Exists(folder) ? folder : "", new[] { "Áudio e vídeo", "mp3,wav,ogg,aif,aiff,mp4,m4v,mov,webm,wmv,avi,mpg,mpeg", "Todos", "*" });
+            var file = EditorUtility.OpenFilePanelWithFilters(Tx.T("Escolher áudio ou vídeo"), System.IO.Directory.Exists(folder) ? folder : "", new[] { "Áudio e vídeo", "mp3,wav,ogg,aif,aiff,mp4,m4v,mov,webm,wmv,avi,mpg,mpeg", "Todos", "*" });
             if (file != "") MediaQueue.Add(new[] { file });
         }
 
         private static void AskForClips() {
             ForgeMouseLock.Release();
-            var folder = EditorUtility.OpenFolderPanel("Pasta do pacote Test Animations (já extraído)", TestLibrary.Folder ?? "", "");
+            var folder = EditorUtility.OpenFolderPanel(Tx.T("Pasta do pacote Test Animations (já extraído)"), TestLibrary.Folder ?? "", "");
             if (folder != "") TestLibrary.Use(folder);
         }
 

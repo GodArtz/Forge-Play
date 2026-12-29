@@ -3,8 +3,8 @@ using System.Collections.Generic;
 using UnityEngine;
 
 namespace GodArtz.Forge.Play {
-    /// <summary>O que há atrás do avatar no estúdio. Sky usa a hora e o clima do laboratório.</summary>
-    public enum StudioBack { Gradient, Solid, Green, Image, Sky }
+    /// <summary>O que há atrás do avatar no estúdio. Sky usa a hora e o clima do laboratório; Art é um fundo chapado com formas ou traços.</summary>
+    public enum StudioBack { Gradient, Solid, Green, Image, Sky, Art }
     /// <summary>Peça de luz do cenário.</summary>
     public enum StudioProp { None, Neon, Capsule, Beams, Sun, Aurora, Stars }
 
@@ -38,6 +38,9 @@ namespace GodArtz.Forge.Play {
         public Tint a = new Tint(), b = new Tint(), c = new Tint(), floor = new Tint(), orbTint = new Tint(), dustTint = new Tint(), propTint = new Tint(), sceneTint = new Tint();
         public bool three = true;
         public float spread = 0.8f, slant, blur = 0.5f, fog, imageTurn, gloss = 0.35f;
+        /// <summary>O desenho do fundo chapado: qual, de 1 em diante, e como ele é.</summary>
+        public int art;
+        public float artSize = 1f, artTurn, artWide = 0.5f, artX, artY, artShade = 0.5f;
         public float orbs, orbSize = 1f, orbPower = 0.7f, dust;
         public StudioProp prop;
         public float propPower = 1f;
@@ -70,6 +73,7 @@ namespace GodArtz.Forge.Play {
             Add(ref m, a); Add(ref m, b); Add(ref m, c); Add(ref m, floor); Add(ref m, orbTint); Add(ref m, dustTint); Add(ref m, propTint); Add(ref m, sceneTint);
             Add(ref m, spread); Add(ref m, slant); Add(ref m, blur); Add(ref m, fog); Add(ref m, imageTurn); Add(ref m, gloss);
             Add(ref m, orbs); Add(ref m, orbSize); Add(ref m, orbPower); Add(ref m, dust); Add(ref m, propPower); Add(ref m, rain); Add(ref m, burst); Add(ref m, tone); Add(ref m, power); Add(ref m, face);
+            Add(ref m, art); Add(ref m, artSize); Add(ref m, artTurn); Add(ref m, artWide); Add(ref m, artX); Add(ref m, artY); Add(ref m, artShade);
             Add(ref m, bright); Add(ref m, bloom); Add(ref m, vignette); Add(ref m, bars); Add(ref m, sun); Add(ref m, ambient); Add(ref m, spin);
             Add(ref m, key); Add(ref m, fill); Add(ref m, rim); Add(ref m, lamp);
             return m;
@@ -95,8 +99,8 @@ namespace GodArtz.Forge.Play {
         private static StudioLook _look, _base;
         private static int _baseOf = -1;
 
-        public static readonly string[] BackNames = { "Degradê", "Cor lisa", "Tela verde", "HDRI", "Céu e clima" };
-        public static readonly string[] BackNotes = { "Duas ou três cores que se misturam", "Uma cor só, do chão ao teto", "Fundo uniforme para recortar em outro programa", "Uma imagem do projeto em volta de tudo", "A hora e o clima do painel de luz" };
+        public static readonly string[] BackNames = { "Degradê", "Cor lisa", "Tela verde", "HDRI", "Céu e clima", "Desenho" };
+        public static readonly string[] BackNotes = { "Duas ou três cores que se misturam", "Uma cor só, do chão ao teto", "Fundo uniforme para recortar em outro programa", "Uma imagem do projeto em volta de tudo", "A hora e o clima do painel de luz", "Fundo chapado, com formas ou traços" };
         public static readonly string[] PropNames = { "Nenhuma", "Neon", "Cápsula de luz", "Holofotes", "Sol", "Aurora", "Estrelas" };
 
         public static readonly string[] SceneNames = { "Sem lugar", "Cidade", "Templo", "Retrô", "Floresta", "Neve", "Cristais" };
@@ -409,7 +413,7 @@ namespace GodArtz.Forge.Play {
         }
 
         /// <summary>Esta predefinição está em uso, com ou sem ajustes.</summary>
-        public static bool Using(int preset) => Look.preset == preset && Look.mix == 0;
+        public static bool Using(int preset) => Look.preset == preset && Look.mix == 0 && Look.back != StudioBack.Art;
 
         public static bool Changed {
             get {
@@ -426,7 +430,7 @@ namespace GodArtz.Forge.Play {
         }
 
         /// <summary>O nome do visual em uso.</summary>
-        public static string Name => Look.back == StudioBack.Image && Skies.Name != null ? "Céu: " + Skies.Name : Look.mix > 0 ? Mixed : Presets[Look.preset].name;
+        public static string Name => Look.back == StudioBack.Art ? "Fundo simples: " + (Array.Find(StudioArt.All, a => a.On(Look))?.name ?? StudioArt.Kinds[Mathf.Clamp(Look.art, 1, StudioArt.Kinds.Length) - 1]) : Look.back == StudioBack.Image && Skies.Name != null ? "Céu: " + Skies.Name : Look.mix > 0 ? Mixed : Presets[Look.preset].name;
         private static string Mixed => string.IsNullOrEmpty(Look.said) ? "Sorteio " + Look.mix : Look.said;
 
         /// <summary>A cor mais viva do visual, para o que anuncia o estúdio.</summary>
@@ -655,6 +659,8 @@ namespace GodArtz.Forge.Play {
             if (back == StudioBack.Image && Image == null) { Skies.Use(0); return; }
             if (back == StudioBack.Green && Look.back != StudioBack.Green) Look.a = new Tint(0x00B140);
             else if (back != StudioBack.Green && Look.back == StudioBack.Green) Look.a = new Tint { h = Base.a.h, s = Base.a.s, v = Base.a.v };
+            // Sem desenho nenhum ainda: entra o primeiro dos prontos.
+            if (back == StudioBack.Art && Look.art == 0) StudioArt.All[0].Set(Look);
             Look.back = back;
             // Vindo da cena sem mudanças não haveria céu para mostrar.
             if (back == StudioBack.Sky && (Lab.Look.mode == LabMode.Scene || Lab.Look.mode == LabMode.Image)) Lab.Look.mode = LabMode.Sky;

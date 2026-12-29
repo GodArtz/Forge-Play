@@ -21,6 +21,24 @@ namespace GodArtz.Forge.Play {
         /// <summary>Metros do avatar até a luz, no chão. A móvel não usa.</summary>
         public float away = Away;
         internal const float Away = 2.2f, Near = 0.5f, Far = 5f;
+
+        private const float Plain = 6500f;
+
+        /// <summary>A cor da luz, com a temperatura e o matiz já juntos e no brilho mais alto: quem diz a força é a força. Escolher uma cor muda os três.</summary>
+        internal Color Shade {
+            get {
+                var c = Raw;
+                var top = Mathf.Max(0.0001f, c.maxColorComponent);
+                return new Color(c.r / top, c.g / top, c.b / top);
+            }
+            set {
+                var white = Mathf.CorrelatedColorTemperatureToRGB(Plain);
+                Color.RGBToHSV(new Color(value.r / white.r, value.g / white.g, value.b / white.b), out hue, out tint, out _);
+                kelvin = Plain;
+            }
+        }
+
+        internal Color Raw => Mathf.CorrelatedColorTemperatureToRGB(kelvin) * Color.HSVToRGB(Mathf.Repeat(hue, 1f), Mathf.Clamp01(tint), 1f);
     }
 
     /// <summary>Tudo o que define a aparência do laboratório. É isto que as posições A e B guardam.</summary>

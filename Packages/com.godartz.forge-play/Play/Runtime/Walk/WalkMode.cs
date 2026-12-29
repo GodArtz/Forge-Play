@@ -474,6 +474,8 @@ namespace GodArtz.Forge.Play {
         public StudioModel Model { get; private set; }
         /// <summary>A camada em que só você está.</summary>
         internal int SelfMask => _groups.Self;
+        /// <summary>O móvel do estúdio que fica na frente de quem posa, ou null.</summary>
+        internal GameObject StudioFront => _studio?.Front;
         internal GameObject MirrorRoot => _mirror?.Root.gameObject;
 
         /// <summary>Quem está dentro de um lugar que vai ser ocupado passa para o lado, de olho no painel.</summary>

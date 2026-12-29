@@ -25,14 +25,14 @@ namespace GodArtz.Forge.Play {
             top.AddToClassList("forge-wrap");
             Add(top);
             top.Add(_create = ForgeTheme.Button("Criar cópia", () => FixedCopies.Create()));
-            _create.tooltip = "Nasce ao seu lado e imita você. Andando: O uma vez cria, duas param, três apagam todas";
+            _create.tooltip = Tx.T("Nasce ao seu lado e imita você. Andando: O uma vez cria, duas param, três apagam todas");
             top.Add(_born = ForgeTheme.Button("Nascer em loop", () => FixedCopies.BornLooping = !FixedCopies.BornLooping));
-            _born.tooltip = "Cópias novas já repetem a animação ativa. Desligado, nascem imitando você.";
+            _born.tooltip = Tx.T("Cópias novas já repetem a animação ativa. Desligado, nascem imitando você.");
             top.Add(_clear = ForgeTheme.Button("Apagar todas", FixedCopies.Clear));
             Add(_count = ForgeTheme.Text("", "forge-hint"));
             Add(_list = new VisualElement());
             Add(_more = new VisualElement());
-            _more.Add(_file = new ObjectField("Clipe do projeto") { objectType = typeof(AnimationClip), allowSceneObjects = false, tooltip = "Aparece na lista de cada cópia" });
+            _more.Add(_file = new ObjectField(Tx.T("Clipe do projeto")) { objectType = typeof(AnimationClip), allowSceneObjects = false, tooltip = Tx.T("Aparece na lista de cada cópia" )});
             _file.AddToClassList("forge-short");
             _file.RegisterValueChangedCallback(e => {
                 _own = e.newValue is AnimationClip c ? TestClip.Of(c) : null;
@@ -49,11 +49,11 @@ namespace GodArtz.Forge.Play {
             _clear.SetEnabled(all.Count > 0);
             _born.EnableInClassList("forge-on", FixedCopies.BornLooping);
             Show(_more, all.Count > 0);
-            _count.text = all.Count == 0 ? "Nenhuma. A cópia nova imita você; as outras ficam onde estão." : $"{all.Count} de {FixedCopies.Limit}. Trocar de avatar não as apaga; parar o teste apaga.";
+            _count.text = Tx.T(all.Count == 0 ? "Nenhuma. A cópia nova imita você; as outras ficam onde estão." : $"{all.Count} de {FixedCopies.Limit}. Trocar de avatar não as apaga; parar o teste apaga.");
             Show(_note, !string.IsNullOrEmpty(FixedCopies.Note));
-            _note.text = FixedCopies.Note ?? "";
+            _note.text = Tx.T(FixedCopies.Note ?? "");
             if (_version != FixedCopies.Version) Rebuild();
-            foreach (var (copy, state) in _rows) state.text = copy.Note ?? copy.State;
+            foreach (var (copy, state) in _rows) state.text = Tx.T(copy.Note ?? copy.State);
         }
 
         private void Rebuild() {
@@ -73,7 +73,7 @@ namespace GodArtz.Forge.Play {
                 var choices = Choices(c);
                 var names = choices.Select(x => x.name).ToList();
                 var now = c.Following ? 0 : !c.Looping ? 1 : c.Clip == null ? 2 : Mathf.Max(0, names.FindIndex(n => n == "Loop: " + c.Clip.name || n == Own && c.Clip == _own));
-                var mode = new DropdownField(names, Mathf.Min(now, names.Count - 1));
+                var mode = Tx.Drop(new DropdownField(names, Mathf.Min(now, names.Count - 1)));
                 mode.RegisterValueChangedCallback(e => { var i = names.IndexOf(e.newValue); if (i >= 0) choices[i].run(); });
                 card.Add(mode);
 
@@ -81,7 +81,7 @@ namespace GodArtz.Forge.Play {
                 row.AddToClassList("forge-wrap");
                 card.Add(row);
                 var select = ForgeTheme.Button("Menu nela", () => FixedCopies.Select(FixedCopies.Selected == c ? null : c));
-                select.tooltip = "O menu radial passa a mexer nesta cópia. Clique de novo para ele voltar para você";
+                select.tooltip = Tx.T("O menu radial passa a mexer nesta cópia. Clique de novo para ele voltar para você");
                 select.EnableInClassList("forge-on", FixedCopies.Selected == c);
                 row.Add(select);
                 row.Add(ForgeTheme.Button("Apagar", () => FixedCopies.Remove(c)));

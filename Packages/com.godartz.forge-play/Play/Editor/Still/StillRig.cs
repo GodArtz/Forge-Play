@@ -11,9 +11,10 @@ namespace GodArtz.Forge.Play {
     /// O desenho fica na janela, por cima da imagem: nunca sai na foto salva.
     /// </summary>
     internal sealed class StillRig : VisualElement {
-        private enum Doing { Nothing, Pressed, Ring, Reach, Swing, Walk, Spin }
+        private enum Doing { Nothing, Pressed, Ring, Move, Reach, Swing, Walk, Spin }
 
-        private const float Near = 8f, DragFrom = 4f;
+        private const float Near = 8f, DragFrom = 4f, Long = 1.5f;
+        private const int Middle = 3;
         private static readonly Color[] AxisColors = { new Color32(0xFF, 0x4B, 0x45, 0xFF), new Color32(0x5B, 0xD9, 0x6A, 0xFF), new Color32(0x4A, 0xA8, 0xFF, 0xFF) };
         private static readonly Color Pale = new Color(1f, 1f, 1f, 0.38f), Amber = new Color32(0xFF, 0xB0, 0x3A, 0xFF), Red = new Color32(0xFF, 0x45, 0x40, 0xFF), Bent = new Color(1f, 0.84f, 0.31f, 0.8f), Shade = new Color(0f, 0f, 0f, 0.45f);
         private static readonly Bone[] Handles = { Bone.LeftHand, Bone.RightHand, Bone.LeftFoot, Bone.RightFoot, Bone.Hips };
@@ -25,7 +26,10 @@ namespace GodArtz.Forge.Play {
         private readonly Vector3[] _axes = new Vector3[3];
 
         private Doing _doing;
-        private int _ring = -1, _gesture;
+        /// <summary>O aro e a seta debaixo do ponteiro. A seta 3 é o meio, que leva para qualquer lado.</summary>
+        private int _ring = -1, _arrow = -1, _gesture;
+        private Bone _mover = Bone.LastBone;
+        private Vector3 _root, _way;
         private (int who, Bone bone) _over = (0, Bone.LastBone);
         private Vector2 _pressedAt, _slope;
         private Vector3 _pivot, _axis, _arm, _grip;
@@ -62,6 +66,12 @@ namespace GodArtz.Forge.Play {
                 Add(n);
             }
             generateVisualContent += Draw;
+        }
+
+        /// <summary>Desenha de novo. Os nomes mudam aqui, antes: durante o desenho o Unity não deixa, e o que faltava desenhar se perdia.</summary>
+        public void Redraw() {
+            Tell();
+            MarkDirtyRepaint();
         }
 
         /// <summary>Os ossos respondem ao mouse. Fora disso, só os números no pé de cada um.</summary>
@@ -123,6 +133,7 @@ namespace GodArtz.Forge.Play {
             _badges.Clear();
             if (_stage() is not { Alive: true } s || s.People < 2) return;
             for (var i = 0; i < s.People; i++) {
+                if (s.Sitters[i].Away) continue;
                 var at = Screen(s.Sitters[i].Body.position);
                 if (at.x < -9e4f) continue;
                 at = new Vector2(Mathf.Clamp(at.x, 18f, Wide - 44f), Mathf.Clamp(at.y + 22f, 18f, Tall - 18f));
@@ -150,6 +161,7 @@ namespace GodArtz.Forge.Play {
             var (best, near) = (-1, float.MaxValue);
             for (var who = 0; who < s.People; who++) {
                 var c = Sitter(who);
+                if (c.Away) continue;
                 var d = float.MaxValue;
                 if (c.Human) {
                     foreach (var (b, _) in PoseEditor.Names) if (!PoseEditor.IsFinger(b) && c.BoneOf(b) is { } t && t != null) d = Mathf.Min(d, Away(c, b, t, p));
@@ -194,15 +206,15 @@ namespace GodArtz.Forge.Play {
                 one.place = place;
                 if (_doing == Doing.Spin) one.turn = Mathf.DeltaAngle(0f, turn);
             });
-            MarkDirtyRepaint();
+            Redraw();
         }
 
         // Escolher -------------------------------------------------------------------------
 
         public void Select(int who, Bone bone) {
             (Who, Selected) = (who, bone);
-            _ring = -1;
-            MarkDirtyRepaint();
+            _ring = _arrow = -1;
+            Redraw();
             Picked?.Invoke();
         }
 
@@ -215,15 +227,47 @@ namespace GodArtz.Forge.Play {
         /// <param name="p">Em pontos da janela, a partir do canto de cima da foto.</param>
         public void Hover(Vector2 p) {
             if (_doing != Doing.Nothing) return;
-            var (ring, over, badge) = (_ring, _over, _badge);
+            var (ring, arrow, over, badge) = (_ring, _arrow, _over, _badge);
             Find(p);
-            if (ring != _ring || over != _over || badge != _badge) MarkDirtyRepaint();
+            if (ring != _ring || arrow != _arrow || over != _over || badge != _badge) Redraw();
         }
 
         public void Leave() {
             if (_doing != Doing.Nothing) return;
-            (_ring, _over, _badge) = (-1, (0, Bone.LastBone), (-1, false));
-            MarkDirtyRepaint();
+            (_ring, _arrow, _over, _badge) = (-1, -1, (0, Bone.LastBone), (-1, false));
+            Redraw();
+        }
+
+        // Levar -----------------------------------------------------------------------------
+
+        /// <summary>As três setas: para o lado, para cima e para a frente do personagem.</summary>
+        private static Vector3 Way(StillSitter c, int i) => c.Body.rotation * (i == 0 ? Vector3.right : i == 1 ? Vector3.up : Vector3.forward);
+
+        private Bone Mover(StillSitter c, Bone b) => PoseBody.Mover(k => c.BoneOf(k) is { } t && t != null, b);
+
+        /// <summary>Uma seta quase de frente para a câmera não tem para onde ser puxada.</summary>
+        private bool Arrow(StillSitter c, Vector3 at, int i, out Vector2 from, out Vector2 tip) {
+            var size = RingSize * PixelAt(at);
+            from = Screen(at + Way(c, i) * size * 0.2f);
+            tip = Screen(at + Way(c, i) * size * Long);
+            // Quem só gira em volta de outro osso não estica: a seta que aponta ao longo dele não teria para onde ir.
+            if (_doing == Doing.Nothing || _arrow != i) {
+                var mover = Mover(c, Selected);
+                if (mover != Selected && mover != Bone.LastBone && mover != Bone.Hips && Mathf.Abs(Vector3.Dot((at - c.BoneOf(mover).position).normalized, Way(c, i))) > 0.9f) return false;
+            }
+            return (tip - Screen(at)).magnitude > RingSize * 0.45f && tip.x > -9e4f;
+        }
+
+        private static float ToLine(Vector2 p, Vector2 a, Vector2 b) => Vector2.Distance(p, a + (b - a) * Mathf.Clamp01(Vector2.Dot(p - a, b - a) / Mathf.Max((b - a).sqrMagnitude, 1e-4f)));
+
+        /// <summary>Leva o osso escolhido. Mão e pé levam o membro, o quadril leva o corpo, e os outros vão girando quem os segura.</summary>
+        private void MoveTo(StillSitter c, Vector3 by) {
+            if (PoseEditor.IsEnd(Selected)) c.Joints.Drag(Selected, c.Body.InverseTransformPoint(_pivot + by), PoseDesk.Follow, PoseDesk.Limits);
+            else if (_mover == Bone.Hips) c.Joints.Drag(Bone.Hips, c.Body.InverseTransformPoint(_root + by), PoseDesk.Follow, PoseDesk.Limits);
+            else {
+                PoseBody.Between(_pivot - _root, _pivot + by - _root, out var angle, out var axis);
+                c.Joints.Turn(_mover, Quaternion.Inverse(c.Body.rotation) * axis, angle, PoseDesk.Follow, PoseDesk.Limits);
+            }
         }
 
         private void Turns(StillSitter c, Transform bone) {
@@ -234,16 +278,25 @@ namespace GodArtz.Forge.Play {
         private static Vector3 Side(Vector3 axis) => Vector3.Cross(axis, Mathf.Abs(axis.y) < 0.9f ? Vector3.up : Vector3.right).normalized;
 
         private void Find(Vector2 p) {
-            (_ring, _over) = (-1, (0, Bone.LastBone));
+            (_ring, _arrow, _over) = (-1, -1, (0, Bone.LastBone));
             if (_stage() is not { Alive: true } s) return;
             Settle();
             if (FindBadge(p) || !Bones()) return;
-            if (Selected != Bone.LastBone) {
+            if (Selected != Bone.LastBone && !Sitter(Who).Away) {
                 var c = Sitter(Who);
                 var bone = c.BoneOf(Selected);
                 Turns(c, bone);
                 var size = RingSize * PixelAt(bone.position);
                 var best = Near;
+                if (Mover(c, Selected) != Bone.LastBone) {
+                    if (Vector2.Distance(p, Screen(bone.position)) < 9f) { _arrow = Middle; return; }
+                    for (var i = 0; i < 3; i++) {
+                        if (!Arrow(c, bone.position, i, out var a, out var b)) continue;
+                        // A ponta passa do aro e é toda da seta.
+                        var d = Mathf.Min(ToLine(p, a, b), Vector2.Distance(p, b) - 5f);
+                        if (d < best) (best, _arrow) = (d, i);
+                    }
+                }
                 for (var i = 0; i < 3; i++) {
                     if (_axes[i] == Vector3.zero) continue;
                     var side = Side(_axes[i]);
@@ -252,15 +305,15 @@ namespace GodArtz.Forge.Play {
                         // A metade de trás passa por dentro do corpo e cede para a da frente.
                         var d = Vector2.Distance(Screen(bone.position + away * size), p) + (Vector3.Dot(away, Eye.transform.forward) > 0.15f ? 3f : 0f);
                         if (d >= best) continue;
-                        (best, _ring, _arm) = (d, i, away * size);
+                        (best, _ring, _arrow, _arm) = (d, i, -1, away * size);
                     }
                 }
-                if (_ring >= 0) return;
+                if (_ring >= 0 || _arrow >= 0) return;
             }
             var near = float.MaxValue;
             for (var who = 0; who < s.People; who++) {
                 var c = Sitter(who);
-                if (!c.Human) continue;
+                if (!c.Human || c.Away) continue;
                 foreach (var (b, _) in PoseEditor.Names) {
                     var t = c.BoneOf(b);
                     if (t == null || !Shows(who, b)) continue;
@@ -332,7 +385,21 @@ namespace GodArtz.Forge.Play {
                 _lastAngle = Around(p);
                 Begin();
                 _doing = Doing.Ring;
-                MarkDirtyRepaint();
+                Redraw();
+                return true;
+            }
+            if (_arrow >= 0) {
+                var c = Sitter(Who);
+                _pivot = c.BoneOf(Selected).position;
+                _mover = Mover(c, Selected);
+                _root = c.BoneOf(_mover).position;
+                _way = _arrow == Middle ? Vector3.zero : Way(c, _arrow);
+                // Quanto a seta anda na tela para cada metro.
+                var part = PixelAt(_pivot) * 20f;
+                _slope = (Screen(_pivot + _way * part) - Screen(_pivot)) / part;
+                Begin();
+                _doing = Doing.Move;
+                Redraw();
                 return true;
             }
             if (_over.bone == Bone.LastBone) return false;
@@ -394,6 +461,9 @@ namespace GodArtz.Forge.Play {
                     } else _asked = Vector2.Dot(p - _pressedAt, _slope);
                     _angle = c.Joints.Turn(Selected, back * _axis, _asked, PoseDesk.Follow, PoseDesk.Limits);
                     break;
+                case Doing.Move:
+                    MoveTo(c, _arrow == Middle ? OnPlane(p, _pivot) - OnPlane(_pressedAt, _pivot) + Eye.transform.forward * _deep : _way * (Vector2.Dot(p - _pressedAt, _slope) / Mathf.Max(_slope.sqrMagnitude, 1e-4f)));
+                    break;
                 case Doing.Reach:
                     c.Joints.Drag(Selected, c.Body.InverseTransformPoint(_pivot + OnPlane(p, _pivot) - _grip + Eye.transform.forward * _deep), PoseDesk.Follow, PoseDesk.Limits);
                     break;
@@ -415,7 +485,7 @@ namespace GodArtz.Forge.Play {
 
         /// <summary>A roda, com a mão ou o pé preso no mouse, leva para o fundo ou para perto.</summary>
         public bool Wheel(float way) {
-            if (_doing != Doing.Reach && _doing != Doing.Walk) return false;
+            if (_doing != Doing.Reach && _doing != Doing.Walk && !(_doing == Doing.Move && _arrow == Middle)) return false;
             _moving = true;
             _deep += way * Sitter(Who).Eye * (_doing == Doing.Walk ? 0.06f : 0.03f);
             Pull(_lastPointer);
@@ -442,7 +512,7 @@ namespace GodArtz.Forge.Play {
                 s.bends = next;
                 if (_bake) s.One(Who).head = 0f;
             });
-            MarkDirtyRepaint();
+            Redraw();
         }
 
         public void Drop() {
@@ -451,7 +521,7 @@ namespace GodArtz.Forge.Play {
             if (Dragging) _change("osso " + _gesture, s => _stage()?.Keep(s));
             _doing = Doing.Nothing;
             _moving = false;
-            MarkDirtyRepaint();
+            Redraw();
         }
 
         // Ajuda ----------------------------------------------------------------------------
@@ -486,7 +556,8 @@ namespace GodArtz.Forge.Play {
                 Who = who;
                 List<string> said = null;
                 Sitter(who).Where(out var eyes, out _);
-                Once(c => said = c.Joints.Fix(new HashSet<Bone>(_from.Where(b => b.who == Who).Select(b => (Bone)b.bone)), c.Pure, c.PureHips, c.Body.InverseTransformPoint(Eye.transform.position), c.Body.InverseTransformPoint(eyes)));
+                Sitter(who).Joints.Holds = Sitter(who).Holds;
+                Once(c => said = c.Joints.Fix(new HashSet<Bone>(_from.Where(b => b.who == Who).Select(b => (Bone)b.bone)), c.Pure, c.PureHips, c.Body.InverseTransformPoint(Eye.transform.position), c.Body.InverseTransformPoint(eyes), PoseDesk.Power));
                 all.AddRange(s.People > 1 ? said.Select(t => $"{who + 1}ª: {t}") : said);
             }
             (Who, Selected) = was;
@@ -567,26 +638,60 @@ namespace GodArtz.Forge.Play {
 
         // Desenho --------------------------------------------------------------------------
 
-        private void Draw(MeshGenerationContext ctx) {
+        private void Put(string text, Vector2 at) {
+            _name.text = Tx.T(text);
+            _name.style.display = DisplayStyle.Flex;
+            _name.style.left = Mathf.Clamp(at.x, 4f, Wide - 110f);
+            _name.style.top = Mathf.Clamp(at.y, 4f, Tall - 24f);
+        }
+
+        /// <summary>O nome do osso, o que a seta faz e os números de cada personagem.</summary>
+        private void Tell() {
             _name.style.display = DisplayStyle.None;
             foreach (var n in _numbers) n.style.display = DisplayStyle.None;
+            if (_stage() is not { Alive: true } s || _shot() == null) return;
+            Settle();
+            if (Bones()) {
+                var chosen = Selected != Bone.LastBone && _over.bone == Bone.LastBone;
+                var (who, bone) = chosen ? (Who, Selected) : _doing == Doing.Nothing ? _over : (Who, Bone.LastBone);
+                if (bone != Bone.LastBone && who < s.People && Sitter(who).BoneOf(bone) is { } t && t != null) {
+                    var what = _doing == Doing.Ring ? $"  {_angle:0}°" : _arrow == Middle ? ": levar" : _arrow >= 0 ? new[] { ": para os lados", ": para cima e para baixo", ": para a frente e para trás" }[_arrow] : _ring >= 0 ? ": girar" : "";
+                    Put(PoseEditor.NameOf(bone) + what, Screen(t.position) + new Vector2(chosen ? RingSize * 0.85f : 16f, chosen ? -RingSize * 1.1f : -26f));
+                }
+            }
+            if (_doing != Doing.Nothing && _doing != Doing.Pressed && _doing != Doing.Walk && _doing != Doing.Spin) return;
+            Badges();
+            foreach (var (who, at) in _badges) {
+                var n = _numbers[who];
+                n.style.display = DisplayStyle.Flex;
+                n.style.left = at.x - 10f;
+                n.style.top = at.y - 8f;
+                var (walk, spin) = Held(who);
+                if (walk || spin) Put(spin ? "Girar" + (_doing == Doing.Spin ? $"  {Mathf.DeltaAngle(0f, Sitter(who).Body.eulerAngles.y):0}°" : "") : "Levar pelo chão", at + new Vector2(-40f, -38f));
+            }
+        }
+
+        private (bool walk, bool spin) Held(int who) => _doing == Doing.Walk || _doing == Doing.Spin ? (who == Who && _doing == Doing.Walk, who == Who && _doing == Doing.Spin) : (_badge == (who, false), _badge == (who, true));
+
+        private void Draw(MeshGenerationContext ctx) {
             if (_stage() is not { Alive: true } s || _shot() == null) return;
             Settle();
             var p = ctx.painter2D;
             p.lineCap = LineCap.Round;
             if (Bones()) {
-                for (var who = 0; who < s.People; who++) if (Sitter(who).Human) Skeleton(p, who);
+                for (var who = 0; who < s.People; who++) if (Sitter(who).Human && !Sitter(who).Away) Skeleton(p, who);
                 Rings(p);
+                Arrows(p);
             }
-            if (_doing == Doing.Ring || _doing == Doing.Reach || _doing == Doing.Swing) return;
+            if (_doing == Doing.Ring || _doing == Doing.Move || _doing == Doing.Reach || _doing == Doing.Swing) return;
             Badges();
             foreach (var (who, at) in _badges) Badge(p, who, at);
         }
 
         /// <summary>O número com quatro setas leva pelo chão; a bolinha com a seta em volta gira.</summary>
         private void Badge(Painter2D p, int who, Vector2 at) {
-            bool mine = who == Who, walk = _badge == (who, false), spin = _badge == (who, true);
-            if (_doing == Doing.Walk || _doing == Doing.Spin) (walk, spin) = (mine && _doing == Doing.Walk, mine && _doing == Doing.Spin);
+            var mine = who == Who;
+            var (walk, spin) = Held(who);
             var fill = mine ? Red : new Color(0.1f, 0.1f, 0.12f, 0.85f);
             Dot(p, at, Round, fill, walk ? Amber : Color.white);
             p.fillColor = walk ? Amber : Color.white;
@@ -614,15 +719,6 @@ namespace GodArtz.Forge.Play {
             p.LineTo(tip + new Vector2(-1.8f, 2.8f));
             p.ClosePath();
             p.Fill();
-            var n = _numbers[who];
-            n.style.display = DisplayStyle.Flex;
-            n.style.left = at.x - 10f;
-            n.style.top = at.y - 8f;
-            if (!walk && !spin) return;
-            _name.text = spin ? "Girar" + (_doing == Doing.Spin ? $"  {Mathf.DeltaAngle(0f, Sitter(who).Body.eulerAngles.y):0}°" : "") : "Levar pelo chão";
-            _name.style.display = DisplayStyle.Flex;
-            _name.style.left = Mathf.Clamp(at.x - 40f, 4f, Wide - 110f);
-            _name.style.top = Mathf.Clamp(at.y - 38f, 4f, Tall - 24f);
         }
 
         private static void Stroke(Painter2D p, Vector2 a, Vector2 b, float width, Color c) {
@@ -651,7 +747,7 @@ namespace GodArtz.Forge.Play {
             foreach (var (b, _) in PoseEditor.Names) {
                 var t = c.BoneOf(b);
                 if (t == null || !Shows(who, b)) continue;
-                bool chosen = who == Who && b == Selected, hot = _doing == Doing.Nothing && _ring < 0 && _over == (who, b);
+                bool chosen = who == Who && b == Selected, hot = _doing == Doing.Nothing && _ring < 0 && _arrow < 0 && _over == (who, b);
                 var col = chosen ? Red : hot ? Amber : Pale;
                 if (quiet && !chosen) col.a *= 0.5f;
                 var at = Screen(t.position);
@@ -665,6 +761,8 @@ namespace GodArtz.Forge.Play {
                 }
                 var small = PoseEditor.IsFinger(b);
                 var bent = _shot().bends.Any(k => k.who == who && k.bone == (int)b);
+                // O escolhido já tem o controle dele em cima.
+                if (chosen) continue;
                 if (Array.IndexOf(Handles, b) >= 0) {
                     // Argola: este se arrasta e leva o membro inteiro.
                     var g = Screen(Grip(c, b));
@@ -675,17 +773,12 @@ namespace GodArtz.Forge.Play {
                     p.strokeColor = chosen ? Red : hot ? Amber : new Color(1f, 1f, 1f, quiet ? 0.45f : 0.9f);
                     p.BeginPath(); p.Arc(g, hot || chosen ? 11f : 8.5f, 0f, 360f); p.ClosePath(); p.Stroke();
                     if (bent) Dot(p, g, 2.6f, Bent, Shade);
-                } else Dot(p, at, small ? hot || chosen ? 4f : 2.4f : hot || chosen ? 6f : 3.6f, bent && !hot && !chosen ? Bent : col, Shade);
-                if (!hot && !(chosen && _over.bone == Bone.LastBone)) continue;
-                _name.text = PoseEditor.NameOf(b) + (chosen && Dragging && _doing == Doing.Ring ? $"  {_angle:0}°" : "");
-                _name.style.display = DisplayStyle.Flex;
-                _name.style.left = Mathf.Clamp(at.x + 16f, 4f, Wide - 90f);
-                _name.style.top = Mathf.Clamp(at.y - 26f, 4f, Tall - 24f);
+                } else Dot(p, at, small ? hot ? 4f : 2.4f : hot ? 6f : 3.6f, bent && !hot ? Bent : col, Shade);
             }
         }
 
         private void Rings(Painter2D p) {
-            if (Selected == Bone.LastBone || _doing == Doing.Reach || _doing == Doing.Swing) return;
+            if (Selected == Bone.LastBone || Sitter(Who).Away) return;
             var c = Sitter(Who);
             var bone = c.BoneOf(Selected);
             if (bone == null) return;
@@ -693,12 +786,13 @@ namespace GodArtz.Forge.Play {
             var at = bone.position;
             var size = RingSize * PixelAt(at);
             for (var i = 0; i < 3; i++) {
-                var turning = _doing == Doing.Ring;
+                // Com outra coisa sendo puxada os aros ficam, apagados: o controle não some no meio do gesto.
+                var turning = _doing == Doing.Ring || _doing == Doing.Move || _doing == Doing.Reach || _doing == Doing.Swing;
                 var axis = turning && i == _ring ? _axis : _axes[i];
                 if (axis == Vector3.zero) continue;
-                var chosen = i == _ring;
+                var chosen = i == _ring && _arrow < 0;
                 var col = AxisColors[i];
-                col.a = turning && !chosen ? 0.15f : !chosen && _ring >= 0 ? 0.55f : 1f;
+                col.a = turning && !chosen ? 0.45f : !chosen && (_ring >= 0 || _arrow >= 0) ? 0.55f : 1f;
                 var side = Side(axis);
                 if (turning && chosen) Slice(p, at, _arm.normalized * size, axis, col);
                 foreach (var back in new[] { true, false }) {
@@ -721,6 +815,51 @@ namespace GodArtz.Forge.Play {
                     }
                 }
             }
+        }
+
+        /// <summary>Três setas e o quadrado do meio, como na aba Scene.</summary>
+        private void Arrows(Painter2D p) {
+            if (Selected == Bone.LastBone || Sitter(Who).Away) return;
+            var c = Sitter(Who);
+            var bone = c.BoneOf(Selected);
+            if (bone == null) return;
+            var at = Screen(bone.position);
+            if (at.x < -9e4f) return;
+            var busy = _doing != Doing.Nothing && _doing != Doing.Pressed;
+            if (Mover(c, Selected) == Bone.LastBone) { Dot(p, at, 5f, Red, Shade); return; }
+            for (var i = 0; i < 3; i++) {
+                if (!Arrow(c, bone.position, i, out var from, out var tip)) continue;
+                var mine = _arrow == i;
+                var ink = mine ? Color.Lerp(AxisColors[i], Color.white, 0.35f) : AxisColors[i];
+                ink.a = busy && !mine ? 0.45f : !mine && (_ring >= 0 || _arrow >= 0) ? 0.55f : 1f;
+                var way = (tip - from).normalized;
+                var side = new Vector2(-way.y, way.x);
+                var wide = mine ? 7f : 5.5f;
+                Stroke(p, from, tip - way * 10f, mine ? 6f : 4.6f, new Color(0f, 0f, 0f, ink.a * 0.45f));
+                Stroke(p, from, tip - way * 10f, mine ? 3.6f : 2.6f, ink);
+                p.fillColor = ink;
+                p.strokeColor = new Color(0f, 0f, 0f, ink.a * 0.45f);
+                p.lineWidth = 1f;
+                p.BeginPath();
+                p.MoveTo(tip + way * 3f);
+                p.LineTo(tip - way * 11f + side * wide);
+                p.LineTo(tip - way * 11f - side * wide);
+                p.ClosePath();
+                p.Fill();
+                p.Stroke();
+            }
+            var half = _arrow == Middle ? 7f : 5.5f;
+            p.fillColor = _arrow == Middle ? Amber : Color.white;
+            p.strokeColor = Red;
+            p.lineWidth = 2f;
+            p.BeginPath();
+            p.MoveTo(at + new Vector2(-half, -half));
+            p.LineTo(at + new Vector2(half, -half));
+            p.LineTo(at + new Vector2(half, half));
+            p.LineTo(at + new Vector2(-half, half));
+            p.ClosePath();
+            p.Fill();
+            p.Stroke();
         }
 
         /// <summary>Quanto já girou, em fatia cheia.</summary>

@@ -48,6 +48,9 @@ namespace GodArtz.Forge.Play {
             _aids = WallPage.Area(_ui.Root, 0f, 0f, ThumbArt.Wide, ThumbArt.High, Color.clear);
             _guides = WallPage.Area(_aids, 0f, 0f, ThumbArt.Wide, ThumbArt.High, Color.clear);
             _guides.generateVisualContent += Lines;
+            // Cada linha diz o que é, sem ninguém precisar adivinhar.
+            WallPage.Line(_guides, "Margem segura para o texto", 26f, ThumbArt.Wide * Safe + 10f, ThumbArt.High * (1f - Safe) - 42f, 420f, 34f).style.color = Green;
+            WallPage.Line(_guides, "Corte quadrado", 26f, (ThumbArt.Wide - ThumbArt.High) * 0.5f + 10f, 10f, 420f, 34f).style.color = Yellow;
             _middleX = WallPage.Area(_aids, 799f, 0f, 2f, ThumbArt.High, WallPage.Red);
             _middleY = WallPage.Area(_aids, 0f, 599f, ThumbArt.Wide, 2f, WallPage.Red);
             _box = WallPage.Area(_aids, 0f, 0f, 10f, 10f, Color.clear);
@@ -64,6 +67,8 @@ namespace GodArtz.Forge.Play {
             RenderTexture.active = active;
         }
 
+        private static readonly Color Green = new Color(0.3f, 1f, 0.45f, 0.9f), Yellow = new Color(1f, 0.85f, 0.2f, 0.75f);
+
         private static void Lines(MeshGenerationContext to) {
             var p = to.painter2D;
             void Dashes(Rect r, Color c) {
@@ -77,9 +82,9 @@ namespace GodArtz.Forge.Play {
                 }
                 p.Stroke();
             }
-            Dashes(new Rect(ThumbArt.Wide * Safe, ThumbArt.High * Safe, ThumbArt.Wide * (1f - Safe * 2f), ThumbArt.High * (1f - Safe * 2f)), new Color(0.3f, 1f, 0.45f, 0.9f));
+            Dashes(new Rect(ThumbArt.Wide * Safe, ThumbArt.High * Safe, ThumbArt.Wide * (1f - Safe * 2f), ThumbArt.High * (1f - Safe * 2f)), Green);
             // Onde a imagem é mostrada quadrada, só o meio dela aparece.
-            Dashes(new Rect((ThumbArt.Wide - ThumbArt.High) * 0.5f, 3f, ThumbArt.High, ThumbArt.High - 6f), new Color(1f, 0.85f, 0.2f, 0.75f));
+            Dashes(new Rect((ThumbArt.Wide - ThumbArt.High) * 0.5f, 3f, ThumbArt.High, ThumbArt.High - 6f), Yellow);
         }
 
         private void Handles(MeshGenerationContext to) {
@@ -198,14 +203,14 @@ namespace GodArtz.Forge.Play {
             var on = Thumb.Editing && _big == null;
             WallPage.Show(_aids, on);
             if (!on) return;
-            WallPage.Show(_guides, Thumb.Guides);
+            WallPage.Show(_guides, Thumb.Guides && (!Thumb.Lent || Thumb.Ruled));
             var here = p != null && !p.hidden && _views.TryGetValue(p, out _);
             var (o, size, turn) = here ? Hold() : default;
             WallPage.Show(_middleX, here && _held != null && _grip == Grip.Body && Mathf.Abs(o.x - 800f) < 0.5f);
             WallPage.Show(_middleY, here && _held != null && _grip == Grip.Body && Mathf.Abs(o.y - 600f) < 0.5f);
-            WallPage.Show(_box, here);
+            WallPage.Show(_box, here && !p.locked);
             // Num grupo, uma linha fina diz quem está nele.
-            var all = here && Thumb.Grouped ? Thumb.Chosen : Array.Empty<ThumbPiece>();
+            var all = here && (Thumb.Grouped || p.locked) ? Thumb.Chosen : Array.Empty<ThumbPiece>();
             while (_marks.Count < all.Count) {
                 var m = WallPage.Area(_aids, 0f, 0f, 10f, 10f, Color.clear);
                 m.style.borderLeftWidth = m.style.borderRightWidth = m.style.borderTopWidth = m.style.borderBottomWidth = 4f;
@@ -246,7 +251,7 @@ namespace GodArtz.Forge.Play {
         internal ThumbPiece At(Vector2 at) {
             for (var i = Thumb.Pieces.Count - 1; i >= 0; i--) {
                 var p = Thumb.Pieces[i];
-                if (p.hidden) continue;
+                if (p.hidden || p.locked) continue;
                 Vector2 q = Inside(p, at), half = SizeOf(p) * 0.5f;
                 var slack = Mathf.Max(0f, 28f - Mathf.Min(half.x, half.y));
                 if (Mathf.Abs(q.x) > half.x + slack || Mathf.Abs(q.y) > half.y + slack) continue;
@@ -278,7 +283,7 @@ namespace GodArtz.Forge.Play {
                 return true;
             }
             var (o, s, turn) = p != null ? Hold() : default;
-            if (p != null && !p.hidden) {
+            if (p != null && !p.hidden && !p.locked) {
                 var q = (Vector2)(Quaternion.Euler(0f, 0f, -turn) * (at - o)) + s * 0.5f;
                 var r = new Rect(Vector2.zero, s);
                 // Numa peça pequena as bolinhas ficam juntas: vale a mais perto.
@@ -298,7 +303,7 @@ namespace GodArtz.Forge.Play {
             _was = Hold().at;
             _take++;
             _start.Clear();
-            foreach (var c in Thumb.Chosen) _start.Add((c, new Vector2(c.x, c.y), c.size, c.turn));
+            foreach (var c in Thumb.Chosen) if (!c.locked) _start.Add((c, new Vector2(c.x, c.y), c.size, c.turn));
             return true;
         }
 
@@ -352,7 +357,7 @@ namespace GodArtz.Forge.Play {
         internal List<ThumbPiece> Within(Rect part) {
             var r = new Rect(part.x * ThumbArt.Wide, part.y * ThumbArt.High, part.width * ThumbArt.Wide, part.height * ThumbArt.High);
             // Uma faixa ou um fumê que atravessa a foto só entra quando o meio dele está dentro.
-            return Thumb.Pieces.Where(p => !p.hidden && p.kind != ThumbKind.Frame && (p.kind == ThumbKind.Band ? r.Contains(new Vector2(p.x, p.y)) : r.Overlaps(Thumb.Around(p)))).ToList();
+            return Thumb.Pieces.Where(p => !p.hidden && !p.locked && p.kind != ThumbKind.Frame && (p.kind == ThumbKind.Band ? r.Contains(new Vector2(p.x, p.y)) : r.Overlaps(Thumb.Around(p)))).ToList();
         }
 
         // Foto gravada ---------------------------------------------------------------------

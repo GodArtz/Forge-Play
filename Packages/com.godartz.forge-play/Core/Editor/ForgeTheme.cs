@@ -27,7 +27,7 @@ namespace GodArtz.Forge {
 #if UNITY_6000_0_OR_NEWER
             field.textEdition.placeholder = text;
 #else
-            var hint = new Label(text) { pickingMode = PickingMode.Ignore };
+            var hint = new Label(Say(text)) { pickingMode = PickingMode.Ignore };
             hint.style.position = Position.Absolute;
             hint.style.left = 6;
             hint.style.top = hint.style.bottom = 0;
@@ -39,6 +39,11 @@ namespace GodArtz.Forge {
             Refresh(field.value);
 #endif
         }
+
+        /// <summary>A troca de idioma. Quem traduz é o Forge Play.</summary>
+        public static System.Func<string, string> Say = s => s;
+        /// <summary>O que vai no cabeçalho de todas as janelas, à direita.</summary>
+        public static System.Action<VisualElement> Header;
 
         public static void ApplyTo(VisualElement e) {
             var sheet = AssetDatabase.LoadAssetAtPath<StyleSheet>(Root + "/UI/Forge.uss");
@@ -54,13 +59,13 @@ namespace GodArtz.Forge {
         }
 
         public static Label Text(string text, params string[] classes) {
-            var l = new Label(text);
+            var l = new Label(Say(text));
             foreach (var c in classes) l.AddToClassList(c);
             return l;
         }
 
         public static Button Button(string text, System.Action click, bool main = false) {
-            var b = new Button(click) { text = text };
+            var b = new Button(click) { text = Say(text) };
             b.AddToClassList("forge-button");
             if (main) b.AddToClassList("forge-button--main");
             return b;

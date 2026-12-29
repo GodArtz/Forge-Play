@@ -51,7 +51,9 @@ namespace GodArtz.Forge.Play {
             order.ClearRenderTarget(true, true, Color.clear);
             order.SetViewProjectionMatrices(_camera.worldToCameraMatrix, _camera.projectionMatrix);
             try {
-                for (var who = 0; who < People; who++)
+                for (var who = 0; who < People; who++) {
+                    // Escondida ou travada, o clique passa por ela.
+                    if (_sitters[who].Away) continue;
                     foreach (var p in _sitters[who].pieces) {
                         if (!p.renderer.enabled) continue;
                         var mesh = Shape(p.renderer, out var at);
@@ -71,6 +73,7 @@ namespace GodArtz.Forge.Play {
                             order.DrawMesh(mesh, at, _pick, i, 0, paper);
                         }
                     }
+                }
                 Graphics.ExecuteCommandBuffer(order);
                 RenderTexture.active = target;
                 _map.ReadPixels(new Rect(0, 0, MapWide, MapHigh), 0, 0, false);
@@ -166,9 +169,9 @@ namespace GodArtz.Forge.Play {
             var p = c.Find(id);
             if (p == null) return null;
             var (was, layer) = (p.renderer.enabled, p.renderer.gameObject.layer);
-            p.renderer.enabled = true;
+            (p.renderer.enabled, p.renderer.forceRenderingOff) = (true, false);
             var mesh = Shape(p.renderer, out var at);
-            if (mesh == null || mesh.vertexCount == 0) { p.renderer.enabled = was; return null; }
+            if (mesh == null || mesh.vertexCount == 0) { (p.renderer.enabled, p.renderer.forceRenderingOff) = (was, c.Hidden); return null; }
             if (mesh == _baked) mesh.RecalculateBounds();
             // A caixa da malha, vista de frente e um pouco de lado e de cima.
             var look = c.Body.rotation * Quaternion.Euler(8f, 162f, 0f);
@@ -197,7 +200,7 @@ namespace GodArtz.Forge.Play {
             var lights = _holder.GetComponentsInChildren<Light>().Where(l => l.enabled).ToList();
             var target = RenderTexture.GetTemporary(Small, Small, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB, 4);
             var active = RenderTexture.active;
-            if (!Unsupported.SetOverrideLightingSettings(_scene)) { p.renderer.enabled = was; RenderTexture.ReleaseTemporary(target); return null; }
+            if (!Unsupported.SetOverrideLightingSettings(_scene)) { (p.renderer.enabled, p.renderer.forceRenderingOff) = (was, c.Hidden); RenderTexture.ReleaseTemporary(target); return null; }
             try {
                 foreach (var l in lights) l.enabled = false;
                 _plain.enabled = true;
@@ -224,7 +227,7 @@ namespace GodArtz.Forge.Play {
             } finally {
                 RenderTexture.active = active;
                 _shy.targetTexture = null;
-                (p.renderer.enabled, p.renderer.gameObject.layer) = (was, layer);
+                (p.renderer.enabled, p.renderer.gameObject.layer, p.renderer.forceRenderingOff) = (was, layer, c.Hidden);
                 _plain.enabled = false;
                 foreach (var l in lights) l.enabled = true;
                 // As luzes da foto voltam no próximo desenho dela.

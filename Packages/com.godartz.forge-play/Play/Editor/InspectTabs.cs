@@ -30,7 +30,7 @@ namespace GodArtz.Forge.Play {
                 lines.Add(p == null ? $"{name}: este avatar não tem o parâmetro." : $"{p.name} = {p.Value:0.##}" + (p.DrivenByAnimation ? " (quem escreve é uma animação)" : ""));
                 if (p != null) lines.AddRange(s.Why.Explain(name).Select(l => "· " + l));
             }
-            _text.text = string.Join("\n", lines.Take(MaxLines)) + (lines.Count > MaxLines ? $"\n… e mais {lines.Count - MaxLines} linhas" : "");
+            _text.text = Tx.T(string.Join("\n", lines.Take(MaxLines)) + (lines.Count > MaxLines ? $"\n… e mais {lines.Count - MaxLines} linhas" : ""));
         }
     }
 
@@ -42,7 +42,7 @@ namespace GodArtz.Forge.Play {
         private readonly Slider[] _turn = new Slider[3];
         private readonly VisualElement _held, _controls, _targets;
         private readonly Label _note, _none;
-        private readonly KnobRow _follow;
+        private readonly KnobRow _power, _follow;
         private readonly Button _limits, _live, _solid;
         private readonly Label _said;
         private readonly Button[] _shots = new Button[PoseDesk.Slots], _aways = new Button[PoseDesk.Slots];
@@ -62,21 +62,22 @@ namespace GodArtz.Forge.Play {
                 d.On = !d.On;
                 SceneView.RepaintAll();
             }, true));
-            _edit.tooltip = "Passe o mouse para acender, clique para escolher, arraste mão, pé ou quadril, gire pelos aros";
+            _edit.tooltip = Tx.T("Passe o mouse para acender, clique para escolher, arraste mão, pé ou quadril, gire pelos aros");
             _targets = Wrap(_controls, "Quem");
             _controls.Add(_follow = new KnobRow(PoseDesk.Friends));
             var how = Wrap(_controls, null);
             _limits = Set(how, "Limites do corpo", "Cotovelos, joelhos e as outras juntas não passam do natural", () => PoseDesk.Limits = !PoseDesk.Limits);
             _live = Set(how, "Espelhar ao vivo", "O outro lado copia o que você faz, na hora", () => PoseDesk.Live = !PoseDesk.Live);
             _solid = Set(how, "Evitar atravessar", "O corpo é sólido: o que você puxa para dentro dele desliza em volta, e a mão e os dedos se moldam ao que tocam", () => PoseDesk.Solid = !PoseDesk.Solid);
-            var fix = Act("Analisar e corrigir", "Arruma a pose sem trocá-la: o que se atravessa, pé no chão, equilíbrio e a mão na frente dos olhos", p => _said.text = p.Fix());
+            var fix = Act("Analisar e corrigir", "Deixa a pose solta e natural sem trocá-la: coluna, cabeça, ombros, braços, joelhos e dedos, peso nos pés e o que se atravessa", p => _said.text = Tx.T(p.Fix()));
             how.Add(fix);
             how.Add(Act("Esquerda para direita", "Copia braço, perna e dedos da esquerda para a direita", p => p.Mirror(true)));
             how.Add(Act("Direita para esquerda", "Copia braço, perna e dedos da direita para a esquerda", p => p.Mirror(false)));
+            _controls.Add(_power = new KnobRow(PoseDesk.Strength));
             _controls.Add(_said = ForgeTheme.Text("", "forge-hint"));
-            var ready = new DropdownField("Pose pronta", PoseDesk.ShelfNames.SelectMany((shelf, i) => PoseDesk.PosesOf(i).Select(pose => shelf + "/" + pose)).ToList(), -1) {
+            var ready = Tx.Drop(new DropdownField(Tx.T("Pose pronta"), PoseDesk.ShelfNames.SelectMany((shelf, i) => PoseDesk.PosesOf(i).Select(pose => shelf + "/" + pose)).ToList(), -1) {
                 tooltip = "As poses do Modo foto, montadas para este corpo: a mão na cintura chega à cintura dele. Dá para andar com ela."
-            };
+            });
             ready.AddToClassList("forge-short");
             ready.style.flexGrow = 0f;
             ready.style.flexBasis = StyleKeyword.Auto;
@@ -86,7 +87,7 @@ namespace GodArtz.Forge.Play {
                 SceneView.RepaintAll();
             });
             _controls.Add(ready);
-            _controls.Add(_bone = new DropdownField("Osso"));
+            _controls.Add(_bone = Tx.Drop(new DropdownField(Tx.T("Osso"))));
             _bone.AddToClassList("forge-short");
             _bone.style.flexGrow = 0f;
             _bone.style.flexBasis = StyleKeyword.Auto;
@@ -95,7 +96,7 @@ namespace GodArtz.Forge.Play {
                 SceneView.RepaintAll();
             });
             for (var i = 0; i < 3; i++) {
-                _controls.Add(_turn[i] = new Slider(Axes[i], -180f, 180f) { showInputField = true, tooltip = "Giro em graus, a partir de onde a animação deixou o osso" });
+                _controls.Add(_turn[i] = new Slider(Tx.T(Axes[i]), -180f, 180f) { showInputField = true, tooltip = Tx.T("Giro em graus, a partir de onde a animação deixou o osso" )});
                 _turn[i].AddToClassList("forge-axis");
                 _turn[i].RegisterValueChangedCallback(_ => {
                     var p = PlaySession.Current?.Bones.Editor;
@@ -115,7 +116,7 @@ namespace GodArtz.Forge.Play {
 
         private static Button Set(VisualElement row, string name, string tip, Action run) {
             var b = ForgeTheme.Button(name, run);
-            b.tooltip = tip;
+            b.tooltip = Tx.T(tip);
             row.Add(b);
             return b;
         }
@@ -130,7 +131,7 @@ namespace GodArtz.Forge.Play {
             b.style.width = 66f;
             b.style.height = 88f;
             var away = _aways[index] = ForgeTheme.Button("×", () => PoseDesk.Forget(index));
-            away.tooltip = "Apagar esta posição";
+            away.tooltip = Tx.T("Apagar esta posição");
             away.style.position = Position.Absolute;
             away.style.right = away.style.top = 0f;
             away.style.paddingLeft = away.style.paddingRight = 5f;
@@ -145,7 +146,7 @@ namespace GodArtz.Forge.Play {
                 if (s != null) run(s.Bones.Editor);
                 SceneView.RepaintAll();
             });
-            b.tooltip = tip;
+            b.tooltip = Tx.T(tip);
             return b;
         }
 
@@ -173,8 +174,9 @@ namespace GodArtz.Forge.Play {
             var d = s.Bones;
             var p = d.Editor;
             _edit.EnableInClassList("forge-on", d.On);
-            _edit.text = d.On ? "✓ Mexendo nos ossos" : "Mexer nos ossos";
+            _edit.text = Tx.T(d.On ? "✓ Mexendo nos ossos" : "Mexer nos ossos");
             _follow.Tick();
+            _power.Tick();
             _limits.EnableInClassList("forge-on", PoseDesk.Limits);
             _solid.EnableInClassList("forge-on", PoseDesk.Solid);
             _live.EnableInClassList("forge-on", PoseDesk.Live);
@@ -189,9 +191,9 @@ namespace GodArtz.Forge.Play {
             for (var i = 0; i < PoseDesk.Slots; i++) {
                 var shot = PoseDesk.Shots[i];
                 var b = _shots[i];
-                b.text = shot == null ? "Guardar\n" + (i + 1) : shot.Picture == null ? (i + 1).ToString() : "";
+                b.text = Tx.T(shot == null ? "Guardar\n" + (i + 1) : shot.Picture == null ? (i + 1).ToString() : "");
                 b.style.backgroundImage = shot?.Picture != null ? Background.FromRenderTexture(shot.Picture) : new StyleBackground(StyleKeyword.Null);
-                b.tooltip = shot == null ? "Guarda o corpo como está agora" : "Leva o corpo a esta posição";
+                b.tooltip = Tx.T(shot == null ? "Guarda o corpo como está agora" : "Leva o corpo a esta posição");
                 b.EnableInClassList("forge-on", d.Showing(i));
                 _aways[i].style.display = shot == null ? DisplayStyle.None : DisplayStyle.Flex;
             }
@@ -206,9 +208,9 @@ namespace GodArtz.Forge.Play {
             _redo.SetEnabled(p.CanRedo);
             _free.SetEnabled(has && p.Holds(p.Selected));
             _rest.SetEnabled(p.Active);
-            _note.text = d.Note != null ? d.Note : d.Target == null && s.Rig.Suspended ? "O Animator está suspenso: a pose só se mantém quando ele voltar (aba Detalhes)."
+            _note.text = Tx.T(d.Note != null ? d.Note : d.Target == null && s.Rig.Suspended ? "O Animator está suspenso: a pose só se mantém quando ele voltar (aba Detalhes)."
                 : p.PausedClip ? "O movimento foi pausado para você editar. Os ossos da lista são seus; o resto é do quadro pausado."
-                : p.Active ? "Os ossos da lista são seus; o resto continua com a animação." : "";
+                : p.Active ? "Os ossos da lista são seus; o resto continua com a animação." : "");
             var held = string.Join("|", p.Held);
             if (held == _shown) return;
             _shown = held;
@@ -315,7 +317,7 @@ namespace GodArtz.Forge.Play {
                     _last = now;
                     if (_tool.Hint != null) {
                         Handles.BeginGUI();
-                        GUI.Label(new Rect(e.mousePosition.x + 18f, e.mousePosition.y + 12f, 460f, 22f), _tool.Hint, EditorStyles.whiteBoldLabel);
+                        GUI.Label(new Rect(e.mousePosition.x + 18f, e.mousePosition.y + 12f, 460f, 22f), Tx.T(_tool.Hint), EditorStyles.whiteBoldLabel);
                         Handles.EndGUI();
                     }
                     break;
@@ -342,7 +344,7 @@ namespace GodArtz.Forge.Play {
             Add(_detail = new VisualElement());
             _detail.Add(_value = ForgeTheme.Text("", "forge-section"));
             _detail.Add(_about = ForgeTheme.Text("", "forge-hint"));
-            _detail.Add(_depth = new Slider("Toque", 0f, 1f) { value = 1f, showInputField = true, tooltip = "0 na borda, 1 no centro. Muda o valor dos contatos de proximidade." });
+            _detail.Add(_depth = new Slider(Tx.T("Toque"), 0f, 1f) { value = 1f, showInputField = true, tooltip = Tx.T("0 na borda, 1 no centro. Muda o valor dos contatos de proximidade." )});
             _depth.AddToClassList("forge-short");
             _depth.RegisterValueChangedCallback(e => { if (PlaySession.Current != null) PlaySession.Current.Contacts.Depth = e.newValue; });
             _detail.Add(_why);
@@ -377,7 +379,7 @@ namespace GodArtz.Forge.Play {
             foreach (var c in s.Avatar.GetComponentsInChildren<VRCContactSender>(true)) {
                 if (c.name != "[GodArtz Forge Colisores]" || c.collisionTags.Count == 0) continue;
                 var chip = ForgeTheme.Text(c.collisionTags[c.collisionTags.Count - 1], "forge-chip");
-                chip.tooltip = "Emite: " + string.Join(", ", c.collisionTags);
+                chip.tooltip = Tx.T("Emite: " + string.Join(", ", c.collisionTags));
                 _body.Add(chip);
             }
             if (_body.childCount == 0) _body.Add(ForgeTheme.Text("Todos desligados no descriptor.", "forge-hint"));
@@ -403,22 +405,22 @@ namespace GodArtz.Forge.Play {
                 var why = ContactTouch.WhyNot(contact);
                 var on = s.Contacts.Current == contact;
                 button.SetEnabled(why == null);
-                button.tooltip = why != null ? "Não dá para tocar: " + why : ContactTouch.Kind(contact);
-                button.text = (on ? "✓ " : "") + contact.name;
+                button.tooltip = Tx.T(why != null ? "Não dá para tocar: " + why : ContactTouch.Kind(contact));
+                button.text = Tx.T((on ? "✓ " : "") + contact.name);
                 button.EnableInClassList("forge-on", on);
                 var p = s.Params.Find(contact.parameter);
-                value.text = p == null ? "sem parâmetro" : p.Value.ToString("0.##");
+                value.text = Tx.T(p == null ? "sem parâmetro" : p.Value.ToString("0.##"));
             }
             if (s.Contacts.Current != null) _chosen = s.Contacts.Current;
             _detail.style.display = _chosen != null ? DisplayStyle.Flex : DisplayStyle.None;
             _depth.SetValueWithoutNotify(s.Contacts.Depth);
             if (_chosen == null) return;
             var param = s.Params.Find(_chosen.parameter);
-            _value.text = string.IsNullOrEmpty(_chosen.parameter) ? _chosen.name + ": sem parâmetro"
-                : param == null ? $"{_chosen.parameter}: nenhum controller do avatar tem este parâmetro" : $"{param.name} = {param.Value:0.##}";
-            _about.text = $"{_chosen.name} · {ContactTouch.Kind(_chosen)} · tags: {string.Join(", ", _chosen.collisionTags)}\n"
+            _value.text = Tx.T(string.IsNullOrEmpty(_chosen.parameter) ? _chosen.name + ": sem parâmetro"
+                : param == null ? $"{_chosen.parameter}: nenhum controller do avatar tem este parâmetro" : $"{param.name} = {param.Value:0.##}");
+            _about.text = Tx.T($"{_chosen.name} · {ContactTouch.Kind(_chosen)} · tags: {string.Join(", ", _chosen.collisionTags)}\n"
                 + (_chosen.allowOthers && _chosen.allowSelf ? "Você e os outros podem tocar." : _chosen.allowOthers ? "Só os outros podem tocar." : _chosen.allowSelf ? "Só você pode tocar." : "Ninguém pode tocar.")
-                + (ContactTouch.WhyNot(_chosen) is string no ? " Agora não responde: " + no + "." : "");
+                + (ContactTouch.WhyNot(_chosen) is string no ? " Agora não responde: " + no + "." : ""));
             if (param != null) _why.Show(s, param.name);
         }
     }
@@ -432,7 +434,7 @@ namespace GodArtz.Forge.Play {
 
         public ShapeFinder() {
             Add(ForgeTheme.Text("Quem controla este blendshape?", "forge-section"));
-            Add(_search = new TextField { tooltip = "Parte do nome, por exemplo: smile" });
+            Add(_search = new TextField { tooltip = Tx.T("Parte do nome, por exemplo: smile" )});
             Add(_result = ForgeTheme.Text("", "forge-hint"));
             _search.RegisterValueChangedCallback(_ => _next = 0);
         }
@@ -440,7 +442,7 @@ namespace GodArtz.Forge.Play {
         public void Tick(PlaySession s) {
             if (EditorApplication.timeSinceStartup < _next) return;
             _next = EditorApplication.timeSinceStartup + 0.4;
-            _result.text = Describe(s, _search.value);
+            _result.text = Tx.T(Describe(s, _search.value));
         }
 
         public static string Describe(PlaySession s, string search) {

@@ -19,7 +19,7 @@ namespace GodArtz.Forge.Play {
 
         [Serializable]
         private sealed class Data {
-            public float follow = 0.6f;
+            public float follow = 0.6f, power = 0.6f;
             public bool limits = true, live, solid = true;
         }
 
@@ -38,6 +38,13 @@ namespace GodArtz.Forge.Play {
         public static Knob Friends { get; } = new Knob {
             name = "Acompanhar", tip = "Quanto os ossos vizinhos acompanham o que você mexe", min = 0f, max = 1f, normal = 0.6f, step = 0.05f,
             get = () => Follow, set = v => Follow = v, text = v => Mathf.RoundToInt(v * 100f) + "%"
+        };
+
+        /// <summary>A força do "Analisar e corrigir", de 0 a 1: em 0 ele só tira defeitos.</summary>
+        public static float Power { get => Saved.power; set { Saved.power = Mathf.Clamp01(value); Save(); } }
+        public static Knob Strength { get; } = new Knob {
+            name = "Força da correção", tip = "Em 0% só os defeitos: o que se atravessa, pé fora do chão, juntas forçadas. Quanto mais força, mais solta e natural a pose fica", min = 0f, max = 1f, normal = 0.6f, step = 0.05f,
+            get = () => Power, set = v => Power = v, text = v => Mathf.RoundToInt(v * 100f) + "%"
         };
 
         private static readonly PoseShot[] _shots = new PoseShot[Slots];

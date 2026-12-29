@@ -26,14 +26,14 @@ namespace GodArtz.Forge.Play {
             for (var i = 0; i < WalkMode.Places.Count; i++) {
                 var k = i;
                 var b = ForgeTheme.Button(i == 0 ? "Respawn" : WalkMode.Places[i].name, () => Walk?.GoTo(k), i == 0);
-                b.tooltip = WalkMode.Places[i].note;
+                b.tooltip = Tx.T(WalkMode.Places[i].note);
                 go.Add(b);
                 _places.Add(b);
             }
             _all.Add(_arrival = ForgeTheme.Text("", "forge-hint"));
             var tools = Wrap(_all, null);
             tools.Add(_room = State("Laboratório temporário", () => Lab.ForceRoom, ToggleRoom));
-            _room.tooltip = "Testa na sala do Forge sem trocar a cena. Só vale até sair do Play.";
+            _room.tooltip = Tx.T("Testa na sala do Forge sem trocar a cena. Só vale até sair do Play.");
             tools.Add(_panel = ForgeTheme.Button("Painel de luz", () => Walk?.BringPanel()));
             tools.Add(ForgeTheme.Button("Repor objetos", () => Walk?.RestoreThings()));
 
@@ -51,7 +51,7 @@ namespace GodArtz.Forge.Play {
             for (var i = 0; i < LabMixes.All.Length; i++) {
                 var k = i;
                 var b = State(LabMixes.All[i].name, () => LabPast.Mix == k, () => LabMixes.Use(k));
-                b.tooltip = LabMixes.All[i].note;
+                b.tooltip = Tx.T(LabMixes.All[i].note);
                 mixes.Add(b);
             }
             var look = Wrap(_all, null);
@@ -68,7 +68,7 @@ namespace GodArtz.Forge.Play {
             foreach (var k in Lab.Sky) Bar(_all, k);
             var sound = Wrap(_all, null);
             var mute = State("Som do clima", () => !WeatherSounds.Muted, () => WeatherSounds.Muted = !WeatherSounds.Muted);
-            mute.tooltip = "Liga ou cala só o clima. Têm som: chuva, chuva com trovão e neve. Fica salvo neste computador.";
+            mute.tooltip = Tx.T("Liga ou cala só o clima. Têm som: chuva, chuva com trovão e neve. Fica salvo neste computador.");
             sound.Add(mute);
             sound.Add(ForgeTheme.Text("Para usar sons seus, ponha arquivos em " + WeatherSounds.Folder + " com os nomes: " + string.Join(", ", WeatherSounds.FileNames) + " e " + WeatherSounds.Thunder + " 1 a " + WeatherSounds.Thunders + " (1 é o mais perto).", "forge-hint"));
 
@@ -78,7 +78,7 @@ namespace GodArtz.Forge.Play {
                 var letter = i == 0 ? "A" : "B";
                 ab.Add(ForgeTheme.Button("Guardar " + letter, () => Lab.Save(slot)));
                 var show = State("Ver " + letter, () => Lab.Showing(slot), () => Lab.Show(slot));
-                show.tooltip = "Troca luz, clima e lente. A câmera e a pose ficam como estão.";
+                show.tooltip = Tx.T("Troca luz, clima e lente. A câmera e a pose ficam como estão.");
                 ab.Add(show);
             }
 
@@ -86,7 +86,7 @@ namespace GodArtz.Forge.Play {
             _all.Add(ForgeTheme.Text("As três primeiras acompanham o avatar. A móvel fica onde for solta.", "forge-hint"));
             for (var i = 0; i < Lab.LightNames.Length; i++) {
                 var k = i;
-                var fold = new Foldout { text = Lab.LightNames[i], value = false };
+                var fold = new Foldout { text = Tx.T(Lab.LightNames[i]), value = false };
                 var row = Wrap(fold, null);
                 row.Add(State("Ligada", () => Lab.Light(k).on, () => Lab.Light(k).on = !Lab.Light(k).on));
                 row.Add(State("Sombra", () => Lab.Light(k).shadow, () => Lab.Light(k).shadow = !Lab.Light(k).shadow));
@@ -138,13 +138,13 @@ namespace GodArtz.Forge.Play {
             _model.Tick(s);
             _thumb.Tick(s);
             _skies.Tick(s);
-            _status.text = Lab.Describe();
+            _status.text = Tx.T(Lab.Describe());
             _undo.SetEnabled(LabPast.CanUndo);
             _redo.SetEnabled(LabPast.CanRedo);
-            _arrival.text = w?.Arrival ?? "";
+            _arrival.text = Tx.T(w?.Arrival ?? "");
             for (var i = 1; i < _places.Count; i++) _places[i].style.display = w == null || w.UsesRoom ? DisplayStyle.Flex : DisplayStyle.None;
             _room.style.display = w != null && w.UsesRoom && !Lab.ForceRoom ? DisplayStyle.None : DisplayStyle.Flex;
-            _panel.text = w != null && w.PanelNear ? "Guardar o painel" : "Trazer o painel de luz";
+            _panel.text = Tx.T(w != null && w.PanelNear ? "Guardar o painel" : "Trazer o painel de luz");
         }
     }
 }

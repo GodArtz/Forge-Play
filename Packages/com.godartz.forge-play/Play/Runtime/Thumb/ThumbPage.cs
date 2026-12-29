@@ -23,6 +23,8 @@ namespace GodArtz.Forge.Play {
         private readonly List<(string id, Label why)> _badges = new List<(string, Label)>();
         private readonly VisualElement _tools, _chips;
         private readonly Label _none, _count, _write, _typed, _more;
+        private readonly VisualElement[] _types = new VisualElement[ThumbModels.Types];
+        private int _family, _familyDrawn = -1;
         private int _tab, _first, _bar, _shelf, _kept = -1;
         private bool _drop;
         private ThumbPiece _of;
@@ -102,18 +104,23 @@ namespace GodArtz.Forge.Play {
             // Modelos
             for (var i = 0; i < ThumbModels.All.Length; i++) {
                 var k = i;
-                Mini(_tabs[0], i, 0f, ThumbModels.All[i].name, ThumbModels.All[i].note + ". O nome e os selos vêm do seu avatar", () => Thumb.Use(ThumbModels.All[k].build(), true), null);
+                Mini(_tabs[0], i, 0f, ThumbModels.All[i].name, ThumbModels.All[i].note + ". O nome e os selos vêm do seu avatar", () => { _family = k; Thumb.Use(ThumbModels.All[k].build(), true); }, () => _family == k);
             }
-            WallPage.Line(_tabs[0], "Meus modelos", 32f, 0f, 462f, 400f, 50f, FontStyle.Bold);
+            // Os tipos do estilo de cima.
+            for (var i = 0; i < ThumbModels.Types; i++) {
+                var k = i;
+                _types[i] = _page.Card(_tabs[0], i * 186f, 458f, 176f, 172f, "", null, "Outro jeito do estilo escolhido em cima", () => Thumb.Use(ThumbModels.Type(_family, k).build(), true), null, null);
+            }
+            WallPage.Line(_tabs[0], "Meus modelos", 30f, 0f, 640f, 400f, 44f, FontStyle.Bold);
             for (var i = 0; i < Slots; i++) {
                 var k = i;
-                _mine[i] = Mini(_tabs[0], i, 520f, "", "Usar este modelo seu", () => { if (_drop) { Thumb.Forget(_shelf + k); _drop = false; } else Thumb.UseMine(_shelf + k); }, () => _drop);
+                _mine[i] = Mini(_tabs[0], i, 688f, "", "Usar este modelo seu", () => { if (_drop) { Thumb.Forget(_shelf + k); _drop = false; } else Thumb.UseMine(_shelf + k); }, () => _drop);
             }
             {
                 var x = 0f;
-                Put(_tabs[0], ref x, 750f, "Guardar como modelo", "Guarda a thumbnail de agora, com peças, cores e lugares", () => Thumb.Keep(), null, 420f, 84f, 32f);
-                Put(_tabs[0], ref x, 750f, "Apagar um", "Depois clique no modelo que quer apagar. De novo, desiste", () => _drop = !_drop && Thumb.Mine.Count > 0, () => _drop, 220f, 84f, 32f);
-                Put(_tabs[0], ref x, 750f, "Mais", "Os outros modelos seus", () => { _shelf = _shelf + Slots < Thumb.Mine.Count ? _shelf + Slots : 0; _kept = -1; }, null, 140f, 84f, 32f);
+                Put(_tabs[0], ref x, 914f, "Guardar como modelo", "Guarda a thumbnail de agora, com peças, cores e lugares", () => Thumb.Keep(), null, 420f, 84f, 32f);
+                Put(_tabs[0], ref x, 914f, "Apagar um", "Depois clique no modelo que quer apagar. De novo, desiste", () => _drop = !_drop && Thumb.Mine.Count > 0, () => _drop, 220f, 84f, 32f);
+                Put(_tabs[0], ref x, 914f, "Mais", "Os outros modelos seus", () => { _shelf = _shelf + Slots < Thumb.Mine.Count ? _shelf + Slots : 0; _kept = -1; }, null, 140f, 84f, 32f);
             }
 
             // Desenhos
@@ -138,15 +145,21 @@ namespace GodArtz.Forge.Play {
                 Put(at, ref x, 0f, "+ Texto livre", "Um texto novo, já pronto para escrever", () => Thumb.AddText(), null, 280f, 80f, 32f);
                 _write = Put(at, ref x, 0f, "Escrever", "Escreve com o teclado no texto escolhido. Enter termina", () => Thumb.Write(!Thumb.Writing), () => Thumb.Writing, 260f, 80f, 32f);
                 _typed = WallPage.Line(at, "", 36f, 0f, 92f, 900f, 64f, FontStyle.Bold);
-                WallPage.Line(at, "Letra", 30f, 0f, 164f, 300f, 44f, FontStyle.Bold);
-                for (var i = 0; i < Thumb.Fonts.Length; i++) {
+                x = 0f;
+                _racks = new VisualElement[Thumb.FontShelves.Length];
+                for (var i = 0; i < _racks.Length; i++) {
                     var k = i;
+                    Put(at, ref x, 166f, Thumb.FontShelves[i].name, "Letras deste estilo", () => _rack = k, () => _rack == k, 140f, 60f, 23f);
+                    _racks[i] = WallPage.Area(at, 0f, 240f, 920f, 520f, Color.clear);
+                }
+                for (var r = 0; r < _racks.Length; r++) for (var i = 0; i < Thumb.FontShelves[r].fonts.Length; i++) {
+                    var k = Thumb.FontShelves[r].fonts[i];
                     var left = i % 3 * 306f;
-                    var b = Put(at, ref left, 214f + i / 3 * 168f, "", Thumb.Fonts[i], () => {
+                    var b = Put(_racks[r], ref left, i / 3 * 168f, "", Thumb.Fonts[k], () => {
                         if (Thumb.Selected?.kind == ThumbKind.Text) Thumb.Font(k); else Thumb.AddText("", "Texto", k);
                     }, () => Thumb.Selected?.kind == ThumbKind.Text && Thumb.Selected.style == k, 294f, 156f, 24f).parent;
-                    _samples.Add((b, k));
-                    var foot = WallPage.Line(b, Thumb.Fonts[i], 23f, 0f, 112f, 294f, 34f);
+                    _samples.Add((b, k, r));
+                    var foot = WallPage.Line(b, Thumb.Fonts[k], 23f, 0f, 112f, 294f, 34f);
                     foot.style.unityTextAlign = TextAnchor.MiddleCenter;
                     foot.style.color = new Color(1f, 1f, 1f, 0.7f);
                 }
@@ -184,7 +197,19 @@ namespace GodArtz.Forge.Play {
             Open(0);
         }
 
-        private readonly List<(VisualElement box, int font)> _samples = new List<(VisualElement, int)>();
+        private readonly List<(VisualElement box, int font, int rack)> _samples = new List<(VisualElement, int, int)>();
+        private VisualElement[] _racks;
+        private readonly HashSet<int> _racked = new HashSet<int>();
+        private int _rack;
+        private ThumbPiece _rackOf;
+
+        /// <summary>A prateleira aberta. As letras dela só são carregadas na primeira vez.</summary>
+        private void DrawRack() {
+            for (var i = 0; i < _racks.Length; i++) WallPage.Show(_racks[i], i == _rack);
+            if (!_racked.Add(_rack)) return;
+            foreach (var (box, font, rack) in _samples) if (rack == _rack)
+                box.Add(ThumbView.Make(new ThumbPiece { kind = ThumbKind.Text, style = font, text = "Ação 7", x = 147f, y = 62f, size = ThumbView.Sample(font, "Ação 7", 0.5f, 264f) }, true));
+        }
 
         private Label Put(VisualElement parent, ref float x, float y, string text, string hint, Action click, Func<bool> on, float width, float height, float size) {
             var b = _page.Button(parent, ref x, text, hint, click, y, width, height, size, on);
@@ -236,11 +261,19 @@ namespace GodArtz.Forge.Play {
                     p.shade = 0f;
                     ThumbView.Mini(shot, new[] { p }, wide);
                 }
-            } else if (_tab == 6) {
-                foreach (var (box, font) in _samples) {
-                    var p = new ThumbPiece { kind = ThumbKind.Text, style = font, text = "Azul 7", x = 147f, y = 62f, size = 0.5f };
-                    box.Add(ThumbView.Make(p, true));
-                }
+            }
+        }
+
+        private void DrawTypes() {
+            _familyDrawn = _family;
+            for (var i = 0; i < _types.Length; i++) {
+                var (name, _, build) = ThumbModels.Type(_family, i);
+                var all = build();
+                foreach (var p in all) if (p.id == "nome") p.text = AvatarTraits.Name;
+                WallPage.Set(_types[i].parent.Q<Label>(), name);
+                _types[i].Clear();
+                _types[i].style.backgroundColor = new Color(0.3f, 0.31f, 0.36f);
+                ThumbView.Mini(_types[i], all, 156f);
             }
         }
 
@@ -253,7 +286,7 @@ namespace GodArtz.Forge.Play {
                 _mine[i].Clear();
                 if (!here) continue;
                 var k = Thumb.Mine[_shelf + i];
-                _mine[i].parent.Q<Label>().text = k.name;
+                _mine[i].parent.Q<Label>().text = Tx.T(k.name);
                 _mine[i].style.backgroundColor = new Color(0.3f, 0.31f, 0.36f);
                 ThumbView.Mini(_mine[i], k.pieces, Card - 20f);
             }
@@ -268,6 +301,7 @@ namespace GodArtz.Forge.Play {
         public void Paint() {
             Draw();
             if (_tab == 0 && _kept != Thumb.KeptVersion) DrawMine();
+            if (_tab == 0 && _familyDrawn != _family) DrawTypes();
             _first = Mathf.Clamp(_first, 0, Mathf.Max(0, Thumb.Pieces.Count - Rows));
             for (var i = 0; i < Rows; i++) {
                 var p = Row(i);
@@ -292,8 +326,12 @@ namespace GodArtz.Forge.Play {
                 WallPage.Set(_more, _bar + Bars < Thumb.Knobs.Length ? "Mais barras" : "Primeiras barras");
             }
             if (_tab == 6) {
+                // Escolher um texto abre a prateleira da letra dele.
+                if (_rackOf != s && s?.kind == ThumbKind.Text) _rack = Mathf.Max(0, Array.FindIndex(Thumb.FontShelves, q => q.fonts.Contains(s.style)));
+                _rackOf = s;
+                DrawRack();
                 var text = s != null && (s.kind == ThumbKind.Text || s.kind == ThumbKind.Badge) ? s.text : null;
-                WallPage.Set(_write, Thumb.Writing ? "Pronto" : "Escrever");
+                WallPage.Set(_write, Thumb.Writing ? "Concluir" : "Escrever");
                 WallPage.Set(_typed, text == null ? "Escolha um texto ou ponha um novo" : text + (Thumb.Writing && Mathf.Repeat(Time.unscaledTime, 1f) < 0.5f ? "|" : ""));
                 _typed.style.color = text == null ? WallPage.Dim : Color.white;
             }
