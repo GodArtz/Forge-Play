@@ -11,7 +11,7 @@ namespace GodArtz.Forge.Play {
         Stack, Video, Picture, Profile, Sticker, Print, Trash, SideFlip, Follow, Corners, Ghost, Down,
         Clip, Pause, Stop, Loop, Folder, Bone,
         Drop, Shine, Sun, Magic, Heart,
-        Shirt, Letters, Palette, Outline, Eye, Lock, Unlock, Grip
+        Shirt, Letters, Palette, Outline, Eye, Lock, Unlock, Grip, Sway
     }
 
     /// <summary>Ícones do sistema, desenhados por código. Nenhuma imagem do jogo é copiada.</summary>
@@ -183,6 +183,13 @@ namespace GodArtz.Forge.Play {
                 case Glyph.Bone:
                     Line(0.16f, false, 0.3f, 0.7f, 0.7f, 0.3f);
                     foreach (var (x, y) in new[] { (0.18f, 0.7f), (0.3f, 0.83f), (0.7f, 0.17f), (0.83f, 0.3f) }) Line(0.26f, false, x, y, x + 0.001f, y);
+                    break;
+                case Glyph.Sway:
+                    // Uma mecha presa em cima, balançando, com o rastro dela.
+                    Line(0.17f, false, 0.3f, 0.12f, 0.31f, 0.34f, 0.42f, 0.55f, 0.6f, 0.72f, 0.82f, 0.82f);
+                    Line(0.27f, false, 0.3f, 0.13f, 0.301f, 0.13f);
+                    Line(0.08f, false, 0.27f, 0.5f, 0.34f, 0.72f, 0.46f, 0.88f);
+                    Line(0.08f, false, 0.12f, 0.45f, 0.17f, 0.68f, 0.26f, 0.86f);
                     break;
                 case Glyph.Person:
                     Person(0.5f, 1f);

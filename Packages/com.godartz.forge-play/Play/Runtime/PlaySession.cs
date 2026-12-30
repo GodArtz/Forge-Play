@@ -40,6 +40,8 @@ namespace GodArtz.Forge.Play {
         public PoseEditor Pose { get; private set; }
         /// <summary>Em quem se mexe nos ossos, com que ajustes, e as posições guardadas. Null na cópia.</summary>
         public PoseDesk Bones { get; private set; }
+        /// <summary>A física do avatar: onde está, puxar e testar.</summary>
+        public SwayDesk Sway { get; private set; }
         /// <summary>Toque simulado nos contatos do avatar.</summary>
         public ContactTouch Contacts { get; private set; }
         /// <summary>Demonstração do Face Tracking, no avatar ou numa cópia. Null na cópia.</summary>
@@ -178,6 +180,7 @@ namespace GodArtz.Forge.Play {
                 Looks = new LookCompare(this);
                 Pose = new PoseEditor(this);
                 Bones = new PoseDesk(this);
+                Sway = new SwayDesk(this);
                 Contacts = new ContactTouch(this);
                 Face = new FaceDemo(this);
                 Why = new Diagnosis(this);
@@ -246,7 +249,8 @@ namespace GodArtz.Forge.Play {
         /// <summary>Solta tudo o que é só do Forge e zera as mãos. Roupas, cores e o resto do menu ficam como estão.</summary>
         public void RestoreControl() {
             Clips.Stop();
-            Bones.On = false;
+            Bones.On = Sway.On = false;
+            Sway.ReleasePins();
             Pose.ReleaseAll();
             Contacts.Release();
             Face.Finish();
@@ -272,6 +276,10 @@ namespace GodArtz.Forge.Play {
             // Quem imita este avatar para antes de ele voltar ao que era.
             FixedCopies.Following?.Freeze();
             if (!switching) FixedCopies.Clear();
+            if (Sway != null) {
+                Sway.On = false;
+                if (Avatar != null) Sway.ReleasePins();
+            }
             if (Avatar != null) {
                 Menu.Release();
                 Ending?.Invoke(this);
@@ -347,6 +355,7 @@ namespace GodArtz.Forge.Play {
             Walk?.Tick(dt);
             Clips?.Tick(dt);
             Contacts?.Tick(dt);
+            Sway?.Tick(dt);
             Face?.Tick(dt);
             Rig.Tick(dt);
             Behaviours.Tick(dt);

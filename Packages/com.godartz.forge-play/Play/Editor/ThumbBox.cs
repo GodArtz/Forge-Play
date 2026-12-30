@@ -18,6 +18,7 @@ namespace GodArtz.Forge.Play {
         private readonly Button _undo, _redo;
         private int _version = -1, _kept = -1;
         private ThumbPiece _of;
+        private VisualElement _follow;
         private Knob[] _knobs;
         private StudioModel _seen;
 
@@ -36,6 +37,7 @@ namespace GodArtz.Forge.Play {
             var top = Wrap(_all, null);
             top.Add(ForgeTheme.Button("Abrir no estúdio", () => Walk?.OpenThumb(), true));
             State(top, "Mostrar na foto", "Os textos, selos e molduras saem na foto. Desligado, a foto sai limpa e nada se perde", () => Thumb.On, () => Thumb.On = !Thumb.On);
+            State(top, "Seguir a pose", ThumbPage.FollowTip, () => Thumb.Follow, () => Thumb.Follow = !Thumb.Follow);
             top.Add(_undo = ForgeTheme.Button("Desfazer", Thumb.Undo));
             top.Add(_redo = ForgeTheme.Button("Refazer", Thumb.Redo));
             top.Add(ForgeTheme.Button("Salvar foto", () => Walk?.Model?.Camera.Save()));
@@ -52,7 +54,7 @@ namespace GodArtz.Forge.Play {
             _all.Add(_mine = new VisualElement());
             if (still) {
                 State(top, "Linhas guia", "Verde: margem segura para o texto. Amarelo: o que aparece onde a imagem é mostrada quadrada. Não saem na foto", () => Thumb.Guides, () => Thumb.Guides = !Thumb.Guides);
-                foreach (var e in top.Children().Where((_, i) => i != 1 && i != 5).Append(_photo)) e.style.display = DisplayStyle.None;
+                foreach (var e in top.Children().Where((_, i) => i != 1 && i != 2 && i != 6).Append(_photo)) e.style.display = DisplayStyle.None;
                 _hint.text = Tx.T("Arraste na foto. A bolinha do canto muda o tamanho, a de cima gira e o X apaga. Shift ou Ctrl, ou um arrasto no vazio, escolhe várias.");
             }
 
@@ -69,7 +71,8 @@ namespace GodArtz.Forge.Play {
             shelves.AddToClassList("forge-shelves");
             _all.Add(shelves);
             var kinds0 = new[] { ("Molduras", ThumbKind.Frame, "Uma por vez, em volta da foto. Clique de novo para tirar"), ("Faixas", ThumbKind.Band, "Atrás do nome ou na borda"), ("Formas", ThumbKind.Shape, "Círculo, estrela, raio e outras"),
-                ("Adesivos", ThumbKind.Sticker, "Coroa, pata, brilho e outros"), ("Marcas", ThumbKind.Mark, "Seta, círculo à mão e outras, para apontar") };
+                ("Adesivos", ThumbKind.Sticker, "Coroa, pata, brilho e outros"), ("No rosto", ThumbKind.Face, "Blush, lágrimas, orelhas e outros, já presos no rosto. Clique de novo para tirar"),
+                ("Minhas imagens", ThumbKind.Picture, "PNG ou JPG seu, com fundo transparente ou não"), ("Marcas", ThumbKind.Mark, "Seta, círculo à mão e outras, para apontar") };
             _kind = Mathf.Clamp(SessionState.GetInt(KindKey, 0), 0, kinds0.Length - 1);
             for (var n = 0; n < kinds0.Length; n++) {
                 var at = n;
@@ -77,6 +80,8 @@ namespace GodArtz.Forge.Play {
                 State(shelves, name, tip, () => _kind == at, () => OpenKind(at));
                 var grid = Wrap(_all, null);
                 _grids.Add(grid);
+                if (kind == ThumbKind.Face) { FaceShelf(grid); continue; }
+                if (kind == ThumbKind.Picture) { PictureShelf(grid); continue; }
                 for (var i = 0; i < ThumbArt.Names(kind).Length; i++) {
                     var k = i;
                     var piece = Thumb.New(kind, i);
@@ -129,7 +134,7 @@ namespace GodArtz.Forge.Play {
             var pick0 = Wrap(_all, null);
             foreach (var (name, tip, kinds) in new[] {
                 ("Escolher todas", "Tudo o que está à vista, menos a moldura", new ThumbKind[0]), ("Só textos", "Todos os textos", new[] { ThumbKind.Text }), ("Só selos", "Todos os selos", new[] { ThumbKind.Badge }),
-                ("Só ícones", "Adesivos, marcas e formas", new[] { ThumbKind.Sticker, ThumbKind.Mark, ThumbKind.Shape })
+                ("Só ícones", "Adesivos, imagens, marcas e formas", new[] { ThumbKind.Sticker, ThumbKind.Mark, ThumbKind.Shape, ThumbKind.Face, ThumbKind.Picture })
             }) {
                 var b = ForgeTheme.Button(name, () => Thumb.ChooseAll(kinds));
                 b.tooltip = Tx.T(tip);
@@ -144,6 +149,9 @@ namespace GodArtz.Forge.Play {
             if (still) _all.Insert(0, _piece); else _all.Add(_piece);
             _piece.Add(_title = ForgeTheme.Text("Peça escolhida", "forge-card-title"));
             GroupPart();
+            State(_follow = Wrap(_piece, null), "Esta peça segue a pose", "Aceso: ela sai da frente do rosto e das mãos sozinha. Arrastar, girar ou mudar o tamanho apaga. Clique para ela voltar a seguir, a partir de onde está", () => Thumb.Follows, Thumb.FollowChosen);
+            StickPart();
+            OverPart();
             WordPart();
             for (var i = 0; i < _inks.Length; i++) {
                 var k = i;
@@ -197,13 +205,15 @@ namespace GodArtz.Forge.Play {
 
         internal void OpenKind(int at) {
             _kind = at;
+            _kindIsOwn = _grids[at] == _pictures;
+            if (_kindIsOwn) FillPictures();
             SessionState.SetInt(KindKey, at);
             for (var i = 0; i < _grids.Count; i++) _grids[i].style.display = i == at ? DisplayStyle.Flex : DisplayStyle.None;
             foreach (var (button, on) in _states) button.EnableInClassList("forge-on", on());
         }
 
         /// <summary>Outro avatar: o nome e os selos dos desenhos são dele.</summary>
-        internal void Redraw() { _drawn = 0; _kept = -1; }
+        internal void Redraw() { _drawn = 0; _kept = _version = -1; }
 
         /// <summary>Os desenhos nascem aos poucos, para a janela não parar ao abrir.</summary>
         private void Draws() {
@@ -245,6 +255,8 @@ namespace GodArtz.Forge.Play {
             if (Thumb.Pieces.Count == 0) _list.Add(ForgeTheme.Text("Nenhuma peça. Comece por um modelo.", "forge-hint"));
             var s = Thumb.Selected;
             _piece.style.display = s == null ? DisplayStyle.None : DisplayStyle.Flex;
+            // A moldura que enche a foto não tem para onde ir.
+            _follow.style.display = Thumb.Follow && Thumb.Chosen.Any(p => !p.locked && Thumb.Able(p)) ? DisplayStyle.Flex : DisplayStyle.None;
             var many = Thumb.Chosen.Count;
             _title.text = Tx.T(many > 1 ? many + " peças escolhidas" : "Peça escolhida");
             if (_of != s || _knobs != Thumb.Knobs) {
@@ -255,12 +267,14 @@ namespace GodArtz.Forge.Play {
                 foreach (var k in Thumb.Knobs) { var row = new KnobRow(k); _bars0.Add(row); _bars.Add(row); }
             }
             FillGroup();
+            FillStick();
+            FillOver();
             FillWords();
             if (s == null) return;
-            // Num texto só há uma cor de letra, além do contorno e da sombra.
+            // Um texto e uma imagem só têm uma cor, além do contorno e da sombra.
             var only = Thumb.Chosen.All(p => p.kind == ThumbKind.Text);
-            _inks[0].label = Tx.T(only ? "Cor do texto" : Thumb.Inks[0]);
-            _inks[1].style.display = only ? DisplayStyle.None : DisplayStyle.Flex;
+            _inks[0].label = Tx.T(only ? "Cor do texto" : Thumb.Chosen.All(p => p.kind == ThumbKind.Picture) ? "Tom da imagem" : Thumb.Inks[0]);
+            _inks[1].style.display = Thumb.OneInk ? DisplayStyle.None : DisplayStyle.Flex;
             for (var i = 0; i < _inks.Length; i++) _inks[i].SetValueWithoutNotify(Thumb.InkOf(s, i));
         }
 
@@ -304,6 +318,7 @@ namespace GodArtz.Forge.Play {
         internal void Refresh() {
             if (_version != Thumb.Version) Fill();
             if (_kept != Thumb.KeptVersion) Mine();
+            if (_kindIsOwn && Time.realtimeSinceStartup - _own > 2f) FillPictures();
             if (_drawn == 0) Draws();
             _undo.SetEnabled(Thumb.CanUndo);
             _redo.SetEnabled(Thumb.CanRedo);

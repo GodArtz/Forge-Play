@@ -200,6 +200,17 @@ namespace GodArtz.Forge.Play {
                 ("Primeira pessoa", "O que tapa os seus olhos ao olhar em volta: cabelo, chapéu ou gola, com o nome da peça"),
                 ("Peso", "O boneco só existe durante os testes. Sai com Tirar o boneco, ao se afastar, ou ao entrar no estúdio e no quarto")
             });
+            Tips(help, "Física: ver, puxar e testar", new[] {
+                ("Abrir", "Shift + B andando, menu R > Tools > Física, ou a aba Física. Na aba Scene funciona igual"),
+                ("As fitas", "Cada fita é um PhysBone: o losango marca a raiz, e as setas correm até a ponta. Turquesa está solta, rosa está sendo puxada, roxa está fixada, e a picotada não deixa puxar. Os aros da escolhida têm o tamanho real da colisão"),
+                ("Escolher", "Clique na fita, no corpo ou na lista. Passar o mouse na lista acende a parte no corpo"),
+                ("Puxar e fixar", "Arraste com o esquerdo. O direito, enquanto você puxa, fixa ali. A roda aproxima e afasta a mão. Soltar fixadas devolve tudo"),
+                ("Andar com ela à vista", "Andar mantém as fitas e devolve o mouse à câmera. Shift + B volta ao cursor, e Esc tira a marcação"),
+                ("Puxar e soltar", "O Forge puxa a ponta, solta e diz quantos graus abriu e em quanto tempo assentou"),
+                ("Testar todas", "Empurra todas para três lados e lista as que não se mexeram, com o motivo mais provável"),
+                ("Vento", "Rajadas na parte escolhida ou em todas, com a força na barra. É um vento do Forge, para você ver o balanço: no VRChat não existe"),
+                ("Peças desligadas", "Roupa escondida não calcula física. Ligue a peça no menu do avatar, e a parte dela acende na lista")
+            });
             Tips(help, "Diferente do Gesture Manager", new[] {
                 ("Dedos", "Aqui os gestos usam as animações de mão do SDK. O Gesture Manager troca por outras, que fecham e abrem mais. O rosto e as roupas dão o mesmo resultado."),
                 ("Olhos", "Aqui os olhos se mexem e piscam sozinhos. No Gesture Manager ficam parados.")
@@ -223,13 +234,20 @@ namespace GodArtz.Forge.Play {
             Tips(help, "Modo foto, sem Play", new[] {
                 ("Abrir", "Botão Modo foto, ao lado de Testar. Fotografa uma cópia que só existe na memória: a cena, o avatar e os materiais não mudam"),
                 ("A janela", "Ferramentas à esquerda, foto no meio, opções à direita e as camadas embaixo delas. Clique numa ferramenta e as opções dela aparecem. Numa janela estreita, as ferramentas viram uma linha embaixo da foto"),
-                ("Camadas", "Tudo o que está na foto, da frente para o fundo. O olho esconde, o cadeado trava e o clique escolhe. Arraste textos, selos e molduras para mudar quem fica na frente. O que está travado não muda nem quando você escolhe uma foto pronta. Mexer numa camada escondida mostra ela de novo"),
+                ("Camadas", "Tudo o que está na foto, da frente para o fundo. O olho esconde, o cadeado trava e o clique escolhe. Arraste textos, selos e molduras para mudar quem fica na frente. Abaixo do personagem, a peça vai para trás dele. O que está travado não muda nem quando você escolhe uma foto pronta. Mexer numa camada escondida mostra ela de novo"),
                 ("Quadros com foto", "Cada opção é um quadro que mostra o resultado: a sua foto, com o seu avatar, com aquela escolha. Pare o mouse em cima e a foto grande mostra como fica, sem mudar nada. Clique para usar. Poses de dupla, trio e selo aparecem em desenho"),
                 ("O que a foto move", "A etiqueta no canto da foto diz. Com Textos ou Filtros aberta, a foto mexe nos textos e imagens, e a câmera fica parada. Nas outras, mexe no personagem e na câmera. Tab troca. Dois cliques num texto, ou fora dele, também trocam"),
                 ("Mexer no corpo", "Na ferramenta Pose, clique numa parte do corpo. O quadrado do meio leva para qualquer lado, as setas levam numa direção só e os aros giram. Mão, pé e quadril levam o resto junto. Quem não vai até onde você puxa é porque o braço ou a perna não alcança, ou porque Evitar atravessar está aceso. Delete solta o osso. Dois cliques no corpo, de qualquer outra ferramenta, abrem a pose naquela parte"),
                 ("Mostrar a pata", "Vira a sola do pé escolhido para a câmera sem mudar a pose. Ao lado ficam Olhar para a câmera, que liga e desliga (tecla L), e Virar o corpo para a câmera"),
                 ("Evitar atravessar", "O corpo fica sólido: a mão que você puxa para dentro dele desliza em volta, e os dedos se moldam ao que tocam. Vale também no Play, com os ossos abertos (tecla B) ou andando com uma pose"),
                 ("Analisar e corrigir", "Deixa a pose solta e natural sem trocá-la: a coluna dobra inteira, a cabeça procura o nível, braços, joelhos e dedos relaxam, o peso fica sobre os pés e nada se atravessa. A barra Força diz o quanto, e Ver antes mostra como era"),
+                ("3D interativo", "Em Prontas, abra 3D interativo: o corpo sai da borda preta, segura a moldura, passa a mão no nome ou senta nele. As peças se ajustam sozinhas à mão, à cabeça e aos pés deste avatar. Uma peça que você arrastar fica onde você pôs. As molduras Janela, Barras pretas, Porta-retrato e Quadrinho também estão em Textos. No Estúdio, em Prontas também"),
+                ("Me surpreenda", "Me surpreenda, em Prontas, sorteia uma foto inteira: pose, rosto, câmera, fundo, luz e moldura. O que você travou ou arrastou fica, e o que está desligado em O que a foto pronta troca também. As últimas não voltam logo, e Desfazer volta à anterior. No Estúdio, o mesmo botão fica em Presets"),
+                ("Seguir a pose", "Os textos, os selos e a moldura do 3D interativo procuram espaço livre quando a pose ou a câmera muda, e voltam ao lugar do modelo quando cabem nele. O que foi arrastado, girado ou travado não anda sozinho: para uma peça voltar a seguir, escolha-a e acenda Esta peça segue a pose. Seguir a pose, em Textos, desliga tudo"),
+                ("Somar filtros", "Em Filtros, abra Somar: texturas, desfoques e cores entram um por cima do outro. Cada um vale na foto toda, só no fundo ou só no personagem, com força, tamanho, ângulo e cor próprios. Na lista, o olho esconde, as setas mudam a ordem e o + repete. Cabem 8. No Estúdio, fica em Filtros, Somar"),
+                ("Adesivos no rosto", "Em Textos, abra No rosto: 37 adesivos, como blush, lágrimas, óculos e orelhas. Cada um nasce no lugar certo e acompanha a pose e a câmera. Com clones, vai para quem está escolhido. Arraste para mudar de lugar; Prender no rosto, na peça, solta ou prende. No Estúdio, fica em Ícones, No rosto"),
+                ("Suas imagens na foto", "Em Textos, abra Minhas imagens e escolha um PNG ou JPG, ou arraste o arquivo para cima da foto. Tem tamanho, giro, contorno, sombra e opacidade, como as outras peças. O arquivo é copiado para Assets/GodArtz/Adesivos e também aparece no Estúdio, em Ícones, No rosto"),
+                ("Corpo na frente do texto", "Em Textos, clique numa peça e veja O que passa por cima desta peça: o corpo inteiro, ou só braços, cabeça, pernas ou cauda. As partes se somam. Com só os braços, a mão sai da moldura e o resto fica dentro. O contorno vai junto. Num avatar que não é humanoide vale só o corpo inteiro"),
                 ("Clones na foto", "Use + Clone, em Pose ou embaixo das camadas: outra cópia nasce ao lado, com pose, rosto e roupa à parte. Cabem 6 pessoas. Com dois avatares ativos na cena, um clone pode ser o outro avatar"),
                 ("Levar e girar cada um", "Com mais de uma pessoa na foto, arraste o número debaixo dela para levar pelo chão (roda do mouse: longe ou perto) e a bolinha para girar. Todos muda pose, rosto e roupa de uma vez. Lado a lado, Em V, Fila e Roda arrumam o grupo"),
                 ("Poses que se ajustam", "A mão na cintura, no rosto ou no joelho procura a pele deste avatar, fino ou largo. No Play as mesmas poses ficam em Ossos (tecla B) > Poses prontas, e dá para andar com elas"),
@@ -374,6 +392,7 @@ namespace GodArtz.Forge.Play {
             AddTab(group, main, "Animações", Glyph.Clip, new ClipsTab());
             AddTab(group, main, "Corpo", Glyph.Person, new BodyTab());
             AddTab(group, main, "Pose", Glyph.Bone, new PoseTab());
+            AddTab(group, main, "Física", Glyph.Sway, new SwayTab());
             AddTab(group, main, "Rosto", Glyph.Face, new FaceTab());
             AddTab(group, main, "Contatos", Glyph.Wave, new ContactsTab());
             group = Group("Lugar e som");
@@ -523,7 +542,7 @@ namespace GodArtz.Forge.Play {
 
             var why = s != null ? null : PlaySession.WhyNot(Target) ?? ForgePlayLauncher.LastError;
             _status.text = Tx.T(why ?? (s == null ? "Pronto para testar." : s.Walk != null ? "Modo Andar, na aba Game. Esc mostra as teclas." : "Modo Gestos. As mudanças somem ao parar."));
-            _title.text = Tx.T("FORGE PLAY / " + (s != null ? s.Avatar.name : Target != null ? Target.name : "sem avatar"));
+            _title.text = Tx.T("FORGE PLAY / " + (s != null && s.Avatar != null ? s.Avatar.name : Target != null ? Target.name : "sem avatar"));
             _state.text = Tx.T(s != null ? _player != null ? "Em teste" : "TESTE · apenas no Forge" : why == null ? "Pronto" : "Parado");
             _state.EnableInClassList("forge-state--on", s != null);
             _status.EnableInClassList("forge-warning", why != null);

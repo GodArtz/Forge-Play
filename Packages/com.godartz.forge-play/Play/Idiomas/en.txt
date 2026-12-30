@@ -4756,3 +4756,442 @@ Mínimo 2 E	L little 2
 Mínimo 2 D	R little 2
 Mínimo 3 E	L little 3
 Mínimo 3 D	R little 3
+Tudo o que está na foto, da frente para o fundo. O olho esconde, o cadeado trava e o clique escolhe. Arraste textos, selos e molduras para mudar quem fica na frente. Abaixo do personagem, a peça vai para trás dele. O que está travado não muda nem quando você escolhe uma foto pronta. Mexer numa camada escondida mostra ela de novo	Everything in the photo, from front to back. The eye hides, the padlock locks and a click selects. Drag text, badges and frames to change what is in front. Below the character, the piece goes behind it. Locked layers don't change even when you pick a ready-made photo. Editing a hidden layer shows it again
+{0}. Clique: escolhe. Shift: escolhe várias. Arraste: muda a ordem. Abaixo do personagem, fica atrás dele	{0}. Click: selects. Shift: selects several. Drag: changes the order. Below the character, it goes behind
+{0}. Clique: escolhe. Shift: escolhe várias. Arraste: muda a ordem. Abaixo do personagem, fica atrás dele. Dois cliques: escreve	{0}. Click: selects. Shift: selects several. Drag: changes the order. Below the character, it goes behind. Double-click: types
+O que passa por cima desta peça	What goes over this piece
+A peça fica na frente de tudo	The piece stays in front of everything
+A peça fica atrás do personagem e na frente do fundo	The piece stays behind the character and in front of the background
+Só os braços, as mãos e o que elas seguram passam por cima	Only the arms, the hands and what they hold go over it
+Só a cabeça, o cabelo e as orelhas passam por cima	Only the head, hair and ears go over it
+Só as pernas e os pés passam por cima	Only the legs and feet go over it
+Cauda	Tail
+Só a cauda passa por cima	Only the tail goes over it
+Passa por cima: {0}	Goes over it: {0!}
+Este avatar não é humanoide: não dá para separar as partes. O corpo inteiro funciona.	This avatar is not humanoid, so its parts can't be separated. Full body works.
+Corpo na frente do texto	Body in front of the text
+Em Textos, clique numa peça e veja O que passa por cima desta peça: o corpo inteiro, ou só braços, cabeça, pernas ou cauda. As partes se somam. Com só os braços, a mão sai da moldura e o resto fica dentro. O contorno vai junto. Num avatar que não é humanoide vale só o corpo inteiro	In Text, click a piece and see What goes over this piece: the full body, or only the arms, head, legs or tail. Parts add up. With only the arms, the hand comes out of the frame and the rest stays inside. The outline goes along. On a non-humanoid avatar only the full body works
+Fundo simples: {0} (ajustado)	Simple background: {0} (adjusted)
+3D interativo	Interactive 3D
+O corpo passa por cima do 2D: sai da borda, segura a moldura e senta no nome	The body goes over the 2D art: it leaves the border, holds the frame and sits on the name
+Fora da borda	Out of the border
+Sai da borda preta, vindo na sua direção	Steps out of the black border, coming toward you
+Quadro na mão	Frame in hand
+As mãos nos lados da moldura, e o corpo atrás dela	Hands on the sides of the frame, body behind it
+Mão no nome	Hand on the name
+A mão passa por cima das letras	The hand goes over the letters
+Atrás do muro	Behind the wall
+O rosto por cima do nome, com as mãos na beirada	Face above the name, hands on the edge
+Senta no nome	Sits on the name
+As pernas penduradas na frente das letras	Legs hanging in front of the letters
+Chute na página	Page kick
+O pé atravessa a borda do quadrinho	The foot breaks through the comic panel border
+Salto do filme	Movie leap
+Pula para fora das barras de cinema	Jumps out of the cinema bars
+Nome atrás	Name behind
+O nome gigante atrás da cabeça, como em capa de revista	A giant name behind the head, like a magazine cover
+Carta viva	Living card
+Grande demais para caber no cartão	Too big to fit in the card
+Dupla saindo	Duo breaking out
+As duas saindo da borda preta	Both stepping out of the black border
+Dupla cinema	Cinema duo
+Dupla abraçada, maior que as barras do filme	A hugging duo, bigger than the movie bars
+Trio na capa	Trio on the cover
+As três na frente do nome gigante	All three in front of the giant name
+Segurar a moldura	Hold the frame
+Apoiar na beirada	Lean on the edge
+Sentar na beirada	Sit on the edge
+Barras pretas	Black bars
+Porta-retrato	Photo frame
+Quadrinho	Comic panel
+Em Prontas, abra 3D interativo: o corpo sai da borda preta, segura a moldura, passa a mão no nome ou senta nele. As peças se ajustam sozinhas à mão, à cabeça e aos pés deste avatar. Uma peça que você arrastar fica onde você pôs. As molduras Janela, Barras pretas, Porta-retrato e Quadrinho também estão em Textos. No Estúdio, em Prontas também	In Presets, open Interactive 3D: the body steps out of the black border, holds the frame, runs a hand over the name or sits on it. The pieces adjust by themselves to this avatar's hands, head and feet. A piece you drag stays where you put it. The Window, Black bars, Photo frame and Comic panel frames are also in Text. In the Studio, in Presets too
+Me surpreenda	Surprise me
+{0}: foto sorteada. Desfazer volta à anterior	{0}: random photo. Undo goes back to the previous one
+Sorteia uma foto inteira: pose, rosto, câmera, fundo, luz e moldura. O que você travou ou arrastou fica, e o que está desligado aqui embaixo também. Desfazer volta à anterior	Picks a whole random photo: pose, face, camera, background, light and frame. What you locked or dragged stays, and so does whatever is turned off below. Undo goes back to the previous one
+Sorteia uma foto inteira. As peças que você travou ou arrastou ficam, e o que está desligado em O preset muda também. Desfazer volta à anterior	Picks a whole random photo. The pieces you locked or dragged stay, and so does whatever is turned off in The preset changes. Undo goes back to the previous one
+Seguir a pose	Follow the pose
+Textos, selos e molduras desviam do rosto e das mãos quando a pose ou a câmera muda. O que você travou ou arrastou fica parado	Texts, badges and frames move away from the face and hands when the pose or camera changes. What you locked or dragged stays put
+Esta peça segue a pose	This piece follows the pose
+Aceso: ela sai da frente do rosto e das mãos sozinha. Arrastar, girar ou mudar o tamanho apaga. Clique para ela voltar a seguir, a partir de onde está	On: it moves away from the face and hands by itself. Dragging, rotating or resizing turns it off. Click to make it follow again, starting from where it is
+Me surpreenda, em Prontas, sorteia uma foto inteira: pose, rosto, câmera, fundo, luz e moldura. O que você travou ou arrastou fica, e o que está desligado em O que a foto pronta troca também. As últimas não voltam logo, e Desfazer volta à anterior. No Estúdio, o mesmo botão fica em Presets	Surprise me, in Presets, picks a whole random photo: pose, face, camera, background, light and frame. What you locked or dragged stays, and so does whatever is turned off in What the ready-made photo changes. Recent ones do not come back right away, and Undo goes back to the previous one. In the Studio, the same button is in Presets
+Os textos, os selos e a moldura do 3D interativo procuram espaço livre quando a pose ou a câmera muda, e voltam ao lugar do modelo quando cabem nele. O que foi arrastado, girado ou travado não anda sozinho: para uma peça voltar a seguir, escolha-a e acenda Esta peça segue a pose. Seguir a pose, em Textos, desliga tudo	Texts, badges and the Interactive 3D frame look for free space when the pose or camera changes, and return to the template position when they fit there. Whatever was dragged, rotated or locked does not move by itself: to make a piece follow again, select it and turn on This piece follows the pose. Follow the pose, in Text, turns it all off
+Expressão pronta, com as formas do seu avatar. De novo, solta	Ready-made expression, using your avatar's shapes. Click again to release
+Papel	Paper
+Fibras e grão de papel de desenho	Fibers and grain of drawing paper
+Tamanho do grão	Grain size
+Fibras	Fibers
+Cor do papel	Paper color
+Tela de pintura	Canvas
+O tecido de um quadro	The cloth of a painting
+Tamanho da trama	Weave size
+Relevo	Relief
+Cor da tela	Canvas color
+Papel amassado	Crumpled paper
+Dobras de papel que foi amassado	Folds of paper that was crumpled
+Tamanho das dobras	Fold size
+Dobras miúdas	Small folds
+Cor da sombra	Shadow color
+Filme riscado	Scratched film
+Riscos e poeira de filme velho	Scratches and dust of old film
+Tamanho dos riscos	Scratch size
+Poeira	Dust
+Cor dos riscos	Scratch color
+Pontinhos soltos, de foto com pouca luz	Loose specks, like a low light photo
+Grão colorido	Colored grain
+Pontos de revista	Comic dots
+Bolinhas de quadrinho, maiores onde é escuro	Comic book dots, bigger where it is dark
+Tamanho dos pontos	Dot size
+Quanto escurece	How much it darkens
+Cor da tinta	Ink color
+Hachura	Hatching
+Riscos de lápis nas sombras	Pencil strokes in the shadows
+Distância dos riscos	Stroke spacing
+Quanto risca	How much it strokes
+Cor do lápis	Pencil color
+Parede velha	Old wall
+Manchas e tinta descascada	Stains and peeling paint
+Tamanho das manchas	Stain size
+Quanta mancha	Amount of stains
+Cor da mancha	Stain color
+Glitter	Glitter
+Pontos que brilham, com raios nos maiores	Shining dots, with rays on the bigger ones
+Tamanho do brilho	Sparkle size
+Cor do brilho	Sparkle color
+Holográfico	Holographic
+Arco-íris de adesivo metálico	Rainbow of a metallic sticker
+Largura das cores	Color width
+Quadradinhos de toalha	Little tablecloth squares
+Tamanho dos quadrados	Square size
+Contraste da trama	Weave contrast
+Cor do xadrez	Gingham color
+Bolinhas iguais, em fileiras	Matching dots, in rows
+Tamanho das bolinhas	Spacing of the dots
+Largura de cada uma	Width of each one
+Cor das bolinhas	Dot color
+Faixas retas	Straight bands
+Largura das listras	Stripe width
+Quanto cobre	How much it covers
+Cor das listras	Stripe color
+Coraçõezinhos	Little hearts
+Corações iguais, em fileiras	Matching hearts, in rows
+Tamanho dos corações	Spacing of the hearts
+Largura de cada um	Width of each one
+Cor dos corações	Heart color
+Vidro molhado	Wet glass
+Gotas de chuva que entortam a foto	Raindrops that bend the photo
+Tamanho das gotas	Drop size
+Desfoque macio	Soft blur
+Tudo fora de foco por igual	Everything evenly out of focus
+Quanto desfoca	Blur amount
+Arrasta a imagem para um lado	Drags the image to one side
+Comprimento	Length
+Zoom correndo	Zoom rush
+Risca do meio para fora	Streaks from the middle outwards
+Miolo nítido	Sharp center
+Rodando	Spinning
+Risca em volta do meio	Streaks around the middle
+Vidro fosco	Frosted glass
+Como atrás de um vidro de banheiro	Like behind a bathroom window
+Quanto espalha	Spread
+Ondas do vidro	Glass waves
+Quadradinhos	Mosaic
+Blocos de jogo antigo	Old game blocks
+Tamanho dos blocos	Block size
+Um véu claro e macio por cima	A bright, soft veil on top
+Pintura a óleo	Oil painting
+Pinceladas no lugar dos detalhes	Brush strokes instead of details
+Tamanho do pincel	Brush size
+Cor viva	Vivid color
+Tira a cor	Removes the color
+Banho de cor	Color wash
+Uma cor só, com a luz e a sombra da foto	A single color, with the light and shadow of the photo
+Sombra de uma cor, luz branca	Shadow in one color, white light
+Onde muda	Where it changes
+Claro e escuro	Light and dark
+Clareia ou escurece, e muda o contraste	Brightens or darkens, and changes the contrast
+Beiras coloridas	Colored edges
+Uma cor que entra pelas beiras da foto	A color that comes in from the edges of the photo
+Até onde entra	How far it comes in
+Texturas	Textures
+Desfoques	Blurs
+Foto toda	Whole photo
+Só o fundo	Background only
+Só o personagem	Character only
+Vale na foto inteira	Applies to the whole photo
+Quem posa fica como está, com a roupa, o cabelo e o que segura	Whoever poses stays as is, with clothes, hair and what they hold
+O fundo fica como está	The background stays as is
+Escurecer	Darken
+Clarear	Lighten
+A cor da textura cobre a foto	The texture color covers the photo
+A textura só escurece, como tinta no papel	The texture only darkens, like ink on paper
+A textura só clareia, como luz	The texture only lightens, like light
+Clareia o claro e escurece o escuro, sem tapar a foto	Lightens the light and darkens the dark, without covering the photo
+Só você em cor	Only you in color
+Fundo preto e branco, um pouco mais escuro	Black and white background, a little darker
+Fundo de sonho	Dreamy backdrop
+Fundo macio com glitter	Soft background with glitter
+Boneca metálica	Metallic doll
+Arco-íris e glitter só no personagem	Rainbow and glitter on the character only
+Página de mangá	Manga page
+Preto e branco, hachura e pontos	Black and white, hatching and dots
+Quadro pintado	Painted canvas
+Pinceladas e tecido na foto toda	Brush strokes and cloth on the whole photo
+Pôster rasgado	Worn poster
+Papel amassado, manchas e cor lavada	Crumpled paper, stains and washed out color
+Atrás do vidro	Behind the glass
+Fundo de vidro fosco com gotas	Frosted glass background with drops
+Fundo riscado e beiras vermelhas	Streaked background and red edges
+Filme caseiro	Home movie
+Riscos, poeira e grão	Scratches, dust and grain
+Papel de carta	Stationery
+Fundo rosado com coraçõezinhos	Pinkish background with little hearts
+Somar	Stack
+Textura, desfoque e cor, um em cima do outro, na foto toda, no fundo ou no personagem	Texture, blur and color, one on top of the other, on the whole photo, the background or the character
+Filtros que somam, na foto toda, no fundo ou em quem posa	Filters that stack, on the photo, background or character
+Cor da foto, desfoque, brilho, efeitos, contorno e filtros que somam	Photo color, blur, glow, effects, outline and stacking filters
+Contorno\ne somar	Outline\nand stack
+Sem filtro, desfoque, brilho, efeitos nem os somados. O contorno fica	No filter, blur, glow, effects or stacked ones. The outline stays
+1 somado	1 stacked
+{0} somados	{0} stacked
+Cada filtro entra por cima dos outros. Clique num da lista para ajustar.	Each filter goes on top of the others. Click one in the list to adjust it.
+Pôr um filtro	Add a filter
+Vários de uma vez, já ajustados	Several at once, already adjusted
+Papel, tela, pontos, glitter e outras	Paper, canvas, dots, glitter and more
+Macio, movimento, vidro, pintura e outros	Soft, motion, glass, painting and more
+Preto e branco, banho de cor e outros	Black and white, color wash and more
+Troca os filtros somados por estes	Replaces the stacked filters with these
+Soma com os que já estão na foto	Adds to the ones already on the photo
+Cabem até {0} filtros. Tire um para pôr outro	Up to {0} filters fit. Remove one to add another
+Nenhum filtro somado. Comece por um dos prontos.	No stacked filters. Start with one of the presets.
+Este filtro é de uma versão mais nova do Forge	This filter is from a newer version of Forge
+Clique: ajusta este	Click: adjusts this one
+Levar para cima: ele muda os que ficam embaixo	Move up: it changes the ones below it
+Levar para baixo	Move down
+Repetir este filtro, para usar com outro ajuste ou em outro lugar	Repeat this filter, to use it with other settings or in another place
+Tirar este filtro	Remove this filter
+Em 0% ele some	At 0% it disappears
+Para que lado ele aponta	Which way it points
+Como mistura	How it blends
+Os ajustes deste filtro voltam ao começo. O lugar onde ele vale fica	The settings of this filter go back to the start. Where it applies stays
+Filtro que você ajusta	Filter you are adjusting
+1 é o de baixo. As outras barras mudam só este	1 is the bottom one. The other bars change only this one
+Onde vale	Where it applies
+Na foto toda, só no fundo ou só no personagem	On the whole photo, only the background or only the character
+Saturação da cor	Color saturation
+Claridade da cor	Color brightness
+Mistura	Blend
+Como a textura entra na foto: por cima, escurecendo, clareando ou como luz suave	How the texture enters the photo: on top, darkening, lightening or as soft light
+Lugar na pilha	Place in the stack
+O de cima muda tudo o que está embaixo dele	The top one changes everything below it
+Somar filtros	Stack filters
+Em Filtros, abra Somar: texturas, desfoques e cores entram um por cima do outro. Cada um vale na foto toda, só no fundo ou só no personagem, com força, tamanho, ângulo e cor próprios. Na lista, o olho esconde, as setas mudam a ordem e o + repete. Cabem 8. No Estúdio, fica em Filtros, Somar	In Filters, open Stack: textures, blurs and colors go one on top of the other. Each one applies to the whole photo, only the background or only the character, with its own strength, size, angle and color. In the list, the eye hides, the arrows change the order and + repeats. Up to 8 fit. In the Studio, it is in Filters, Stack
+No rosto	On the face
+Prender no rosto	Pin to face
+Tirar do rosto	Clear the face
+Minhas imagens	My images
+Escolher imagem…	Choose image…
+Escolha a imagem	Choose the image
+Já no projeto	Already in the project
+Imagem não encontrada	Image not found
+Imagem {0}	Image {0}
+Enfeites	Accessories
+Blush, sardas e bolinhas	Blush, freckles and dots
+Lágrimas, brilho e olhos de desenho	Tears, sparkle and cartoon eyes
+Suor, raiva, susto e outros sinais em volta da cabeça	Sweat, anger, shock and other marks around the head
+Orelhas, bigodes, óculos e outros	Ears, whiskers, glasses and more
+Blush macio	Soft blush
+Corado suave	A soft flush
+Blush riscado	Lined blush
+Corado com três riscos	A flush with three lines
+Blush coração	Heart blush
+Corado em forma de coração	A heart-shaped flush
+Blush no nariz	Nose blush
+Uma faixa de bochecha a bochecha	A band from cheek to cheek
+Sardas	Freckles
+Pontinhos nas bochechas	Little dots on the cheeks
+Bolinhas rosa	Pink dots
+Duas bolinhas de boneca	Two doll-like dots
+Lágrima	Tear
+Uma gota em cada olho	One drop on each eye
+Choro	Crying
+Lágrimas correndo	Running tears
+Brilho no olhar	Eye sparkle
+Estrelinhas de luz nos olhos	Little stars of light in the eyes
+Olhos de coração	Heart eyes
+Apaixonado	In love
+Olhos de estrela	Star eyes
+Encantado	Amazed
+Olhos em espiral	Spiral eyes
+Tonto	Dizzy
+Olhos em X	X eyes
+Nocauteado	Knocked out
+Gota de suor	Sweat drop
+Sem graça	Awkward
+Veia de raiva	Anger mark
+Sombra na testa	Forehead shadow
+Assustado ou decepcionado	Scared or let down
+Exclamação	Exclamation
+Interrogação	Question
+Dúvida	Doubt
+Com sono	Sleepy
+Corações subindo	Rising hearts
+Carinho em volta da cabeça	Love around the head
+Estrelas girando	Circling stars
+Zonzo, em volta da cabeça	Dazed, around the head
+Bufando	Huffing
+Fumacinha dos dois lados	Little puffs on both sides
+Riscos de susto	Shock lines
+Três riscos ao lado da cabeça	Three lines beside the head
+Bigodes	Whiskers
+Três fios de cada lado	Three on each side
+Focinho	Snout
+Nariz e boca de gatinho	Kitten nose and mouth
+Orelhas de gato	Cat ears
+Em cima da cabeça	On top of the head
+Orelhas de coelho	Bunny ears
+Compridas, em cima da cabeça	Long, on top of the head
+Chifrinhos	Little horns
+Dois, pequenos	Two small ones
+Auréola	Halo
+Flutua acima da cabeça	Floats above the head
+Curativo	Bandage
+No nariz. Arraste para outro lugar	On the nose. Drag it anywhere else
+Brilhinhos	Glitter
+Glitter nas bochechas	Glitter on the cheeks
+Marca de batom na bochecha	Lipstick mark on the cheek
+Óculos escuros	Sunglasses
+Na frente dos olhos	In front of the eyes
+Óculos redondos	Round glasses
+Só o aro	Just the frame
+Óculos de coração	Heart glasses
+Lentes em coração	Heart-shaped lenses
+Borboleta	Butterfly
+Pousada no cabelo	Resting on the hair
+Flor no cabelo	Hair flower
+De um lado da cabeça	On one side of the head
+{0}. Já nasce no lugar. Clique de novo para tirar	{0}. Already in place. Click again to remove
+Blush, lágrimas, orelhas e outros, já presos no rosto. Clique de novo para tirar	Blush, tears, ears and more, already pinned to the face. Click again to remove
+PNG ou JPG seu, com fundo transparente ou não	Your own PNG or JPG, with or without a transparent background
+Adesivos, imagens, marcas e formas	Stickers, images, marks and shapes
+Aceso: a peça acompanha o rosto quando a pose, a câmera ou o avatar muda. Vale para adesivos, imagens, formas e textos. Clique para prender ou soltar	Lit: the piece follows the face when the pose, the camera or the avatar changes. Works for stickers, images, shapes and texts. Click to pin or release
+Cada um já nasce no lugar certo do rosto de quem está escolhido. Arraste para mudar.	Each one starts in the right place on the face of whoever is selected. Drag to change it.
+PNG com fundo transparente fica melhor. O arquivo é copiado para Assets/GodArtz/Adesivos	A PNG with a transparent background looks best. The file is copied to Assets/GodArtz/Adesivos
+Também dá para arrastar um arquivo do Windows ou da aba Project para cima da foto.	You can also drag a file from Windows or the Project tab onto the photo.
+Põe na foto. Depois arraste, ou prenda no rosto	Adds it to the photo. Then drag it, or pin it to the face
+O rosto está virado ou fora da foto: a peça volta quando ele aparecer.	The face is turned away or out of the photo: the piece comes back when it shows.
+Nenhum rosto aparece na foto	No face shows in the photo
+Tira adesivos, imagens, marcas, formas e selos. A moldura e os textos ficam	Removes stickers, images, marks, shapes and seals. The frame and the texts stay
+A peça escolhida passa a acompanhar o rosto, ou se solta dele	The selected piece starts following the face, or lets go of it
+Tira todos os adesivos de rosto	Removes every face sticker
+Imagem sua. Põe na foto; depois arraste ou prenda no rosto	Your image. Adds it to the photo; then drag it or pin it to the face
+Blush, lágrimas, orelhas e as suas imagens. Eles acompanham a pose e a câmera	Blush, tears, ears and your own images. They follow the pose and the camera
+Blush, lágrimas, orelhas e as suas imagens, presos no rosto	Blush, tears, ears and your own images, pinned to the face
+A peça escolhida acompanha o rosto quando a pose ou a câmera muda. Clique de novo para soltar	The selected piece follows the face when the pose or the camera changes. Click again to release
+Escolha um adesivo, uma imagem ou um texto	Select a sticker, an image or a text
+Adesivos no rosto	Face stickers
+Em Textos, abra No rosto: 37 adesivos, como blush, lágrimas, óculos e orelhas. Cada um nasce no lugar certo e acompanha a pose e a câmera. Com clones, vai para quem está escolhido. Arraste para mudar de lugar; Prender no rosto, na peça, solta ou prende. No Estúdio, fica em Ícones, No rosto	In Texts, open On the face: 37 stickers, such as blush, tears, glasses and ears. Each one starts in the right place and follows the pose and the camera. With clones, it goes to whoever is selected. Drag to move it; Pin to face, on the piece, releases or pins it. In the Studio, it is in Icons, On the face
+Suas imagens na foto	Your images in the photo
+Em Textos, abra Minhas imagens e escolha um PNG ou JPG, ou arraste o arquivo para cima da foto. Tem tamanho, giro, contorno, sombra e opacidade, como as outras peças. O arquivo é copiado para Assets/GodArtz/Adesivos e também aparece no Estúdio, em Ícones, No rosto	In Texts, open My images and choose a PNG or JPG, or drag the file onto the photo. It has size, rotation, outline, shadow and opacity, like the other pieces. The file is copied to Assets/GodArtz/Adesivos and also shows up in the Studio, in Icons, On the face
+Tom da imagem	Image tint
+Esta peça tem uma cor só	This piece has a single color
+Ícones e rosto	Icons and face
+Física	Physics
+Física: ver, puxar e testar	Physics: see, pull and test
+física: ver, puxar e testar	physics: see, pull and test
+Ver e puxar\na física	See and pull\nphysics
+Ver e puxar a física	See and pull physics
+✓ Física à vista	✓ Physics in view
+Puxar\ne soltar	Pull and\nrelease
+Puxar e soltar	Pull and release
+Empurrar	Push
+Testar\ntodas	Test\nall
+Testar todas	Test all
+Soltar\nfixadas	Release\npinned
+Soltar fixadas	Release pinned
+Testando…	Testing…
+Força do vento	Wind strength
+Só empurra a física, em rajadas. Não muda nada no componente	It only pushes the physics, in gusts. Nothing changes in the component
+Na escolhida	On selected
+Em todas	On all
+solta	loose
+puxada	pulled
+fixada	pinned
+não puxa	no pull
+Nenhuma escolhida	None selected
+Escolha uma parte primeiro	Choose a part first
+Nada está fixado	Nothing is pinned
+Este avatar não tem PhysBones	This avatar has no PhysBones
+Este avatar não tem PhysBones: nada nele balança.	This avatar has no PhysBones: nothing on it sways.
+{0} partes · clique numa no corpo ou na lista	{0} parts · click one on the body or in the list
+{0} partes · desligadas: {1} · clique para escolher	{0} parts · off: {1} · click to choose
+{0} partes com física	{0} parts with physics
+{0} partes com física · desligadas: {1}	{0} parts with physics · off: {1}
+Passe o mouse: ela acende no corpo	Hover: it lights up on the body
+Cada fita mostra uma física, da raiz à ponta	Each ribbon shows one physics chain, from root to tip
+Sem ossos para mover: falta um osso filho ou o Endpoint Position	No bones to move: it needs a child bone or an Endpoint Position
+Desligada agora: a peça dela está escondida	Off right now: its piece is hidden
+desligada	off
+Aberta {0}°	Open {0}°
+Aberta {0}° · esticada {1}%	Open {0}° · stretched {1}%
+Aberta {0}° · encolhida {1}%	Open {0}° · squished {1}%
+Puxa e fixa	Pulls and pins
+Puxa, mas não fixa	Pulls, but does not pin
+Não deixa puxar	Pulling not allowed
+sem limite	no limit
+limite {0}°	limit {0}°
+limite {0}° × {1}°	limit {0}° × {1}°
+Solta	Loose
+Fixada	Pinned
+Sendo puxada	Being pulled
+Clique numa da lista ou no corpo	Click one in the list or on the body
+Puxando {0} · botão direito fixa · a roda aproxima e afasta	Pulling {0!} · right button pins · the wheel moves it closer or farther
+Puxando {0} · esta não deixa fixar · a roda aproxima e afasta	Pulling {0!} · this one cannot be pinned · the wheel moves it closer or farther
+{0} · fixada: arraste para soltar	{0!} · pinned: drag to release
+{0} · clique escolhe · não deixa puxar	{0!} · click selects · pulling not allowed
+{0} · clique escolhe, arraste puxa	{0!} · click selects, drag pulls
+{0} fixada	{0!} pinned
+Este PhysBone não deixa fixar: Allow Posing está desligado	This PhysBone cannot be pinned: Allow Posing is off
+Este PhysBone não deixa puxar: Allow Grabbing está desligado. Use Empurrar ou o vento	This PhysBone cannot be pulled: Allow Grabbing is off. Use Push or the wind
+{0}: abriu {1}° e assentou em {2} s	{0!}: opened {1}° and settled in {2} s
+{0}: abriu {1}° e ainda balança depois de {2} s	{0!}: opened {1}° and still sways after {2} s
+{0} não se mexeu · {1}	{0!} did not move · {1}
+As {0} partes ligadas se mexem	All {0} active parts move
+{0} de {1} se mexem	{0} of {1} move
+{0} desligadas	{0} off
+{0}: está fixada	{0!}: it is pinned
+{0}: o limite de ângulo está em zero	{0!}: its angle limit is zero
+{0}: a rigidez (Stiffness) está no máximo	{0!}: Stiffness is at maximum
+{0}: a força de volta (Pull) está no máximo	{0!}: Pull is at maximum
+{0}: confira Pull, Stiffness e os limites	{0!}: check Pull, Stiffness and the limits
+está fixada	it is pinned
+o limite de ângulo está em zero	its angle limit is zero
+a rigidez (Stiffness) está no máximo	Stiffness is at maximum
+a força de volta (Pull) está no máximo	Pull is at maximum
+confira Pull, Stiffness e os limites	check Pull, Stiffness and the limits
+Arraste puxa, e o direito fixa o que está puxado. Solto, o direito gira a câmera. Andar mantém a marcação; Shift + B volta ao cursor	Drag to pull; right button pins what you are pulling. Otherwise, right button turns the camera. Walking keeps the marks; Shift + B brings the cursor back
+A física continua marcada. Shift + B volta ao cursor, e Esc tira a marcação	The physics stays marked. Shift + B brings the cursor back, and Esc removes the marks
+Feche a física (Esc) para abrir o painel	Close physics (Esc) to open the panel
+Mostra no corpo tudo o que tem física e deixa puxar, na aba Scene ou na tela do jogo (Shift + B). Existe só no teste.	Shows everything on the body that has physics and lets you pull it, in the Scene tab or on the game screen (Shift + B). It exists only during the test.
+Cada fita é uma física. Clique escolhe, arraste puxa, e o botão direito fixa enquanto você puxa	Each ribbon is one physics chain. Click selects, drag pulls, and the right button pins while you pull
+Empurra todas de uma vez e diz quais não se mexeram, com o motivo mais provável	Pushes all of them at once and tells you which did not move, with the most likely reason
+Tudo o que ficou parado na mão volta a balançar	Everything you left pinned sways again
+Puxa a ponta para fora, solta e mede quanto abriu e em quanto tempo assentou	Pulls the tip outward, releases it and measures how far it opened and how long it took to settle
+Um empurrão para o lado, como um passo. Serve também para as que não deixam puxar	A sideways push, like a step. It also works for the ones that cannot be pulled
+Mostrar na Hierarchy	Show in Hierarchy
+Destaca o objeto deste PhysBone, para você achar o componente	Highlights the object of this PhysBone, so you can find the component
+Rajadas de lado, como num dia de vento. Só empurra: os ajustes do PhysBone não mudam	Side gusts, like on a windy day. It only pushes: the PhysBone settings do not change
+Shift + B andando, menu R > Tools > Física, ou a aba Física. Na aba Scene funciona igual	Shift + B while walking, menu R > Tools > Physics, or the Physics tab. It works the same in the Scene tab
+As fitas	The ribbons
+Cada fita é um PhysBone: o losango marca a raiz, e as setas correm até a ponta. Turquesa está solta, rosa está sendo puxada, roxa está fixada, e a picotada não deixa puxar. Os aros da escolhida têm o tamanho real da colisão	Each ribbon is a PhysBone: the diamond marks the root, and the arrows run to the tip. Turquoise is loose, pink is being pulled, purple is pinned, and the dashed one cannot be pulled. The hoops on the selected one have the real collision size
+Clique na fita, no corpo ou na lista. Passar o mouse na lista acende a parte no corpo	Click the ribbon, on the body or in the list. Hovering the list lights up the part on the body
+Puxar e fixar	Pull and pin
+Arraste com o esquerdo. O direito, enquanto você puxa, fixa ali. A roda aproxima e afasta a mão. Soltar fixadas devolve tudo	Drag with the left button. The right button, while you pull, pins it there. The wheel moves the hand closer or farther. Release pinned gives everything back
+Andar com ela à vista	Walk with it in view
+Andar mantém as fitas e devolve o mouse à câmera. Shift + B volta ao cursor, e Esc tira a marcação	Walking keeps the ribbons and gives the mouse back to the camera. Shift + B brings the cursor back, and Esc removes the marks
+O Forge puxa a ponta, solta e diz quantos graus abriu e em quanto tempo assentou	Forge pulls the tip, releases it and says how many degrees it opened and how long it took to settle
+Empurra todas para três lados e lista as que não se mexeram, com o motivo mais provável	Pushes all of them in three directions and lists the ones that did not move, with the most likely reason
+Rajadas na parte escolhida ou em todas, com a força na barra. É um vento do Forge, para você ver o balanço: no VRChat não existe	Gusts on the selected part or on all of them, with the strength on the slider. It is a Forge wind, for you to see the sway: it does not exist in VRChat
+Peças desligadas	Pieces that are off
+Roupa escondida não calcula física. Ligue a peça no menu do avatar, e a parte dela acende na lista	Hidden clothes do not simulate physics. Turn the piece on in the avatar menu, and its part lights up in the list
+1 desligada	1 off
+Tronco	Torso

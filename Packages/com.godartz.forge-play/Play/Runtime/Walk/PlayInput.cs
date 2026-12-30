@@ -21,6 +21,8 @@ namespace GodArtz.Forge.Play {
         public bool redo;
         /// <summary>Liga e desliga os ossos na tela.</summary>
         public bool bones;
+        /// <summary>Liga e desliga a marcação da física.</summary>
+        public bool sway;
         /// <summary>Abre e fecha o painel de atalho; nos óculos, o analógico direito.</summary>
         public bool panel;
         public Vector2 stick;
@@ -66,7 +68,7 @@ namespace GodArtz.Forge.Play {
             }),
             ("Mãos e gestos", new[] {
                 new[] { "Shift + F1–F8", "gestos, o Shift de cada mão" }, new[] { "Clique", "puxar, tocar, sentar, pegar" }, new[] { "G", "modo mão (cursor solto)" },
-                new[] { "Roda + mouse", "mover as mãos" }, new[] { "B", "ossos: mexer na pose" }, new[] { "V", "microfone (mudo)" }
+                new[] { "Roda + mouse", "mover as mãos" }, new[] { "B", "ossos: mexer na pose" }, new[] { "Shift + B", "física: ver, puxar e testar" }, new[] { "V", "microfone (mudo)" }
             }),
             ("Cópias do avatar", new[] {
                 new[] { "O", "cópia que imita você" }, new[] { "O O", "a cópia para onde está" }, new[] { "O O O", "apagar todas as cópias" }, new[] { "O (segurar)", "criar outra cópia" },
@@ -114,7 +116,8 @@ namespace GodArtz.Forge.Play {
             i.prone = Input.GetKeyDown(KeyCode.Z);
             i.mute = Input.GetKeyDown(KeyCode.V);
             i.redo = Input.GetKeyDown(KeyCode.Y);
-            i.bones = Input.GetKeyDown(KeyCode.B);
+            i.bones = !i.run && Input.GetKeyDown(KeyCode.B);
+            i.sway = i.run && Input.GetKeyDown(KeyCode.B);
             i.panel = !ctrl && Input.GetKeyDown(Quick.Code);
             // Alt+Tab é do Windows.
             i.tab = Input.GetKey(KeyCode.Tab) && !Input.GetKey(KeyCode.LeftAlt) && !Input.GetKey(KeyCode.RightAlt);

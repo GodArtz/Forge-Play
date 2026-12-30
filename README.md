@@ -60,10 +60,12 @@ A lista completa de teclas e funções está em **Ajuda**, na própria janela.
 
 ## O que tem
 
+- PhysBones marcados no corpo: puxe, fixe, teste com vento e veja o que não se mexe
 - Menu radial, gestos, parâmetros, Face Tracking e contatos
 - Primeira e terceira pessoa, espelhos e câmera de fotos
 - Estúdio com visuais, poses, luzes e thumbnail
 - Modo foto sem dar Play: camadas, clones, roupas, 40 modelos de texto e pose corrigida com um clique
+- Personagem na frente dos textos, filtros que somam e adesivos presos no rosto
 - Laboratório com céu, clima e luz
 - Provador, com seis testes do avatar
 - Player de vídeo por link e AudioLink

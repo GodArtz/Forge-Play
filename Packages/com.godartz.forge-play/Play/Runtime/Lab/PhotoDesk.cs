@@ -158,12 +158,18 @@ namespace GodArtz.Forge.Play {
             var f = _owner[slot].choice.mini();
             var from = small;
             RenderTexture soft = null;
+            var stacked = f.Stacked;
+            var tinted = stacked ? RenderTexture.GetTemporary(small.width, small.height, 0, RenderTextureFormat.DefaultHDR) : _pool[slot];
             if (f.blur > 0) {
                 soft = RenderTexture.GetTemporary(small.width, small.height, 0, RenderTextureFormat.DefaultHDR);
                 lens.Blur(small, soft, f, _model.Camera.Focus);
                 from = soft;
             }
-            lens.Color(from, _pool[slot], f, 0f);
+            lens.Color(from, tinted, f, 0f);
+            if (stacked) {
+                lens.Stack(tinted, _pool[slot], f, 0f, Studio.Look.bars);
+                RenderTexture.ReleaseTemporary(tinted);
+            }
             if (soft != null) RenderTexture.ReleaseTemporary(soft);
             _fresh[slot] = true;
             _owner[slot].shot.MarkDirtyRepaint();
@@ -176,6 +182,7 @@ namespace GodArtz.Forge.Play {
             if (_open == null) return;
             _model.Camera.Minis = _open.Photo ? Paint : (Action<RenderTexture, FinishLens>)null;
             _model.Camera.MinisDeep = _open.name == "Desfoque";
+            _model.Camera.MinisMask = _open.name == "Somar";
             Lay();
             var r = _sheets[_open];
             if (_open.renew != null && Time.unscaledTime > _renewAt) {
@@ -200,7 +207,7 @@ namespace GodArtz.Forge.Play {
             WallPage.Show(_empty, knobs.Length == 0);
             WallPage.Show(_fine, knobs.Length > 0);
             _fine.style.height = 60f + Mathf.Min(Bars, knobs.Length - _knob) * WallRow.Tall;
-            if (knobs.Length == 0) WallPage.Set(_empty, _open.name == "Ícones" ? "Clique numa peça da foto para mudar tamanho, cor e contorno. O X vermelho apaga." : "Escolha um acima e as barras dele aparecem aqui.");
+            if (knobs.Length == 0) WallPage.Set(_empty, _open.name == "Ícones" || _open.name == "No rosto" ? "Clique numa peça da foto para mudar tamanho, cor e contorno. O X vermelho apaga." : "Escolha um acima e as barras dele aparecem aqui.");
             WallPage.Show(_more.parent, knobs.Length > Bars);
             if (knobs.Length > Bars) WallPage.Set(_more, $"Mais barras {_knob / Bars + 1}/{(knobs.Length + Bars - 1) / Bars}");
         }

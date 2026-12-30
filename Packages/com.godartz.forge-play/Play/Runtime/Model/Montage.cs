@@ -15,7 +15,7 @@ namespace GodArtz.Forge.Play {
             public float cardAmount, follow, speed;
             public int gaze;
             public Vector2 look;
-            public bool flip, paused, blinks;
+            public bool flip, paused;
             public bool[] auto, clip, gesture;
             public int[] hands;
             public float[] amount;
@@ -110,9 +110,9 @@ namespace GodArtz.Forge.Play {
             Camera.Write(m);
             foreach (var c in _cast.Where(c => c.Present)) {
                 var o = new Montage.One {
-                    number = c.number, move = KeyOf(c.move), twist = c.twist == null ? "" : JsonUtility.ToJson(c.twist), seal = c.seal == null ? "" : JsonUtility.ToJson(c.seal), card = c.card?.title ?? "", cardAmount = c.cardAmount, follow = c.follow, speed = c.speed, gaze = (int)c.gaze, look = c.look, flip = c.flip, paused = c.paused, blinks = c.blinks,
+                    number = c.number, move = KeyOf(c.move), twist = c.twist == null ? "" : JsonUtility.ToJson(c.twist), seal = c.seal == null ? "" : JsonUtility.ToJson(c.seal), card = c.card?.title ?? "", cardAmount = c.cardAmount, follow = c.follow, speed = c.speed, gaze = (int)c.gaze, look = c.look, flip = c.flip, paused = c.paused,
                     auto = (bool[])c.autoHand.Clone(), clip = (bool[])c.clipHand.Clone(), gesture = (bool[])c.gestureHand.Clone(), amount = (float[])c.amount.Clone(), hands = Array.ConvertAll(c.hands, h => Array.IndexOf(HandShape.All, h)),
-                    at = Quaternion.Inverse(Front) * (c.Body.position - _middle()), turn = Mathf.DeltaAngle(_front, c.Body.eulerAngles.y)
+                    at = Local(c.Body.position), turn = Mathf.DeltaAngle(_front, c.Body.eulerAngles.y)
                 };
                 foreach (var p in c.copy.Params.All) if (p.declared && !p.DrivenByAnimation) { o.names.Add(p.name); o.values.Add(p.Value); }
                 foreach (var s in c.shapes) if (s.on && s.mesh != null) { o.shapes.Add(s.mesh.name + "/" + s.name); o.shapeValues.Add(s.value); }
@@ -229,9 +229,9 @@ namespace GodArtz.Forge.Play {
                 if (o.hands[i] >= 0 && o.hands[i] < HandShape.All.Length) c.hands[i] = HandShape.All[o.hands[i]];
             }
             Show(MoveOf(o.move) ?? Poses[0], string.IsNullOrEmpty(o.twist) ? null : JsonUtility.FromJson<PoseTwist>(o.twist));
-            (c.cardAmount, c.follow, c.speed, c.gaze, c.look, c.blinks) = (o.cardAmount, o.follow, o.speed, (ModelGaze)o.gaze, o.look, o.blinks);
+            (c.cardAmount, c.follow, c.speed, c.gaze, c.look) = (o.cardAmount, o.follow, o.speed, (ModelGaze)o.gaze, o.look);
             c.card = (c.rig?.cards ?? Enumerable.Empty<FaceStep>()).FirstOrDefault(f => f.title == o.card);
-            c.Body.SetPositionAndRotation(_middle() + Front * o.at, Quaternion.Euler(0f, _front + o.turn, 0f));
+            c.Body.SetPositionAndRotation(World(o.at), Quaternion.Euler(0f, _front + o.turn, 0f));
             for (var i = 0; i < o.shapes.Count; i++) {
                 var key = o.shapes[i];
                 var s = c.shapes.Find(q => q.mesh.name + "/" + q.name == key);
@@ -265,7 +265,7 @@ namespace GodArtz.Forge.Play {
             ClearFace();
             var c = _now;
             c.flip = false;
-            (c.cardAmount, c.follow, c.speed, c.gaze, c.look, c.blinks) = (1f, 0.35f, 1f, ModelGaze.Camera, Vector2.zero, true);
+            (c.cardAmount, c.follow, c.speed, c.gaze, c.look) = (1f, 0.35f, 1f, ModelGaze.Camera, Vector2.zero);
             for (var i = 0; i < 2; i++) (c.autoHand[i], c.clipHand[i], c.gestureHand[i], c.amount[i]) = (true, false, false, 1f);
             Team = null;
             Show(Poses[0]);
@@ -280,7 +280,7 @@ namespace GodArtz.Forge.Play {
             var c = _now;
             var (team, lineup) = (Team, Lineup);
             var (twist, seal) = (c.twist, c.seal);
-            var (move, card, amount, follow, speed, gaze, look, flip, paused, blinks) = (c.move, c.card, c.cardAmount, c.follow, c.speed, c.gaze, c.look, c.flip, c.paused, c.blinks);
+            var (move, card, amount, follow, speed, gaze, look, flip, paused) = (c.move, c.card, c.cardAmount, c.follow, c.speed, c.gaze, c.look, c.flip, c.paused);
             var hands = Enumerable.Range(0, 2).Select(i => (c.autoHand[i], c.clipHand[i], c.gestureHand[i], c.amount[i], c.hands[i])).ToArray();
             var shapes = c.shapes.Where(s => s.on).Select(s => (s, s.value)).ToArray();
             var (left, right) = (GestureOf(true), GestureOf(false));
@@ -298,7 +298,7 @@ namespace GodArtz.Forge.Play {
                 foreach (var (s, v) in shapes) SetShape(s, v);
                 SetGesture(true, left);
                 SetGesture(false, right);
-                (c.card, c.cardAmount, c.follow, c.speed, c.gaze, c.look, c.paused, c.blinks) = (card, amount, follow, speed, gaze, look, paused, blinks);
+                (c.card, c.cardAmount, c.follow, c.speed, c.gaze, c.look, c.paused) = (card, amount, follow, speed, gaze, look, paused);
                 c.Body.SetPositionAndRotation(at, turn);
                 // Os ossos têm o próprio desfazer.
                 if (held && !c.copy.Pose.Active) c.copy.Pose.Undo(); else if (!held && c.copy.Pose.Active) c.copy.Pose.ReleaseAll();

@@ -188,7 +188,7 @@ namespace GodArtz.Forge.Play {
             for (var i = 0; i < Tabs.Length; i++) scroll.Add(_pages[i] = new VisualElement());
             foreach (var (at, build) in new (int, Action<VisualElement>)[] {
                 (0, MixPages), (1, PosePage), (2, FacePage), (3, CameraPage), (4, BackPage), (LampPage, LightPage), (6, FinishPage),
-                (FramePage, p => p.Add(_thumbs = new ThumbBox(true))), (ClothPage, PiecePage), (9, LinePage), (ThemePageAt, ThemePage)
+                (FramePage, p => p.Add(_thumbs = new ThumbBox(true) { Body = () => _avatar != null ? _avatar.gameObject : null })), (ClothPage, PiecePage), (9, LinePage), (ThemePageAt, ThemePage)
             }) {
                 _building = at;
                 build(_pages[at]);

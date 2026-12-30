@@ -61,7 +61,14 @@ namespace GodArtz.Forge.Play {
         public bool Alive => _body != null;
         public string Name => _body.name;
         public PoseSculptor Sculptor => _sculptor;
+        /// <summary>Do osso da cabeça ao ponto mais alto, com cabelo e orelhas.</summary>
+        internal float Above => _top?.Above(_eye) ?? _eye * 0.2f;
         public Transform Body => _body.transform;
+        private readonly VRCAvatarDescriptor _source;
+        private FaceMap _map;
+        /// <summary>Onde ficam os olhos, a boca e a pele do rosto. Medido quando alguém prende o primeiro adesivo.</summary>
+        internal FaceMap Map => _map ??= new FaceMap(Body, BoneOf(Bone.Head), _headRest, Human ? _eyes : _view, _eye, _source, _eyeSet);
+        private readonly Vector3 _view;
         public SealTrack Track { get; private set; }
         public SealProp Seal => _seal;
         public PoseProp Item => _item;
@@ -81,6 +88,7 @@ namespace GodArtz.Forge.Play {
 
         public StillSitter(VRCAvatarDescriptor avatar, Transform holder) {
             _holder = holder;
+            _source = avatar;
             // Nasce dentro da cena à parte: a sua nem fica sabendo.
             _body = Object.Instantiate(avatar.gameObject, holder);
             try {
@@ -98,6 +106,7 @@ namespace GodArtz.Forge.Play {
                 var born = Menu.Wear(new StillOne());
                 foreach (var p in pieces) p.renderer.enabled = p.shown = born.shown.Contains(p.id);
                 _animator = _body.GetComponent<Animator>();
+                _view = own.ViewPosition;
                 _eye = Mathf.Max(0.05f, own.ViewPosition.y);
                 if (_animator != null && _animator.isHuman) {
                     for (var b = Bone.Hips; b < Bone.LastBone; b++) {

@@ -27,7 +27,9 @@ namespace GodArtz.Forge.Play {
             new MixTheme(),
             new MixTheme { lights = "Luz suave,Dourada,Rosa e azul,Três pontos", faces = "Sorriso,-", thumbs = "Fofa,Instantânea,Revista" },
             new MixTheme { lights = "Dramática,Contraluz,Três pontos", faces = "Bravo,Desconfiado,-", thumbs = "Impacto,Diagonal,Faixa,Cyber" },
-            new MixTheme { lights = "Três pontos,Luz suave,Rosa e azul", faces = "Sorriso,Piscadela,-", thumbs = "Impacto,Diagonal,Neon", colors = "0,1,2,3,4,5,7" }
+            new MixTheme { lights = "Três pontos,Luz suave,Rosa e azul", faces = "Sorriso,Piscadela,-", thumbs = "Impacto,Diagonal,Neon", colors = "0,1,2,3,4,5,7" },
+            // No 3D interativo a moldura é a ideia da foto: não troca.
+            new MixTheme { lights = "Três pontos,Luz suave,Rosa e azul", faces = "Sorriso,Piscadela,-" }
         };
 
         /// <summary>Molduras do mesmo clima, para os presets sem lista própria.</summary>
@@ -168,7 +170,8 @@ namespace GodArtz.Forge.Play {
         // No primeiro uso: a lista das clássicas está em outro arquivo desta classe.
         public static (string name, string note, PhotoMix[] mixes)[] Groups => _groups ??= new[] {
             ("Clássicas", "As 18 primeiras, de uma, duas e três", Classics), ("Românticas", "Abraço, dança, pedido, chuva e pôr do sol", Loves),
-            ("Ação", "Com jeito de filme: explosão, duelo, telhado e interrogatório", Films), ("Com selo", "O selo do avatar na mão: placa, carta, bolha e letreiro", Seals)
+            ("Ação", "Com jeito de filme: explosão, duelo, telhado e interrogatório", Films), ("Com selo", "O selo do avatar na mão: placa, carta, bolha e letreiro", Seals),
+            ("3D interativo", "O corpo passa por cima do 2D: sai da borda, segura a moldura e senta no nome", Pops)
         };
         public static PhotoMix[] All => _all ??= Groups.SelectMany(g => g.mixes).ToArray();
     }

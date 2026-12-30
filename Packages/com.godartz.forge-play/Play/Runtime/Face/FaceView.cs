@@ -50,7 +50,7 @@ namespace GodArtz.Forge.Play {
             var zoom = on && !face.Released && !_walk.CameraOn && (FaceDemo.Eye == FaceEye.Zoom || FaceDemo.Eye == FaceEye.Mirror && face.Target != null);
             _walk.View.Close = zoom ? face.Rig : null;
 
-            _shown = Mathf.MoveTowards(_shown, on && FaceDemo.Meters && !_session.Bones.On && !_session.HideHelp && !_walk.Paused ? 1f : 0f, dt * 5f);
+            _shown = Mathf.MoveTowards(_shown, on && FaceDemo.Meters && !_session.Bones.On && !_session.Sway.On && !_session.HideHelp && !_walk.Paused ? 1f : 0f, dt * 5f);
             var show = _shown > 0f;
             if (show != _seen) {
                 _seen = show;

@@ -8,13 +8,13 @@ using UnityEngine.UIElements;
 namespace GodArtz.Forge.Play {
     /// <summary>Uma peça da thumbnail como elemento de página, igual na foto, no mapa e nas miniaturas.</summary>
     internal static class ThumbView {
-        private const float FontSize = 120f;
+        internal const float FontSize = 120f;
         private static readonly Dictionary<int, FontAsset> Assets = new Dictionary<int, FontAsset>();
 
         /// <summary>Letras do Windows e as que vêm com o Forge, carregadas só quando alguém usa.</summary>
         internal static FontAsset Font(int k) {
             k = Mathf.Clamp(k, 0, Thumb.Fonts.Length - 1);
-            if (Assets.TryGetValue(k, out var f) && f != null) return f;
+            if (Assets.TryGetValue(k, out var f) && f != null) { Keep(f); return f; }
             if (k >= Thumb.OwnFonts) {
                 var file = Thumb.FontFile?.Invoke(Thumb.Fonts[k]);
                 f = file == null ? null : FontAsset.CreateFontAsset(file, 140, 9, GlyphRenderMode.SDFAA, 1024, 1024);
@@ -25,16 +25,23 @@ namespace GodArtz.Forge.Play {
                 f = FontAsset.CreateFontAsset(family, style, 140);
                 if (f != null) break;
             }
-            if (f != null && !Application.isPlaying) {
-                // Abrir outra cena apagaria as letras.
-                Gone.Hold(f);
-                if (f.material != null) Gone.Hold(f.material);
-                foreach (var t in f.atlasTextures) if (t != null) Gone.Hold(t);
-            }
+            Keep(f);
             return Assets[k] = f;
         }
 
+        /// <summary>Abrir outra cena apagaria as letras. Com muitas letras a fonte ganha outra folha, que também precisa ficar.</summary>
+        private static void Keep(FontAsset f) {
+            if (f == null || Application.isPlaying) return;
+            if ((f.hideFlags & HideFlags.DontSave) == 0) Gone.Hold(f);
+            if (f.material != null && (f.material.hideFlags & HideFlags.DontSave) == 0) Gone.Hold(f.material);
+            foreach (var t in f.atlasTextures) if (t != null && (t.hideFlags & HideFlags.DontSave) == 0) Gone.Hold(t);
+        }
+
+        /// <summary>O Unity guarda numa fila as fontes com letra nova. Uma que sai com o desenho pendente quebra o texto do editor inteiro.</summary>
+        private static readonly System.Reflection.MethodInfo Flush = typeof(FontAsset).GetMethod("UpdateFontAssetsInUpdateQueue", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic, null, System.Type.EmptyTypes, null);
+
         public static void Forget() {
+            if (Assets.Count > 0) Flush?.Invoke(null, null);
             foreach (var f in Assets.Values) if (f != null) Gone.Drop(f);
             Assets.Clear();
         }
@@ -46,6 +53,7 @@ namespace GodArtz.Forge.Play {
             e.style.position = Position.Absolute;
             if (p.kind == ThumbKind.Text) Text(e, p, small);
             else if (p.kind == ThumbKind.Badge) Badge(e, p);
+            else if (p.kind == ThumbKind.Picture) Picture(e, p, small);
             else Art(e, p);
             Place(e, p);
             return e;
@@ -57,8 +65,8 @@ namespace GodArtz.Forge.Play {
             e.style.translate = new Translate(Length.Percent(-50f), Length.Percent(-50f));
             e.style.rotate = new Rotate(p.turn);
             e.style.scale = new Scale(new Vector2(p.flip ? -1f : 1f, 1f));
-            e.style.opacity = p.alpha;
-            e.style.display = p.hidden ? DisplayStyle.None : DisplayStyle.Flex;
+            e.style.opacity = p.alpha * (1f - p.away);
+            e.style.display = p.hidden || p.away > 0.98f ? DisplayStyle.None : DisplayStyle.Flex;
         }
 
         /// <summary>A folha inteira de 1600 × 1200, encolhida para uma miniatura.</summary>
@@ -66,6 +74,7 @@ namespace GodArtz.Forge.Play {
             var sheet = WallPage.Area(parent, 0f, 0f, ThumbArt.Wide, ThumbArt.High, Color.clear);
             sheet.style.transformOrigin = new TransformOrigin(0f, 0f);
             sheet.style.scale = new Scale(Vector2.one * (width / ThumbArt.Wide));
+            sheet.style.overflow = Overflow.Hidden;
             var all = pieces.ToArray();
             foreach (var p in all) sheet.Add(Make(p, true));
             // Só o lugar do nome e os selos têm palavras do Forge: o resto não precisa de outro desenho na troca de idioma.
@@ -84,20 +93,53 @@ namespace GodArtz.Forge.Play {
             return sheet;
         }
 
+        /// <summary>Num rosto pequeno na foto, a linha e a sombra afinam junto com o adesivo.</summary>
+        private static float Fine(ThumbPiece p) => p.face > 0 || p.kind == ThumbKind.Face ? Mathf.Clamp(p.size * 0.5f, 0.08f, 1f) : 1f;
+
+        /// <summary>A imagem da pessoa. Contorno e sombra são cópias da silhueta dela.</summary>
+        private static void Picture(VisualElement e, ThumbPiece p, bool small) {
+            var s = Vector2.Scale(ThumbArt.SizeOf(p) * p.size, new Vector2(p.wide, p.tall));
+            e.style.width = s.x;
+            e.style.height = s.y;
+            var image = ThumbPictures.Of(p.id);
+            if (image == null) {
+                // O arquivo saiu do projeto: um quadro vazio diz onde ele estava, sem quebrar a foto.
+                var lost = WallPage.Area(e, 0f, 0f, s.x, s.y, new Color(0f, 0f, 0f, 0.45f));
+                ScreenUi.Round(lost, 18f);
+                var said = WallPage.Line(lost, Tx.T("Imagem não encontrada"), Mathf.Max(8f, s.x * 0.085f), 0f, 0f, s.x, s.y);
+                said.style.unityTextAlign = TextAnchor.MiddleCenter;
+                return;
+            }
+            void Copy(Texture2D t, Color c, Vector2 by) {
+                var l = WallPage.Area(e, by.x, by.y, s.x, s.y, Color.clear);
+                l.style.backgroundImage = Background.FromTexture2D(t);
+                l.style.unityBackgroundImageTintColor = c;
+                l.style.backgroundSize = new BackgroundSize(Length.Percent(100f), Length.Percent(100f));
+            }
+            var fine = Fine(p);
+            var edge = p.edge * 24f * fine;
+            var shape = edge > 0f || p.shade > 0f ? ThumbPictures.ShapeOf(p.id) : null;
+            for (var i = 3; i > 0 && p.shade > 0f; i--) { var c = p.dark; c.a = p.shade * 0.3f; Copy(shape, c, new Vector2(8f, 10f) * (fine * (0.5f + i * 0.35f)) + Vector2.one * edge * 0.5f); }
+            var n = edge <= 0f ? 0 : small ? 8 : 24;
+            for (var i = 0; i < n; i++) { var a = i * Mathf.PI * 2f / n; Copy(shape, p.rim, new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * edge); }
+            Copy(image, p.a, Vector2.zero);
+        }
+
         private static void Art(VisualElement e, ThumbPiece p) {
-            var s = ThumbArt.SizeOf(p.kind, p.style) * p.size;
+            var s = ThumbArt.SizeOf(p) * p.size;
             s = new Vector2(s.x * p.wide, s.y * p.tall);
             e.style.width = s.x;
             e.style.height = s.y;
             var inks = ThumbArt.Make(p.kind, p.style, s.x, s.y, p.thick);
             Color a = p.a, b = p.b, rim = p.rim, dark = p.dark;
             // Contorno e sombra são da foto, não da peça: a mesma grossura em peça grande e pequena.
-            float edge = p.edge * 24f, shade = p.shade;
+            var fine = Fine(p);
+            float edge = p.edge * 24f * fine, shade = p.shade;
             e.generateVisualContent += to => {
                 for (var i = 3; i > 0 && shade > 0f; i--) {
                     var c = dark;
                     c.a = shade * 0.32f;
-                    ThumbArt.Paint(to, inks, c, c, c, edge + i * 5f, new Vector2(8f, 10f));
+                    ThumbArt.Paint(to, inks, c, c, c, edge + i * 5f * fine, new Vector2(8f, 10f) * fine);
                 }
                 if (edge > 0f) ThumbArt.Paint(to, inks, rim, rim, rim, edge);
                 ThumbArt.Paint(to, inks, a, b);
@@ -170,6 +212,18 @@ namespace GodArtz.Forge.Play {
                 best = Mathf.Max(best, now);
             }
             return best;
+        }
+
+        /// <summary>Do meio da peça ao alto e ao pé das maiúsculas, com o y para baixo.</summary>
+        internal static void Caps(ThumbPiece p, out float top, out float foot) {
+            float size = FontSize * p.size, up = 1f, down = 0.25f, cap = 0.72f;
+            if (Font(Thumb.FontOf(p)) is FontAsset f && f.faceInfo.pointSize > 0) {
+                var face = f.faceInfo;
+                (up, down) = (face.ascentLine / face.pointSize, -face.descentLine / face.pointSize);
+                if (face.capLine > 0f) cap = face.capLine / face.pointSize;
+            }
+            foot = (up - down) * 0.5f * size;
+            top = foot - cap * size;
         }
 
         /// <summary>O tamanho em que uma amostra cabe na largura dada: há letras muito mais largas que outras.</summary>

@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using UnityEngine;
 using Bone = UnityEngine.HumanBodyBones;
 
@@ -104,7 +105,7 @@ namespace GodArtz.Forge.Play {
 
         // Feitas no primeiro uso: a lista de poses, em outro arquivo desta classe, precisa delas antes.
         private static PoseRecipe _walk, _underUmbrella, _giveRose, _suspect;
-        private static PoseRecipe[] SceneAlone => new[] { Walk, UnderUmbrella, GiveRose, Suspect };
+        private static PoseRecipe[] SceneAlone => new[] { Walk, UnderUmbrella, GiveRose, Suspect }.Concat(PopAlone).ToArray();
 
         // Românticas ---------------------------------------------------------------------------
 

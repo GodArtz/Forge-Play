@@ -75,7 +75,7 @@ namespace GodArtz.Forge.Play {
         public void Use(PhotoMix m) { if (Use(m, false)) _rolled = null; }
 
         private bool Use(PhotoMix m, bool vary) => Build(m, (MixPart)PlayerPrefs.GetInt(PartsKey, (int)MixPart.All), () => Dress(m, vary),
-            () => Thumb.Use(FrameOf(m, vary, Studio.Look), true));
+            () => PutFrame(m.thumb, FrameOf(m, vary, Studio.Look)));
 
         /// <summary>A moldura do preset. As clássicas usam as cores do modelo; as outras, as do visual.</summary>
         internal static List<ThumbPiece> FrameOf(PhotoMix m, bool vary, StudioLook look) => m.Group > 0 || vary ? Frame(m.thumb, look) : ThumbModels.All.First(t => t.name == m.thumb).build();
@@ -89,9 +89,9 @@ namespace GodArtz.Forge.Play {
             // Gerar outra depois de outra: voltar desfaz todas.
             var again = _before != null && (m.said ? Mix != null && Mix.said : m.root != null && Mix == m.root);
             // Gerar outro é a mesma foto: o que se ajustou nela fica. Um preset novo só leva o que foi confirmado.
-            var fresh = m.root == null && !(m.said && again);
+            var fresh = _lucky || m.root == null && !(m.said && again);
             var loose = fresh && DropLoose();
-            var icons = Thumb.Own(!fresh);
+            var icons = Thumb.Own(!fresh || _lucky);
             if (Changes(MixPart.Pose)) {
                 _deal = m.seal != null ? m : null;
                 if (_deal != null) foreach (var c in _cast) c.seal = null;
@@ -148,7 +148,7 @@ namespace GodArtz.Forge.Play {
             _develop = 1.6f;
             Changed();
             SetBase(fresh ? null : _keptFinish == "" ? JsonUtility.ToJson(new PhotoFinish()) : _keptFinish);
-            FixedCopies.Say(m.root != null ? m.name + ": outra versão. Desfazer volta à anterior" : (m.said ? "Foto de " : "Preset ") + m.name + (m.said ? " pronta" : " pronto") + ". " + (loose ? "O filtro sem Confirmar saiu; Voltar como estava traz de volta" : "Ajuste o que quiser ou salve a foto"));
+            FixedCopies.Say(_lucky ? m.name + ": foto sorteada. Desfazer volta à anterior" : m.root != null ? m.name + ": outra versão. Desfazer volta à anterior" : (m.said ? "Foto de " : "Preset ") + m.name + (m.said ? " pronta" : " pronto") + ". " + (loose ? "O filtro sem Confirmar saiu; Voltar como estava traz de volta" : "Ajuste o que quiser ou salve a foto"));
             return true;
         }
 
@@ -179,7 +179,11 @@ namespace GodArtz.Forge.Play {
 
         /// <summary>Depois que a pose e o fundo assentam, a miniatura do preset vira a foto dele.</summary>
         private void Develop(float dt) {
-            if (_develop < 0f || (_develop -= dt) >= 0f || Mix == null || !Studio.Inside) return;
+            if (_develop < 0f) return;
+            var last = (_develop -= dt) < 0f;
+            // A folha precisa de uns quadros para desenhar a moldura já no lugar, antes da foto pequena.
+            if (Studio.Inside) SettleFrame(dt, _develop < 0.35f);
+            if (!last || Mix == null || !Studio.Inside) return;
             if (!_pictures.TryGetValue(Mix, out var t)) _pictures[Mix] = t = new RenderTexture(288, 216, 0, RenderTextureFormat.ARGB32) { name = "Forge miniatura", hideFlags = HideFlags.HideAndDontSave };
             Camera.Picture(t);
             PictureVersion++;
@@ -217,7 +221,8 @@ namespace GodArtz.Forge.Play {
             private readonly PoseTeam _team;
             private readonly int _lineup;
             private readonly float _space;
-            private readonly string _look, _thumb, _finish;
+            private readonly string _look, _finish;
+            public string thumb;
             private readonly Skies.Mark _sky;
             private readonly bool _thumbOn, _spin;
             private readonly Action _camera;
@@ -235,7 +240,7 @@ namespace GodArtz.Forge.Play {
                 _look = JsonUtility.ToJson(Studio.Look);
                 _sky = Skies.Now;
                 _spin = Studio.Spinning;
-                _thumb = Thumb.Snapshot();
+                thumb = Thumb.Snapshot();
                 _thumbOn = Thumb.On;
                 _finish = JsonUtility.ToJson(Finish.Now);
                 _camera = m.Camera.Keep();
@@ -275,7 +280,7 @@ namespace GodArtz.Forge.Play {
                 m._space = _space;
                 Studio.Recall(_look, _sky);
                 Studio.Spinning = _spin;
-                Thumb.Recall(_thumb);
+                Thumb.Recall(thumb);
                 Thumb.On = _thumbOn;
                 Finish.Now = JsonUtility.FromJson<PhotoFinish>(_finish) ?? new PhotoFinish();
                 _camera();

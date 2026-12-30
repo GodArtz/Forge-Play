@@ -47,7 +47,7 @@ namespace GodArtz.Forge.Play {
         private readonly List<(EditPart part, Action back)> _past = new List<(EditPart, Action)>(), _next = new List<(EditPart, Action)>();
         private string _what;
         private float _when;
-        private int _effect, _marked = -1;
+        private int _effect, _layer, _marked = -1;
         private bool _stepping;
         private EditChoice _peeked;
         private Action _restore;
@@ -60,7 +60,7 @@ namespace GodArtz.Forge.Play {
             _model = model;
             // As peças mudadas na aba Camadas entram no mesmo Desfazer da foto.
             Thumb.Touched = what => { if (Studio.Inside && !_stepping && _marked != Time.frameCount) Mark(EditPart.Thumb, what); };
-            Topics = new[] { Filters(), Blurs(), Glows(), Lights(), Effects(), Lines(), Arts(), Themes(), Frames(), Icons(), Shots() };
+            Topics = new[] { Filters(), Blurs(), Glows(), Lights(), Effects(), Lines(), Arts(), Themes(), Frames(), Icons(), Faces(), Shots(), Stack() };
         }
 
         // Desfazer -------------------------------------------------------------------------
@@ -113,6 +113,7 @@ namespace GodArtz.Forge.Play {
             _next.Clear();
             _what = null;
             _effect = 0;
+            _layer = 0;
         }
 
         // Experimentar ---------------------------------------------------------------------
@@ -254,6 +255,70 @@ namespace GodArtz.Forge.Play {
             };
         }
 
+        /// <summary>O filtro da pilha que as barras mudam. Null: a pilha está vazia.</summary>
+        private FilterLayer Layer => Finish.Now.layers.Count == 0 ? null : Finish.Now.layers[Mathf.Clamp(_layer, 0, Finish.Now.layers.Count - 1)];
+
+        private Knob[] LayerKnobs(FilterKind k, int count) {
+            float Say(Func<FilterLayer, float> of) => Layer is { } l ? of(l) : 0f;
+            Knob One(string name, float max, float normal, Func<FilterLayer, float> get, Action<FilterLayer, float> set, string tip, Func<float, string> text = null) => new Knob {
+                name = name, max = max, normal = normal, step = text == Percent ? 0.05f : max > 100f ? 5f : 1f, unit = max > 100f ? "°" : "", tip = tip, text = text, get = () => Say(get), set = v => { if (Layer is { } l) set(l, v); }
+            };
+            string Of(string[] all, float v) => all[Mathf.Clamp(Mathf.RoundToInt(v), 0, all.Length - 1)];
+            var n = k.New();
+            var all = new List<Knob>();
+            if (count > 1) all.Add(new Knob {
+                name = "Filtro que você ajusta", min = 1f, max = count, normal = count, step = 1f, tip = "1 é o de baixo. As outras barras mudam só este",
+                get = () => Mathf.Clamp(_layer, 0, count - 1) + 1, set = v => _layer = Mathf.RoundToInt(v) - 1, home = () => Mathf.Clamp(_layer, 0, count - 1) + 1,
+                text = v => Mathf.Clamp(Mathf.RoundToInt(v) - 1, 0, Finish.Now.layers.Count - 1) is var at && at >= 0 ? at + 1 + ": " + FilterStack.Named(Finish.Now.layers[at]) : ""
+            });
+            void Add(Knob knob) => all.Add(Marked(EditPart.Finish, knob));
+            Add(One("Onde vale", 2f, (float)k.area, l => l.area, (l, v) => l.area = Mathf.RoundToInt(v), "Na foto toda, só no fundo ou só no personagem", v => Of(FilterKind.Areas, v)));
+            Add(One("Força do filtro", 1f, n.power, l => l.power, (l, v) => l.power = v, "Em 0% ele some", Percent));
+            if (k.size != null) Add(One(k.size, 1f, 0.5f, l => l.size, (l, v) => l.size = v, k.note, Percent));
+            if (k.more != null) Add(One(k.more, 1f, n.more, l => l.more, (l, v) => l.more = v, k.note, Percent));
+            if (k.turn != null) Add(One(k.turn, 180f, n.turn, l => l.turn, (l, v) => l.turn = v, "Para que lado ele aponta"));
+            if (k.tint != null) {
+                Add(One(k.tint, 360f, n.tint.h * 360f, l => l.tint.h * 360f, (l, v) => l.tint.h = v / 360f, "0 vermelho, 120 verde, 240 azul. Sem saturação ela é branca, cinza ou preta"));
+                Add(One("Saturação da cor", 1f, n.tint.s, l => l.tint.s, (l, v) => l.tint.s = v, "Em 0% não há cor", Percent));
+                Add(One("Claridade da cor", 1f, n.tint.v, l => l.tint.v, (l, v) => l.tint.v = v, "Em 0% ela é preta", Percent));
+            }
+            if (k.Blendable) Add(One("Mistura", 3f, n.blend, l => l.blend, (l, v) => l.blend = Mathf.RoundToInt(v), "Como a textura entra na foto: por cima, escurecendo, clareando ou como luz suave", v => Of(FilterKind.Blends, v)));
+            if (count > 1) Add(new Knob {
+                name = "Lugar na pilha", min = 1f, max = count, normal = count, step = 1f, tip = "O de cima muda tudo o que está embaixo dele", get = () => Mathf.Clamp(_layer, 0, count - 1) + 1, home = () => Mathf.Clamp(_layer, 0, count - 1) + 1,
+                set = v => { var at = Mathf.Clamp(_layer, 0, Finish.Now.layers.Count - 1); _layer = FilterStack.Move(Finish.Now, at, Mathf.RoundToInt(v) - 1 - at); }
+            });
+            return all.ToArray();
+        }
+
+        private EditTopic Stack() {
+            var bars = new Dictionary<(int, int), Knob[]>();
+            var mixes = FilterMix.All.Select(m => new EditChoice {
+                name = m.name, note = m.note + ". Troca os filtros somados por estes. Clique de novo para tirar", glyph = Glyph.Stack, on = () => m.On(Finish.Now),
+                click = () => { if (m.On(Finish.Now)) Finish.Now.layers.Clear(); else m.Set(Finish.Now); _layer = Finish.Now.layers.Count - 1; },
+                peek = () => m.On(Finish.Now) ? null : Try(m.Set), mini = () => Finish.Now.With(m.Set)
+            });
+            var kinds = FilterKind.All.Select(k => {
+                void Put(PhotoFinish f) { if (!FilterStack.Has(f, k)) FilterStack.Add(f, k); }
+                return new EditChoice {
+                    name = k.name, note = k.note + ". Soma com os que já estão na foto. Clique de novo para tirar", glyph = k.shelf == FilterKind.Blurs ? Glyph.Drop : k.shelf == FilterKind.Colors ? Glyph.Palette : Glyph.Magic,
+                    on = () => FilterStack.Has(Finish.Now, k), mini = () => Finish.Now.With(Put), peek = () => FilterStack.Has(Finish.Now, k) ? null : Try(Put),
+                    click = () => {
+                        if (FilterStack.Has(Finish.Now, k)) FilterStack.Drop(Finish.Now, k);
+                        else if (FilterStack.Add(Finish.Now, k) < 0) { _model.Say($"Cabem até {FilterStack.Most} filtros. Tire um para pôr outro"); return; }
+                        _layer = Finish.Now.layers.Count - 1;
+                    }
+                };
+            });
+            return new EditTopic {
+                name = "Somar", note = "Filtros que somam, na foto toda, no fundo ou em quem posa", glyph = Glyph.Stack, part = EditPart.Finish, choices = mixes.Concat(kinds).ToArray(),
+                knobs = () => {
+                    if (Layer?.Kind is not { } k) return Array.Empty<Knob>();
+                    var key = (k.id, Finish.Now.layers.Count);
+                    return bars.TryGetValue(key, out var had) ? had : bars[key] = LayerKnobs(k, key.Count);
+                }
+            };
+        }
+
         private EditTopic Lines() {
             string High(float v) => (v * 100f).ToString("0.0", System.Globalization.CultureInfo.GetCultureInfo("pt-BR")) + "%";
             Knob Wide(string name, float max, float normal, Func<PhotoFinish, float> get, Action<PhotoFinish, float> set, string tip) => new Knob {
@@ -350,7 +415,7 @@ namespace GodArtz.Forge.Play {
         private EditTopic Icons() {
             var all = new List<EditChoice> {
                 new EditChoice { name = "Meus selos", note = "Põe os selos do que o Forge achou no seu avatar, como GoGo Loco e Face Tracking", glyph = Glyph.Stack, click = Thumb.FoundOnly, draw = e => Signs(e) },
-                new EditChoice { name = "Tirar ícones", note = "Tira adesivos, marcas, formas e selos. A moldura e os textos ficam", glyph = Glyph.Trash, click = () => Thumb.RemoveKinds(ThumbKind.Sticker, ThumbKind.Mark, ThumbKind.Shape, ThumbKind.Badge), draw = e => WallPage.Put(e, new MenuGlyph(Glyph.Trash), 71f, 48f, 54f, 54f) }
+                new EditChoice { name = "Tirar ícones", note = "Tira adesivos, imagens, marcas, formas e selos. A moldura e os textos ficam", glyph = Glyph.Trash, click = () => Thumb.RemoveKinds(ThumbKind.Sticker, ThumbKind.Mark, ThumbKind.Shape, ThumbKind.Badge, ThumbKind.Face, ThumbKind.Picture), draw = e => WallPage.Put(e, new MenuGlyph(Glyph.Trash), 71f, 48f, 54f, 54f) }
             };
             foreach (var kind in new[] { ThumbKind.Sticker, ThumbKind.Mark, ThumbKind.Shape }) {
                 var names = ThumbArt.Names(kind);
@@ -369,6 +434,47 @@ namespace GodArtz.Forge.Play {
             }
             return new EditTopic {
                 name = "Ícones", note = "Adesivos, marcas, formas e selos. Arraste na foto", glyph = Glyph.Sticker, part = EditPart.Thumb, choices = all.ToArray(),
+                knobs = () => Thumb.Selected != null ? Thumb.Knobs : Array.Empty<Knob>()
+            };
+        }
+
+        /// <summary>Os adesivos que moram no rosto e as imagens da pessoa.</summary>
+        private EditTopic Faces() {
+            var all = new List<EditChoice> {
+                new EditChoice { name = "Prender no rosto", note = "A peça escolhida passa a acompanhar o rosto, ou se solta dele", glyph = Glyph.Face, on = () => Thumb.AllStuck, click = Thumb.StickChosen, draw = e => WallPage.Put(e, new MenuGlyph(Glyph.Face), 71f, 48f, 54f, 54f) },
+                new EditChoice { name = "Tirar do rosto", note = "Tira todos os adesivos de rosto", glyph = Glyph.Trash, click = () => Thumb.RemoveKinds(ThumbKind.Face), draw = e => WallPage.Put(e, new MenuGlyph(Glyph.Trash), 71f, 48f, 54f, 54f) }
+            };
+            for (var s = 0; s < ThumbFaces.Shelves.Length; s++) for (var i = 0; i < ThumbFaces.All.Length; i++) {
+                if (ThumbFaces.All[i].shelf != s) continue;
+                var k = i;
+                all.Add(new EditChoice {
+                    name = ThumbFaces.All[i].name, note = ThumbFaces.All[i].note + ". Já nasce no lugar. Clique de novo para tirar", glyph = Glyph.Face, on = () => Thumb.HasFace(k), click = () => Thumb.AddFace(k),
+                    peek = () => Thumb.HasFace(k) ? null : Thumb.PeekFace(k),
+                    draw = e => {
+                        e.style.backgroundColor = new Color(0.42f, 0.44f, 0.52f);
+                        var p = Thumb.New(ThumbKind.Face, k);
+                        var size = ThumbArt.SizeOf(p);
+                        (p.turn, p.size) = (0f, Mathf.Min(1200f / size.x, 880f / size.y));
+                        ThumbView.Mini(e, new[] { p }, PhotoDesk.Shot);
+                    }
+                });
+            }
+            foreach (var path in ThumbPictures.All.Take(24)) {
+                var file = path;
+                all.Add(new EditChoice {
+                    name = ThumbPictures.NameOf(path), note = "Imagem sua. Põe na foto; depois arraste ou prenda no rosto", glyph = Glyph.Picture, click = () => Thumb.AddPicture(file),
+                    draw = e => {
+                        e.style.backgroundColor = new Color(0.42f, 0.44f, 0.52f);
+                        var p = Thumb.New(ThumbKind.Picture, 0);
+                        p.id = file;
+                        var size = ThumbArt.SizeOf(p);
+                        p.size = Mathf.Min(1300f / size.x, 1000f / size.y);
+                        ThumbView.Mini(e, new[] { p }, PhotoDesk.Shot);
+                    }
+                });
+            }
+            return new EditTopic {
+                name = "No rosto", note = "Blush, lágrimas, orelhas e as suas imagens. Eles acompanham a pose e a câmera", glyph = Glyph.Face, part = EditPart.Thumb, choices = all.ToArray(),
                 knobs = () => Thumb.Selected != null ? Thumb.Knobs : Array.Empty<Knob>()
             };
         }

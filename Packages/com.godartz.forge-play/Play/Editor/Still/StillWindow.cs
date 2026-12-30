@@ -118,8 +118,9 @@ namespace GodArtz.Forge.Play {
             if (_view == null) return;
             if (EditorApplication.isPlayingOrWillChangePlaymode) { Say("Pare o Play para usar o Modo foto. No Play, use o Estúdio."); return; }
             Sync();
-            if (Thumb.Lent) (Thumb.Editing, Thumb.Ruled) = (_flat && !_clean, _tab == FramePage);
+            if (Thumb.Lent) (Thumb.Editing, Thumb.Ruled, Thumb.Person) = (_flat && !_clean, _tab == FramePage, Who + 1);
             FlyStep();
+            if (_stage != null && _stage.Alive && _shot != null && Thumb.Lent) Flow();
             if (_stage != null && !_stage.Alive) Close_();
             if (_stage == null && !_failed) Begin();
             if (_stage != null && !_dirty && !_lay) { Dress(); Minis(); }
@@ -235,6 +236,7 @@ namespace GodArtz.Forge.Play {
         /// <summary>As peças da moldura passam a ser as desta foto.</summary>
         private void Lend() {
             Thumb.Lend(_shot.thumb, _shot.thumbOn);
+            Thumb.Ask = () => _stage?.Faces(_shot) ?? Array.Empty<FaceSpot>();
             _shot.thumb = Thumb.Snapshot();
             _seen = Thumb.Version;
             _lay = true;
@@ -296,31 +298,40 @@ namespace GodArtz.Forge.Play {
 
         /// <summary>Uma foto pronta, como no Estúdio.</summary>
         /// <param name="dress">O visual, quando ela foi feita por palavras.</param>
-        internal void Take(PhotoMix m, WordPhoto dress = null) {
+        /// <param name="lucky">Sorteada: variada como Gerar outra, mas é uma foto nova.</param>
+        internal void Take(PhotoMix m, WordPhoto dress = null, bool lucky = false) {
             if (_stage == null) return;
             var parts = StudioModel.Parts.Where(p => StudioModel.Changes(p.part)).Aggregate((MixPart)0, (a, p) => a | p.part);
             // Quem está travado não troca de pose, de rosto nem de lugar.
             var held = _shot.Everyone.Any(o => o.held);
             if (held) parts &= ~(MixPart.Pose | MixPart.Face);
-            var another = m.root != null;
+            var another = m.root != null && !lucky;
             // Outra versão da mesma foto mantém os ajustes; uma foto nova só leva o que foi confirmado.
             Change(null, s => {
-                s.Use(m, parts, _stage.Eye, another, dress);
-                if (another && (parts & MixPart.Pose) != 0) s.twist = _stage.Vary(s, 0, 0.5f);
+                s.Use(m, parts, _stage.Eye, m.root != null, dress);
+                if (m.root != null && (parts & MixPart.Pose) != 0) s.twist = _stage.Vary(s, 0, 0.5f);
                 if (!another) s.finish = _kept == "" ? new PhotoFinish() : JsonUtility.FromJson<PhotoFinish>(_kept);
                 // O que a foto pronta trouxe aparece, menos o que está travado.
                 s.off &= s.locks | (another ? (int)(StillLayer.Filters | StillLayer.Line) : 0) | ((parts & MixPart.Look) == 0 ? (int)(StillLayer.Lights | StillLayer.Back) : 0);
             });
             if ((parts & MixPart.Thumb) != 0) {
-                var own = Thumb.Own(another);
-                Thumb.Use(m.said ? StudioModel.Frame(m.thumb, _shot.look) : StudioModel.FrameOf(m, another, _shot.look), true);
+                var own = Thumb.Own(another || lucky);
+                var frame = m.said ? StudioModel.Frame(m.thumb, _shot.look) : StudioModel.FrameOf(m, m.root != null, _shot.look);
+                var made = frame.ToArray();
+                Thumb.Use(frame, true, lucky);
                 Thumb.PutBack(own);
+                if (ThumbPops.Named(m.thumb) is { } pop) {
+                    pop.Fit(made, _stage.Spots(_shot));
+                    Thumb.Popped(m.thumb, made);
+                    Thumb.Settled(made);
+                }
+                Thumb.Arrange(Bodies(), true);
                 (_shot.thumb, _shot.thumbOn) = (Thumb.Snapshot(), Thumb.On);
             }
             if ((Theme.Use & Theme.Part.Always) != 0) StillLayers.Guard(_shot, () => Tune(Theme.Last));
             Renew();
             _base = JsonUtility.ToJson(_shot);
-            _status.text = Tx.T(m.name + (another ? ": outra versão. Desfazer volta à anterior" : held ? ". Quem está travado ficou como estava" : ". Mude o que quiser com as ferramentas"));
+            _status.text = Tx.T(m.name + (lucky ? ": foto sorteada. Desfazer volta à anterior" : another ? ": outra versão. Desfazer volta à anterior" : held ? ". Quem está travado ficou como estava" : ". Mude o que quiser com as ferramentas"));
             Paint();
         }
 
@@ -383,6 +394,7 @@ namespace GodArtz.Forge.Play {
             if (!ModelCamera.Inside(folder)) { _status.text = Tx.T("A pasta precisa ficar dentro de Assets."); return null; }
             try {
                 Sync();
+                Rest();
                 var size = ModelCamera.Sizes[ModelCamera.Size];
                 var path = _stage.Save(_shot, folder, size);
                 _status.text = Tx.T($"Salva: {Path.GetFileName(path)} ({size.x} × {size.y})");
@@ -502,6 +514,17 @@ namespace GodArtz.Forge.Play {
             });
             // O Unity transforma Ctrl+A e Ctrl+D em ordens para a janela que está na frente.
             _view.RegisterCallback<ValidateCommandEvent>(e => { if (_flat && (e.commandName == "SelectAll" || e.commandName == "Duplicate" || e.commandName == "Delete" || e.commandName == "SoftDelete")) e.StopPropagation(); });
+            // Uma imagem solta em cima da foto vira uma peça dela, no lugar em que caiu.
+            _view.RegisterCallback<DragUpdatedEvent>(e => { if (_stage != null && OwnPicture.Dragged().Length > 0) { DragAndDrop.visualMode = DragAndDropVisualMode.Copy; e.StopPropagation(); } });
+            _view.RegisterCallback<DragPerformEvent>(e => {
+                var all = OwnPicture.Dragged();
+                if (_stage == null || all.Length == 0) return;
+                DragAndDrop.AcceptDrag();
+                Go(FramePage);
+                var at = new Vector2(e.localMousePosition.x / _view.layout.width * ThumbArt.Wide, e.localMousePosition.y / _view.layout.height * ThumbArt.High);
+                foreach (var f in all) if (OwnPicture.Import(f) is { } path) Thumb.AddPicture(path, at);
+                e.StopPropagation();
+            });
             _view.RegisterCallback<ExecuteCommandEvent>(e => { if (_flat && Order(e.commandName)) e.StopPropagation(); });
             _view.RegisterCallback<WheelEvent>(e => {
                 if (FlyWheel(-Mathf.Sign(e.delta.y))) { e.StopPropagation(); return; }
@@ -631,6 +654,7 @@ namespace GodArtz.Forge.Play {
         private void MixPages(VisualElement page) {
             page.Add(ForgeTheme.Text("Clique numa foto pronta e depois mude o que quiser com as ferramentas.", "forge-hint"));
             var act = Wrap(page);
+            act.Add(Press("Me surpreenda", "Sorteia uma foto inteira: pose, rosto, câmera, fundo, luz e moldura. O que você travou ou arrastou fica, e o que está desligado aqui embaixo também. Desfazer volta à anterior", Surprise));
             act.Add(Press("Gerar outra", "A mesma ideia com outra pose, ângulo, luz e moldura. Desfazer volta à anterior", Another));
             var last = Press("Montagem do Estúdio", "", FromStudio);
             act.Add(last);
@@ -657,7 +681,7 @@ namespace GodArtz.Forge.Play {
                 foreach (var m in PhotoMix.Groups[g].mixes) {
                     var b = Pick(shelf, m.name, m.note + (m.People > 1 ? $". Para {m.People}" : ""), () => _shot.mix == m.name, () => { _rolled = null; Take(m); });
                     if (m.People > 1) Later(b, e => People(e, m));
-                    else Watch(b, () => (Ready(m), -1));
+                    else Watch(b, () => (Ready(m), -1), m.thumb);
                     Hover(b, m.name, () => m.People > 1 ? null : Ready(m));
                 }
             }
@@ -981,10 +1005,11 @@ namespace GodArtz.Forge.Play {
         private void FinishPage(VisualElement page) {
             var top = Wrap(page);
             static PhotoFinish LineOnly(PhotoFinish was) => new PhotoFinish { line = was.line, lineWide = was.lineWide, lineMore = was.lineMore, lineA = was.lineA, lineB = was.lineB };
-            var none = Press("Tirar tudo", "Sem filtro, desfoque, brilho nem efeitos. O contorno fica", () => Change(null, s => s.finish = LineOnly(s.finish)));
+            var none = Press("Tirar tudo", "Sem filtro, desfoque, brilho, efeitos nem os somados. O contorno fica", () => Change(null, s => s.finish = LineOnly(s.finish)));
             top.Add(none);
             _paints.Add(() => none.SetEnabled(_shot != null && JsonUtility.ToJson(_shot.finish) != JsonUtility.ToJson(LineOnly(_shot.finish))));
-            var part = Parts(page, "filtros", true, ("Cor", "O tom da foto inteira"), ("Desfoque", "O que fica fora de foco"), ("Brilho", "Luz que se espalha"), ("Efeitos", "Vários ao mesmo tempo"));
+            var part = Parts(page, "filtros", true, ("Cor", "O tom da foto inteira"), ("Desfoque", "O que fica fora de foco"), ("Brilho", "Luz que se espalha"), ("Efeitos", "Vários ao mesmo tempo"), ("Somar", "Textura, desfoque e cor, um em cima do outro, na foto toda, no fundo ou no personagem"));
+            StackPart(part[4]);
             // A força fica em cima: quem escolhe um quadro logo quer mais ou menos dele.
             var tone = new VisualElement();
             Percent(part[0], "Força do filtro", 1f, s => s.finish.filterPower, (s, v) => s.finish.filterPower = v, null, () => _shot.finish.filter > 0);

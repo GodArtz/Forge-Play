@@ -34,8 +34,8 @@ namespace GodArtz.Forge.Play {
             new Subject { name = "Câmera", glyph = Glyph.Camera, note = "Girar, subir, aproximar, ir para o lado, lente e ângulos prontos", subs = new[] { ("Ajuste", "Sete barras, e o tamanho da foto"), ("Ângulos prontos", "De baixo, de cima, inclinado, de perto e outros") } },
             new Subject { name = "Fundos", glyph = Glyph.Picture, note = "Visuais, cenários e céus em volta do avatar", subs = new[] { ("Visuais", "Fundo, cor e luz"), ("Cenários", "Lugares em volta da plataforma, para fotos"), ("Céus", "Imagens que cercam e iluminam o avatar"), ("Ajustes", "Cores, fundo, peças de luz, partículas e giro"), ("Simples", "Fundo chapado, com formas ou traços") } },
             new Subject { name = "Luz", glyph = Glyph.Sun, note = "Luzes prontas, cada luz por si, céu e clima", subs = new[] { ("Prontas", "Luzes prontas, sem mudar o fundo"), ("Uma a uma", "Cor e força da principal, do preenchimento e do recorte"), ("Céu e clima", "O mesmo painel do Exterior: luzes vistas de cima, clima e combinações") } },
-            new Subject { name = "Filtros", glyph = Glyph.Filter, note = "Cor da foto, desfoque, brilho, efeitos e contorno", subs = new[] { ("Filtros", "Cor da foto inteira"), ("Desfoque", "Fundo macio, miniatura, zoom e movimento"), ("Brilho", "Véu, estrelas, risco de cinema e claridade"), ("Efeitos", "Vários ao mesmo tempo, cada um com a sua força"), ("Contorno", "Linha em volta de quem posa") } },
-            new Subject { name = "Ícones", glyph = Glyph.Sticker, note = "Ícones, molduras, textos e selos por cima da foto", subs = new[] { ("Ícones", "Adesivos, marcas, formas e selos"), ("Moldura", "Uma por vez"), ("Thumbnail", "Modelos, faixas, textos e selos"), ("Camadas", "A ordem, as cores e os ajustes da peça escolhida") } }
+            new Subject { name = "Filtros", glyph = Glyph.Filter, note = "Cor da foto, desfoque, brilho, efeitos, contorno e filtros que somam", subs = new[] { ("Filtros", "Cor da foto inteira"), ("Desfoque", "Fundo macio, miniatura, zoom e movimento"), ("Brilho", "Véu, estrelas, risco de cinema e claridade"), ("Efeitos", "Vários ao mesmo tempo, cada um com a sua força"), ("Contorno", "Linha em volta de quem posa"), ("Somar", "Textura, desfoque e cor, um em cima do outro, na foto toda, no fundo ou no personagem") } },
+            new Subject { name = "Ícones", glyph = Glyph.Sticker, note = "Ícones, molduras, textos e selos por cima da foto", subs = new[] { ("Ícones", "Adesivos, marcas, formas e selos"), ("Moldura", "Uma por vez"), ("Thumbnail", "Modelos, faixas, textos e selos"), ("Camadas", "A ordem, as cores e os ajustes da peça escolhida"), ("No rosto", "Blush, lágrimas, orelhas e as suas imagens, presos no rosto") } }
         };
         private static readonly string[] Tabs = { "Fundo", "Cores", "Efeitos", "Imagem", "Luzes", "Foto" };
         private static readonly string[] LightTabs = { "Principal", "Preench.", "Recorte" };
@@ -130,7 +130,7 @@ namespace GodArtz.Forge.Play {
                 var left = Side;
                 for (var u = 0; u < n; u++) {
                     var j = u;
-                    _page.Button(_heads[i], ref left, s.subs[u].name, s.subs[u].note, () => Go(k, j), 12f, (900f - 12f * (n - 1)) / n, 66f, 30f, () => _subs[k] == j);
+                    _page.Button(_heads[i], ref left, s.subs[u].name, s.subs[u].note, () => Go(k, j), 12f, (900f - 12f * (n - 1)) / n, 66f, n > 5 ? 26f : 30f, () => _subs[k] == j);
                     _page.Tab();
                     left -= 8f;
                 }
@@ -338,7 +338,7 @@ namespace GodArtz.Forge.Play {
             Light => sub == 0 ? "Luz" : null,
             Colors => Subjects[Colors].subs[sub].name,
             Back => sub == 4 ? "Simples" : null,
-            Icons => sub < 2 ? Subjects[Icons].subs[sub].name : null,
+            Icons => sub < 2 || sub == 4 ? Subjects[Icons].subs[sub].name : null,
             _ => null
         };
 
@@ -458,7 +458,7 @@ namespace GodArtz.Forge.Play {
             if (_photo.Stand.activeSelf) _desk.Tick();
             if (_subject == Ready) { if (u == 0) _mixes.Paint(); else if (u == 1) _words.Paint(); return; }
             if (_subject == Shot) { if (u == 0) _camera.Paint(); return; }
-            if (_subject == Icons) { if (u > 1) _thumb.Paint(); return; }
+            if (_subject == Icons) { if (u == 2 || u == 3) _thumb.Paint(); return; }
             if (_subject != Back && (_subject != Light || u != 1)) return;
             // A janela do editor também troca o modo.
             if (_wasFull != Full) Open(_tab);

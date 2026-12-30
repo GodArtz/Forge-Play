@@ -172,8 +172,11 @@ namespace GodArtz.Forge.Play {
             _cards.Clear();
             var was = _building;
             _building = 2;
-            foreach (var (name, note, card) in new[] { ("Como na cena", "Sem expressão do Forge", "") }.Concat(Them.cards.Select(c => (c.title, "Expressão pronta, com as formas do seu avatar", c.title))))
-                Solo(_cards, name, note, () => One.card == card, PhotoFrame.Face, (s, i) => s.One(i).card = card, () => Each(null, (s, i) => s.One(i).card = card, false));
+            foreach (var (name, note, card) in new[] { ("Como na cena", "Sem expressão do Forge", "") }.Concat(Them.cards.Select(c => (c.title, "Expressão pronta, com as formas do seu avatar. De novo, solta", c.title))))
+                Solo(_cards, name, note, () => One.card == card, PhotoFrame.Face, (s, i) => s.One(i).card = card, () => {
+                    var to = One.card == card ? "" : card;
+                    Each(null, (s, i) => s.One(i).card = to, false);
+                });
             _building = was;
             if (Them.cards.Count == 0) _cards.Add(ForgeTheme.Text("O avatar não tem formas de Face Tracking que o Forge conheça. Use as formas por nome, abaixo.", "forge-hint"));
             Shapes();

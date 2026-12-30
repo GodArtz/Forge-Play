@@ -17,13 +17,22 @@ namespace GodArtz.Forge.Play {
         public enum Grip { None, Body, Size, Turn, Erase }
 
         private readonly ScreenUi _ui;
-        private readonly RenderTexture _sheet, _shown;
+        private readonly RenderTexture _shown;
+        /// <summary>Um pedaço para cada grupo de peças que o corpo cobre do mesmo jeito, um embaixo do outro. Quase sempre é um só.</summary>
+        private RenderTexture _sheet;
+        /// <summary>A folha como ficou pronta, com mais de um grupo: no Play a outra é limpa a cada quadro. Vazia quando há um só.</summary>
+        private RenderTexture _saved;
+        private const int Wide = 1200, High = 900, MostRuns = 4;
+        private readonly List<(int want, VisualElement layer)> _runs = new List<(int, VisualElement)>();
+        private BodyOver _masks;
         private readonly Material _over;
-        private readonly VisualElement _layer, _aids, _guides, _box, _middleX, _middleY;
+        private readonly VisualElement _aids, _guides, _box, _middleX, _middleY;
         private readonly Dictionary<ThumbPiece, (VisualElement view, int stamp)> _views = new Dictionary<ThumbPiece, (VisualElement, int)>();
         private RenderTexture _big;
         private int _version = -1, _fresh, _calm;
         private ThumbPiece _held;
+        /// <summary>Uma peça está sendo arrastada.</summary>
+        internal bool Holding => _held != null;
         private Grip _grip;
         private Vector2 _from, _was;
         /// <summary>Como estava cada uma das escolhidas quando o arrasto começou.</summary>
@@ -38,13 +47,13 @@ namespace GodArtz.Forge.Play {
         internal int Drawn { get; private set; }
 
         public ThumbSheet(Transform parent) {
-            _sheet = new RenderTexture(1200, 900, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { name = "Forge thumbnail (página)" };
-            _shown = new RenderTexture(1200, 900, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { name = "Forge thumbnail", useMipMap = true, autoGenerateMips = true };
-            _over = new Material(Shader.Find("Hidden/GodArtz/Forge/Thumb"));
-            foreach (var o in new Object[] { _sheet, _shown, _over }) Gone.Hold(o);
+            _sheet = Paper(1);
+            _shown = new RenderTexture(Wide, High, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { name = "Forge thumbnail", useMipMap = true, autoGenerateMips = true };
+            _over = new Material(Shader.Find("Hidden/GodArtz/Forge/ThumbLay"));
+            foreach (var o in new Object[] { _shown, _over }) Gone.Hold(o);
             _ui = new ScreenUi(parent, 0, ThumbArt.High, ThumbArt.Wide);
             _ui.Root.visible = false;
-            _layer = WallPage.Area(_ui.Root, 0f, 0f, ThumbArt.Wide, ThumbArt.High, Color.clear);
+            _runs.Add((0, Layer(0)));
             _aids = WallPage.Area(_ui.Root, 0f, 0f, ThumbArt.Wide, ThumbArt.High, Color.clear);
             _guides = WallPage.Area(_aids, 0f, 0f, ThumbArt.Wide, ThumbArt.High, Color.clear);
             _guides.generateVisualContent += Lines;
@@ -56,6 +65,43 @@ namespace GodArtz.Forge.Play {
             _box = WallPage.Area(_aids, 0f, 0f, 10f, 10f, Color.clear);
             _box.generateVisualContent += Handles;
         }
+
+        private static void Free(RenderTexture t) {
+            if (t == null) return;
+            t.Release();
+            Gone.Drop(t);
+        }
+
+        private static RenderTexture Paper(int runs, int depth = 24) {
+            var t = new RenderTexture(Wide, High * runs, depth, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { name = "Forge thumbnail (página)" };
+            Gone.Hold(t);
+            return t;
+        }
+
+        private VisualElement Layer(int at) {
+            var e = WallPage.Area(_ui.Root, 0f, at * ThumbArt.High, ThumbArt.Wide, ThumbArt.High, Color.clear);
+            // Uma peça que sai da folha não pode aparecer no pedaço de baixo.
+            e.style.overflow = Overflow.Hidden;
+            return e;
+        }
+
+        /// <summary>As peças em grupos seguidos, da de trás para a da frente. O último é sempre o que fica por cima de tudo.</summary>
+        private static List<(int want, List<ThumbPiece> pieces)> Split() {
+            var all = new List<(int want, List<ThumbPiece> pieces)>();
+            foreach (var p in Thumb.Pieces) {
+                var want = p.hidden && all.Count > 0 ? all[all.Count - 1].want : p.over;
+                var at = all.Count > 0 && all[all.Count - 1].want == want ? all.Count - 1 : -1;
+                // Muitas trocas seguidas: entra no grupo igual que já existe, ou no de cima.
+                if (at < 0 && all.Count >= MostRuns - 1) at = want == 0 && all.Count < MostRuns ? -1 : Mathf.Max(all.FindLastIndex(r => r.want == want), 0);
+                if (at < 0) { all.Add((want, new List<ThumbPiece>())); at = all.Count - 1; }
+                all[at].pieces.Add(p);
+            }
+            if (all.Count == 0 || all[all.Count - 1].want != 0) all.Add((0, new List<ThumbPiece>()));
+            return all;
+        }
+
+        /// <summary>O que a foto precisa medir do corpo para estas peças.</summary>
+        public static IEnumerable<int> Wants => Thumb.On ? Thumb.Pieces.Where(p => p.over != 0 && !p.hidden).Select(p => p.over).Distinct() : Enumerable.Empty<int>();
 
         /// <summary>As imagens só ocupam memória depois que alguém usa o editor.</summary>
         public bool Awake { get; private set; }
@@ -156,8 +202,8 @@ namespace GodArtz.Forge.Play {
             var width = _ui.Width;
             _ui.Tick();
             var fits = _ui.Ready && Mathf.Abs(width - ThumbArt.Wide) < 8f;
-            if (_version != Thumb.Version) {
-                _version = Thumb.Version;
+            if (_version != Thumb.Sight) {
+                _version = Thumb.Sight;
                 Build();
                 _fresh = Settle;
                 _calm = 0;
@@ -169,7 +215,7 @@ namespace GodArtz.Forge.Play {
                 _ui.Root.visible = true;
                 Aids();
                 if (!fits) return;
-                Graphics.Blit(_sheet, _shown);
+                Keep();
                 Drawn++;
                 if (--_fresh == 0) {
                     _ui.Root.visible = false;
@@ -178,22 +224,74 @@ namespace GodArtz.Forge.Play {
             }
         }
 
+        /// <summary>A foto mediu o corpo de novo: a imagem da tela do estúdio acompanha.</summary>
+        public void Cover(BodyOver masks) {
+            _masks = masks;
+            if (Awake && _big == null && _fresh == 0 && _runs.Count > 1) Flat();
+        }
+
+        /// <summary>A folha foi desenhada: guarda e mostra.</summary>
+        private void Keep() {
+            if (_runs.Count == 1) { Graphics.Blit(_sheet, _shown); return; }
+            Graphics.Blit(_sheet, _saved);
+            Flat();
+        }
+
+        /// <summary>Todos os grupos numa imagem só, cada um com o corpo por cima.</summary>
+        private void Flat() {
+            Clear(_shown);
+            for (var i = 0; i < _runs.Count; i++) {
+                var t = Tile(_saved, i, false);
+                _over.SetTexture(MaskTex, _masks?.Of(_runs[i].want) is { } m ? m : (Texture)Texture2D.blackTexture);
+                Graphics.Blit(t, _shown, _over, 2);
+                RenderTexture.ReleaseTemporary(t);
+            }
+        }
+
+        private static readonly int MaskTex = Shader.PropertyToID("_Mask"), PhotoTex = Shader.PropertyToID("_Photo"), TileAt = Shader.PropertyToID("_Tile");
+
+        /// <summary>O pedaço de um grupo, do tamanho da folha.</summary>
+        private RenderTexture Tile(RenderTexture from, int at, bool mips) {
+            var n = _runs.Count;
+            var t = RenderTexture.GetTemporary(new RenderTextureDescriptor(from.width, from.height / n, RenderTextureFormat.ARGB32, 0) { sRGB = true, useMipMap = mips, autoGenerateMips = mips });
+            _over.SetVector(TileAt, new Vector4(1f, 1f / n, 0f, 1f - (at + 1f) / n));
+            Graphics.Blit(from, t, _over, 1);
+            return t;
+        }
+
         private void Build() {
             var all = Thumb.Pieces;
+            var runs = Split();
+            if (runs.Count != _runs.Count) {
+                while (_runs.Count > runs.Count) { _runs[_runs.Count - 1].layer.RemoveFromHierarchy(); _runs.RemoveAt(_runs.Count - 1); }
+                while (_runs.Count < runs.Count) _runs.Add((0, Layer(_runs.Count)));
+                var old = _sheet;
+                _sheet = Paper(runs.Count);
+                if (_big == null) _ui.Target = _sheet;
+                Free(old);
+                Free(_saved);
+                _saved = null;
+                if (runs.Count > 1) Clear(_saved = Paper(runs.Count, 0));
+                // As linhas e as bolinhas ficam no pedaço da frente.
+                _aids.style.top = (runs.Count - 1) * ThumbArt.High;
+                _aids.BringToFront();
+            }
+            for (var i = 0; i < runs.Count; i++) _runs[i] = (runs[i].want, _runs[i].layer);
             foreach (var gone in _views.Keys.Where(k => !all.Contains(k)).ToList()) {
                 _views[gone].view.RemoveFromHierarchy();
                 _views.Remove(gone);
             }
-            for (var i = 0; i < all.Count; i++) {
-                var p = all[i];
+            for (var n = 0; n < runs.Count; n++) for (var i = 0; i < runs[n].pieces.Count; i++) {
+                var p = runs[n].pieces[i];
+                var layer = _runs[n].layer;
                 if (!_views.TryGetValue(p, out var v) || v.stamp != p.stamp) {
                     v.view?.RemoveFromHierarchy();
                     v = (ThumbView.Make(p), p.stamp);
                     _views[p] = v;
-                    _layer.Insert(Mathf.Min(i, _layer.childCount), v.view);
+                    layer.Insert(Mathf.Min(i, layer.childCount), v.view);
                 } else {
                     ThumbView.Place(v.view, p);
-                    if (_layer.IndexOf(v.view) != i) { v.view.RemoveFromHierarchy(); _layer.Insert(Mathf.Min(i, _layer.childCount), v.view); }
+                    if (layer.IndexOf(v.view) != i) { v.view.RemoveFromHierarchy(); layer.Insert(Mathf.Min(i, layer.childCount), v.view); }
                 }
             }
         }
@@ -204,7 +302,7 @@ namespace GodArtz.Forge.Play {
             WallPage.Show(_aids, on);
             if (!on) return;
             WallPage.Show(_guides, Thumb.Guides && (!Thumb.Lent || Thumb.Ruled));
-            var here = p != null && !p.hidden && _views.TryGetValue(p, out _);
+            var here = p != null && !p.hidden && p.away < 0.9f && _views.TryGetValue(p, out _);
             var (o, size, turn) = here ? Hold() : default;
             WallPage.Show(_middleX, here && _held != null && _grip == Grip.Body && Mathf.Abs(o.x - 800f) < 0.5f);
             WallPage.Show(_middleY, here && _held != null && _grip == Grip.Body && Mathf.Abs(o.y - 600f) < 0.5f);
@@ -251,9 +349,14 @@ namespace GodArtz.Forge.Play {
         internal ThumbPiece At(Vector2 at) {
             for (var i = Thumb.Pieces.Count - 1; i >= 0; i--) {
                 var p = Thumb.Pieces[i];
-                if (p.hidden || p.locked) continue;
+                if (p.hidden || p.locked || p.away > 0.9f) continue;
                 Vector2 q = Inside(p, at), half = SizeOf(p) * 0.5f;
                 var slack = Mathf.Max(0f, 28f - Mathf.Min(half.x, half.y));
+                // As molduras com vão enchem tudo em volta dele, até fora do tamanho delas.
+                if (p.kind == ThumbKind.Frame && ThumbArt.Hole(p.style, half.x * 2f, half.y * 2f, p.thick) is { } hole) {
+                    if (hole.Contains(q + half) || p.style == 14 && (Mathf.Abs(q.x) > half.x || Mathf.Abs(q.y) > half.y)) continue;
+                    return p;
+                }
                 if (Mathf.Abs(q.x) > half.x + slack || Mathf.Abs(q.y) > half.y + slack) continue;
                 if (p.kind == ThumbKind.Frame && half.x - Mathf.Abs(q.x) > 100f && half.y - Mathf.Abs(q.y) > 100f) continue;
                 if (p.kind == ThumbKind.Mark && p.style == 9 && new Vector2(q.x / half.x, q.y / half.y).magnitude < 0.85f) continue;
@@ -283,7 +386,7 @@ namespace GodArtz.Forge.Play {
                 return true;
             }
             var (o, s, turn) = p != null ? Hold() : default;
-            if (p != null && !p.hidden && !p.locked) {
+            if (p != null && !p.hidden && !p.locked && p.away < 0.9f) {
                 var q = (Vector2)(Quaternion.Euler(0f, 0f, -turn) * (at - o)) + s * 0.5f;
                 var r = new Rect(Vector2.zero, s);
                 // Numa peça pequena as bolinhas ficam juntas: vale a mais perto.
@@ -303,7 +406,7 @@ namespace GodArtz.Forge.Play {
             _was = Hold().at;
             _take++;
             _start.Clear();
-            foreach (var c in Thumb.Chosen) if (!c.locked) _start.Add((c, new Vector2(c.x, c.y), c.size, c.turn));
+            foreach (var c in Thumb.Chosen) if (!c.locked) _start.Add((c, new Vector2(c.x, c.y), Thumb.Scaled(c), Thumb.Turned(c)));
             return true;
         }
 
@@ -357,7 +460,7 @@ namespace GodArtz.Forge.Play {
         internal List<ThumbPiece> Within(Rect part) {
             var r = new Rect(part.x * ThumbArt.Wide, part.y * ThumbArt.High, part.width * ThumbArt.Wide, part.height * ThumbArt.High);
             // Uma faixa ou um fumê que atravessa a foto só entra quando o meio dele está dentro.
-            return Thumb.Pieces.Where(p => !p.hidden && !p.locked && p.kind != ThumbKind.Frame && (p.kind == ThumbKind.Band ? r.Contains(new Vector2(p.x, p.y)) : r.Overlaps(Thumb.Around(p)))).ToList();
+            return Thumb.Pieces.Where(p => !p.hidden && !p.locked && p.away < 0.9f && p.kind != ThumbKind.Frame && (p.kind == ThumbKind.Band ? r.Contains(new Vector2(p.x, p.y)) : r.Overlaps(Thumb.Around(p)))).ToList();
         }
 
         // Foto gravada ---------------------------------------------------------------------
@@ -365,7 +468,9 @@ namespace GodArtz.Forge.Play {
         /// <summary>Pede a imagem no tamanho da foto, sem linhas nem seleção.</summary>
         public void Prepare(int width, int height) {
             Release();
-            _big = RenderTexture.GetTemporary(width, height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+            // Quantos pedaços há precisa estar certo antes de escolher o tamanho.
+            if (_version != Thumb.Sight) { _version = Thumb.Sight; Build(); }
+            _big = RenderTexture.GetTemporary(width, height * _runs.Count, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
             WallPage.Show(_aids, false);
             _ui.Root.visible = true;
             _ui.Target = _big;
@@ -395,15 +500,29 @@ namespace GodArtz.Forge.Play {
             return false;
         }
 
-        /// <summary>Põe as peças por cima de uma foto pronta.</summary>
-        public void Lay(RenderTexture photo) => Graphics.Blit(_big != null ? _big : _shown, photo, _over);
+        /// <summary>Põe as peças por cima de uma foto pronta, e o corpo por cima das que ficam atrás dele.</summary>
+        public void Lay(RenderTexture photo, BodyOver masks = null) {
+            if (_runs.Count == 1) { Graphics.Blit(_big != null ? _big : _shown, photo, _over, 0); return; }
+            for (var i = 0; i < _runs.Count; i++) {
+                var t = Tile(_big != null ? _big : _saved, i, _big == null);
+                if (masks?.Of(_runs[i].want) is { } m) {
+                    var under = RenderTexture.GetTemporary(photo.descriptor);
+                    Graphics.CopyTexture(photo, under);
+                    _over.SetTexture(MaskTex, m);
+                    _over.SetTexture(PhotoTex, under);
+                    Graphics.Blit(t, photo, _over, 3);
+                    RenderTexture.ReleaseTemporary(under);
+                } else Graphics.Blit(t, photo, _over, 0);
+                RenderTexture.ReleaseTemporary(t);
+            }
+        }
 
         public void Dispose() {
             if (Thumb.Measure == SizeOf) Thumb.Measure = null;
             Release();
             _ui.Target = null;
             _ui.Dispose();
-            foreach (var t in new[] { _sheet, _shown }) { t.Release(); Gone.Drop(t); }
+            foreach (var t in new[] { _sheet, _shown, _saved }) Free(t);
             Gone.Drop(_over);
         }
     }

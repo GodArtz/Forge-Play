@@ -14,7 +14,7 @@ namespace GodArtz.Forge.Play {
         private sealed class Layer {
             public string name, tip;
             public Glyph icon;
-            public bool shown = true, held, on, inside;
+            public bool shown = true, held, on, inside, person;
             /// <summary>O verdadeiro junta às já escolhidas.</summary>
             public Action<bool> pick;
             public Action hide, hold, fold;
@@ -22,7 +22,7 @@ namespace GodArtz.Forge.Play {
             public int mark;
         }
 
-        private VisualElement _panel, _tools, _line;
+        private VisualElement _panel, _tools, _line, _personRow;
         private ScrollView _list;
         private Label _fold;
         private string _drawn = "";
@@ -104,7 +104,7 @@ namespace GodArtz.Forge.Play {
 
         // O que há na foto -------------------------------------------------------------------
 
-        private static Glyph IconOf(ThumbPiece p) => p.kind == ThumbKind.Text ? Glyph.Letters : p.kind == ThumbKind.Badge ? Glyph.Nameplate : p.kind == ThumbKind.Frame ? Glyph.Corners : p.kind == ThumbKind.Band ? Glyph.Bars : p.kind == ThumbKind.Sticker ? Glyph.Sticker : Glyph.Shine;
+        private static Glyph IconOf(ThumbPiece p) => p.kind == ThumbKind.Text ? Glyph.Letters : p.kind == ThumbKind.Badge ? Glyph.Nameplate : p.kind == ThumbKind.Frame ? Glyph.Corners : p.kind == ThumbKind.Band ? Glyph.Bars : p.kind == ThumbKind.Sticker ? Glyph.Sticker : p.kind == ThumbKind.Face ? Glyph.Face : p.kind == ThumbKind.Picture ? Glyph.Picture : Glyph.Shine;
 
         private string FilterName() {
             var f = _shot.finish;
@@ -115,6 +115,7 @@ namespace GodArtz.Forge.Play {
             if (f.glow > 0) all.Add("brilho");
             var n = Enumerable.Range(0, Finish.Effects.Length).Count(f.Has);
             if (n > 0) all.Add(n == 1 ? "1 efeito" : n + " efeitos");
+            if (f.layers.Count > 0) all.Add(f.layers.Count == 1 ? "1 somado" : f.layers.Count + " somados");
             return all.Count == 0 ? "nenhum" : string.Join(", ", all);
         }
 
@@ -135,14 +136,12 @@ namespace GodArtz.Forge.Play {
                 shown = Thumb.On, on = _tab == FramePage && Thumb.Selected == null, pick = _ => { Go(FramePage); Thumb.Select(null); }, hide = () => Thumb.On = !Thumb.On,
                 fold = pieces.Count == 0 ? null : (Action)(() => { _texts = !TextsOpen; Paint(); })
             };
-            for (var i = open ? pieces.Count - 1 : -1; i >= 0; i--) {
-                var p = pieces[i];
-                yield return new Layer {
-                    name = p.Title, icon = IconOf(p), tip = p.Title + ". Clique: escolhe. Shift: escolhe várias. Arraste: muda a ordem" + (p.kind == ThumbKind.Text ? ". Dois cliques: escreve" : ""), inside = true, piece = p, mark = RuntimeHelpers.GetHashCode(p),
+            Layer Piece(ThumbPiece p) => new Layer {
+                    name = p.Title, icon = IconOf(p), tip = p.Title + ". Clique: escolhe. Shift: escolhe várias. Arraste: muda a ordem. Abaixo do personagem, fica atrás dele" + (p.kind == ThumbKind.Text ? ". Dois cliques: escreve" : ""), inside = true, piece = p, mark = RuntimeHelpers.GetHashCode(p),
                     shown = !p.hidden, held = p.locked, on = _tab == FramePage && Thumb.IsChosen(p),
                     pick = join => { if (_tab != FramePage) Go(FramePage); if (join) Thumb.Join(p); else Thumb.Select(p); }, hide = () => Thumb.Hide(p), hold = () => Thumb.Lock(p)
-                };
-            }
+            };
+            for (var i = open ? pieces.Count - 1 : -1; i >= 0; i--) if (!Thumb.Behind(pieces[i])) yield return Piece(pieces[i]);
             Layer Part(StillLayer l, string name, Glyph icon, int page, string tip) => new Layer {
                 name = name, icon = icon, tip = tip, shown = !_shot.Off(l), held = _shot.Locked(l), on = _tab == page, pick = _ => Go(page), hide = () => LayerHide(l), hold = () => LayerLock(l)
             };
@@ -155,6 +154,8 @@ namespace GodArtz.Forge.Play {
                 var name = one.avatar == "" ? _avatar != null ? _avatar.name : "Avatar" : one.avatar.Split('/').Last();
                 yield return Person(i, _shot.Count == 1 ? name : i + 1 + "  " + name);
             }
+            // A lista diz o que se vê: a peça que o corpo cobre fica embaixo de quem posa.
+            for (var i = open ? pieces.Count - 1 : -1; i >= 0; i--) if (Thumb.Behind(pieces[i])) yield return Piece(pieces[i]);
             var lamps = new[] { _shot.look.key, _shot.look.fill, _shot.look.rim }.Count(k => k.on);
             yield return Part(StillLayer.Lights, "Luzes: " + (lamps == 0 ? "só a geral" : lamps == 1 ? "1 ligada" : lamps + " ligadas"), Glyph.Sun, 5, "As luzes da foto. Escondidas, fica uma luz igual de todos os lados");
             yield return Part(StillLayer.Back, "Fundo: " + BackName(), Glyph.Picture, 4, "O que fica atrás de quem posa. Escondido, fica um cinza liso");
@@ -163,7 +164,7 @@ namespace GodArtz.Forge.Play {
         private Layer Person(int who, string name) {
             var one = _shot.One(who);
             return new Layer {
-                name = name, icon = Glyph.Person, tip = "Quem posa. Clique: escolhe, para mudar pose, rosto e roupa", shown = !one.hidden, held = one.held, on = OfPerson(_tab) && (_every || _shot.team != "" || Who == who),
+                person = true, name = name, icon = Glyph.Person, tip = "Quem posa. Clique: escolhe, para mudar pose, rosto e roupa", shown = !one.hidden, held = one.held, on = OfPerson(_tab) && (_every || _shot.team != "" || Who == who),
                 pick = _ => { if (!OfPerson(_tab)) Go(1); if (_shot.team == "") Choose(who); }, hide = () => PersonHide(who), hold = () => PersonLock(who)
             };
         }
@@ -179,17 +180,19 @@ namespace GodArtz.Forge.Play {
         private void Layers() {
             if (_list == null || _shot == null || !LayersOpen && _drawn != "") return;
             var all = Seen().ToList();
-            var now = string.Join("\n", all.Select(l => $"{l.mark} {l.name} {l.shown} {l.held} {l.on}")) + Thumb.On + TextsOpen;
+            var now = string.Join("\n", all.Select(l => $"{l.mark} {l.name} {l.shown} {l.held} {l.on} {l.piece?.over}")) + Thumb.On + TextsOpen;
             if (now == _drawn) return;
             _drawn = now;
             var at = _list.scrollOffset;
             _list.Clear();
             _rows.Clear();
+            _personRow = null;
             VisualElement near = null;
             foreach (var l in all) {
                 var row = Row(l);
                 _list.Add(row);
                 _rows.Add((row, l.piece));
+                if (l.person) _personRow = row;
                 if (l.piece != null && l.piece == Thumb.Selected && l.on && l.piece != _shownPiece) near = row;
             }
             _shownPiece = Thumb.Selected;
@@ -217,15 +220,25 @@ namespace GodArtz.Forge.Play {
             var name = ForgeTheme.Text(l.name, "forge-layer-name");
             name.pickingMode = PickingMode.Ignore;
             row.Add(name);
+            if (l.piece != null && l.piece.over != 0 && !Thumb.Behind(l.piece)) {
+                var part = new MenuGlyph(Glyph.Person) { Tint = l.on ? Dark : Color.white, tooltip = Tx.T("Passa por cima: " + OverName(l.piece)), pickingMode = PickingMode.Position };
+                part.AddToClassList("forge-layer-icon");
+                row.Add(part);
+            }
             if (l.fold != null) row.Add(Small(TextsOpen ? Glyph.Down : Glyph.Right, TextsOpen ? "Dobrar a lista de textos e selos" : "Mostrar cada texto e selo", l.fold, false));
             else row.Add(Small(l.held ? Glyph.Lock : Glyph.Unlock, l.held ? "Destravar" : l.piece != null ? "Travar: não se escolhe na foto, não muda e fica quando o modelo troca" : "Travar: não muda por engano, nem quando você escolhe uma foto pronta", l.hold, !l.held));
             Carry(row, l);
             return row;
         }
 
+        private static string OverName(ThumbPiece p) => string.Join(", ", Thumb.Overs.Where(o => o.part != 0 && o.part != BodyOver.All && (p.over & o.part) != 0).Select(o => Tx.T(o.name)));
+
+        /// <summary>Esta altura é abaixo de quem posa: a peça vai para trás.</summary>
+        private bool Under(float y) => _personRow != null && y > _personRow.worldBound.center.y;
+
         /// <summary>Um clique escolhe; arrastar um texto ou selo muda a ordem dele.</summary>
         private void Carry(VisualElement row, Layer l) {
-            var (from, held, moving, to) = (Vector2.zero, false, false, 0);
+            var (from, held, moving, to, under) = (Vector2.zero, false, false, 0, false);
             row.RegisterCallback<PointerDownEvent>(e => {
                 if (e.button != 0) return;
                 (from, held, moving) = (e.position, true, false);
@@ -236,17 +249,19 @@ namespace GodArtz.Forge.Play {
                 if (!held || l.piece == null) return;
                 if (!moving && Mathf.Abs(e.position.y - from.y) < 6f) return;
                 moving = true;
-                to = SlotAt(e.position.y);
-                var pieces = _rows.Where(r => r.piece != null).Select(r => r.row).ToList();
+                (to, under) = (SlotAt(e.position.y), Under(e.position.y));
+                var side = _rows.Where(r => r.piece != null && Thumb.Behind(r.piece) == under).Select(r => r.row).ToList();
+                var slot = to - (under ? _rows.Count(r => r.piece != null && !Thumb.Behind(r.piece)) : 0);
                 if (_line.parent == null) _list.Add(_line);
-                _line.style.top = to < pieces.Count ? pieces[to].layout.yMin - 1f : pieces[pieces.Count - 1].layout.yMax - 1f;
+                // Sem nenhuma peça desse lado, a linha fica logo abaixo do personagem ou do título.
+                _line.style.top = slot < side.Count ? side[Mathf.Max(0, slot)].layout.yMin - 1f : (side.Count > 0 ? side[side.Count - 1] : under ? _personRow : _rows[0].row).layout.yMax - 1f;
                 row.AddToClassList("forge-layer--carried");
             });
             row.RegisterCallback<PointerUpEvent>(e => {
                 if (!held) return;
                 held = false;
                 row.ReleasePointer(e.pointerId);
-                if (moving) { Drop(l.piece, to); return; }
+                if (moving) { Drop(l.piece, to, under); return; }
                 l.pick(e.shiftKey || e.ctrlKey || e.commandKey);
                 Sync();
                 if (e.clickCount == 2 && l.piece is { } p && !p.locked && Thumb.Worded(p)) { _thumbs.Refresh(); _thumbs.Write(); }
@@ -263,14 +278,15 @@ namespace GodArtz.Forge.Play {
         private int SlotAt(float y) => _rows.Count(r => r.piece != null && r.row.worldBound.center.y < y);
 
         /// <param name="slot">Na ordem da lista: da frente para trás.</param>
-        internal void Drop(ThumbPiece p, int slot) {
+        /// <param name="under">Atrás do personagem. Vazio: do lado em que já está.</param>
+        internal void Drop(ThumbPiece p, int slot, bool? under = null) {
             var shown = Thumb.Pieces.Reverse().ToList();
             var at = shown.IndexOf(p);
             if (at < 0) return;
             if (slot > at) slot--;
             if (_tab != FramePage) Go(FramePage);
             Thumb.Select(p);
-            Thumb.Move(p, shown.Count - 1 - slot);
+            Thumb.Send(p, shown.Count - 1 - slot, under ?? Thumb.Behind(p));
             Sync();
             Paint();
         }

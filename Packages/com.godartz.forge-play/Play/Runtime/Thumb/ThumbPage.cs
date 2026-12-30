@@ -11,6 +11,7 @@ namespace GodArtz.Forge.Play {
     internal sealed class ThumbPage {
         private const float Side = 40f, Card = 222f, Tall = 214f, Gap = 12f, Top = 160f;
         private const int Rows = 5, Bars = 3, Slots = 4;
+        internal const string FollowTip = "Textos, selos e molduras desviam do rosto e das mãos quando a pose ou a câmera muda. O que você travou ou arrastou fica parado";
         private static readonly string[] Tabs = { "Modelos", "Molduras", "Faixas", "Formas", "Adesivos", "Marcas", "Texto", "Selos" };
         private static readonly ThumbKind[] Kinds = { ThumbKind.Frame, ThumbKind.Band, ThumbKind.Shape, ThumbKind.Sticker, ThumbKind.Mark };
 
@@ -49,6 +50,8 @@ namespace GodArtz.Forge.Play {
                 _page.Switch();
                 Put(_root, ref x, 10f, "Limpar", "Tira todas as peças. Desfazer, embaixo da foto, traz de volta", Thumb.RemoveAll, null, 128f, 66f, 28f);
                 _page.Last.why = () => Thumb.Pieces.Count > 0 ? null : "Não há peças na foto";
+                Put(_root, ref x, 10f, "Prender no rosto", "A peça escolhida acompanha o rosto quando a pose ou a câmera muda. Clique de novo para soltar", Thumb.StickChosen, () => Thumb.AllStuck, 290f, 66f, 28f);
+                _page.Last.why = () => Thumb.Selected != null && Thumb.Chosen.Any(Thumb.Sticks) ? null : "Escolha um adesivo, uma imagem ou um texto";
             }
             for (var i = 0; i < Rows; i++) {
                 var k = i;
@@ -89,6 +92,7 @@ namespace GodArtz.Forge.Play {
                 for (var i = 0; i < Thumb.Inks.Length; i++) {
                     var k = i;
                     Put(_tools, ref x, 470f, Thumb.Inks[i], "Os quadros abaixo mudam esta cor", () => Thumb.Ink = k, () => Thumb.Ink == k, 146f, 56f, 26f);
+                    if (k == 1) _page.Last.why = () => Thumb.OneInk ? "Esta peça tem uma cor só" : null;
                 }
                 _more = Put(_tools, ref x, 470f, "", "Mais barras para esta peça", () => { _bar = _bar + Bars < Thumb.Knobs.Length ? _bar + Bars : 0; _of = null; }, null, 234f, 56f, 26f);
                 _chips = WallPage.Area(_tools, Side, 538f, 900f, 66f, Color.clear);
@@ -118,9 +122,10 @@ namespace GodArtz.Forge.Play {
             }
             {
                 var x = 0f;
-                Put(_tabs[0], ref x, 914f, "Guardar como modelo", "Guarda a thumbnail de agora, com peças, cores e lugares", () => Thumb.Keep(), null, 420f, 84f, 32f);
-                Put(_tabs[0], ref x, 914f, "Apagar um", "Depois clique no modelo que quer apagar. De novo, desiste", () => _drop = !_drop && Thumb.Mine.Count > 0, () => _drop, 220f, 84f, 32f);
-                Put(_tabs[0], ref x, 914f, "Mais", "Os outros modelos seus", () => { _shelf = _shelf + Slots < Thumb.Mine.Count ? _shelf + Slots : 0; _kept = -1; }, null, 140f, 84f, 32f);
+                Put(_tabs[0], ref x, 914f, "Guardar como modelo", "Guarda a thumbnail de agora, com peças, cores e lugares", () => Thumb.Keep(), null, 320f, 84f, 28f);
+                Put(_tabs[0], ref x, 914f, "Apagar um", "Depois clique no modelo que quer apagar. De novo, desiste", () => _drop = !_drop && Thumb.Mine.Count > 0, () => _drop, 180f, 84f, 28f);
+                Put(_tabs[0], ref x, 914f, "Mais", "Os outros modelos seus", () => { _shelf = _shelf + Slots < Thumb.Mine.Count ? _shelf + Slots : 0; _kept = -1; }, null, 108f, 84f, 28f);
+                Put(_tabs[0], ref x, 914f, "Seguir a pose", FollowTip, () => Thumb.Follow = !Thumb.Follow, () => Thumb.Follow, 260f, 84f, 28f);
             }
 
             // Desenhos

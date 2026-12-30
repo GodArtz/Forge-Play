@@ -61,10 +61,12 @@ namespace GodArtz.Forge.Play {
                 var file = Home + "/Fontes/" + name.Replace(" ", "");
                 return AssetDatabase.LoadAssetAtPath<Font>(file + "-Regular.ttf") ?? AssetDatabase.LoadAssetAtPath<Font>(file + "-Bold.ttf");
             };
+            ThumbPictures.Load = path => AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+            ThumbPictures.List = OwnPicture.Files;
             ForgeHub.Register(new ForgeModule {
                 name = "Forge Play",
                 description = "Testa o avatar no Play: menu radial, gestos, parâmetros e primeira pessoa.",
-                version = "0.35.0",
+                version = "0.36.0",
                 open = ForgePlayWindow.Open
             });
         }

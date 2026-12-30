@@ -342,6 +342,8 @@ namespace GodArtz.Forge.Play {
 
         /// <summary>O móvel que fica na frente de quem posa, ou null.</summary>
         internal GameObject Front => _extras.Table;
+        /// <summary>O cenário inteiro, com o chão.</summary>
+        internal GameObject All => _root.gameObject;
 
         public void Spin(float degrees) => _disc.Rotate(0f, degrees, 0f, Space.Self);
 

@@ -13,7 +13,7 @@ namespace GodArtz.Forge.Play {
     }
 
     /// <summary>A mesa da pose: em quem se mexe, os ajustes e as posições guardadas. Vale na aba Pose, na Scene e na tela do jogo.</summary>
-    public sealed class PoseDesk {
+    public sealed class PoseDesk : IStudy {
         public const int Slots = 5;
         private const string SaveKey = "GodArtz.Forge.Play.Pose";
 
@@ -71,11 +71,14 @@ namespace GodArtz.Forge.Play {
                 if (!value) Editor.Drop();
                 if (value && !_on) Turn++;
                 _on = value;
+                if (value) _session.Sway.On = false;
             }
         }
 
         /// <summary>Muda a cada vez que liga, para a câmera se posicionar de novo.</summary>
-        internal int Turn { get; private set; }
+        public int Turn { get; private set; }
+        PlaySession IStudy.Subject => Subject;
+        Vector3? IStudy.Focus => Editor.Bones.TryGetValue(Editor.Selected, out var bone) && bone != null ? bone.position : (Vector3?)null;
 
         /// <summary>Só corpo humanoide tem ossos conhecidos.</summary>
         public bool Possible => Editor.Bones.Count > 0;

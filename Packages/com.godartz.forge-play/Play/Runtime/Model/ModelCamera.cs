@@ -25,6 +25,9 @@ namespace GodArtz.Forge.Play {
         private readonly RenderTexture _preview, _screen;
         private readonly FinishLens _finish = new FinishLens();
         private readonly EdgeLine _edge = new EdgeLine();
+        private readonly BodyOver _over = new BodyOver();
+        /// <summary>Quem posa, para os filtros que valem só no fundo ou só no personagem.</summary>
+        private readonly BodyOver _who = new BodyOver();
         private readonly DepthTap _tap;
         private readonly GlassMark _glass = new GlassMark();
         private readonly LayerSwap _hidden = new LayerSwap(PhotoCamera.HiddenLayer);
@@ -57,6 +60,8 @@ namespace GodArtz.Forge.Play {
             _only = these;
             Touch();
         }
+        /// <summary>Quem sai na foto.</summary>
+        internal IEnumerable<CastMember> Posing => _model.Cast.Where(c => c.Present && (_everyone ? !Hides(c) : c.copy.Session == Who));
         private bool Hides(CastMember c) => _only != null && !_only.Contains(c);
         private object Subject => Group ? _model : (object)Who;
 
@@ -117,6 +122,7 @@ namespace GodArtz.Forge.Play {
             // Sem o brilho da lente: a tela da foto fica no mapa, e a lente de quem joga já passa por ela.
             _screen = new RenderTexture(960, 720, 0, RenderTextureFormat.DefaultHDR) { name = "Forge foto ao vivo" };
             Thumbs = new ThumbSheet(parent);
+            Thumb.Ask = Faces;
             Knobs = new[] {
                 new Knob { name = "Distância", unit = "×", min = 0.4f, max = 3f, normal = 1f, step = 0.05f, get = () => Distance, set = v => Distance = v },
                 new Knob { name = "Altura", unit = "m", min = -1f, max = 1f, normal = 0f, step = 0.01f, get = () => Lift, set = v => Lift = v },
@@ -204,6 +210,8 @@ namespace GodArtz.Forge.Play {
         internal Action<RenderTexture, FinishLens> Minis { get; set; }
         /// <summary>As miniaturas mostram desfoque de fundo.</summary>
         internal bool MinisDeep { get; set; }
+        /// <summary>Elas separam quem posa do fundo.</summary>
+        internal bool MinisMask { get; set; }
         // Até onde é nítido, e quanto leva para desfocar tudo.
         private Vector2 _focus = new Vector2(3f, 1f);
 
@@ -299,6 +307,50 @@ namespace GodArtz.Forge.Play {
                 _tops[who] = top = new HeadTop(who.Avatar.gameObject, head);
             }
             return top.Above(eye);
+        }
+
+        /// <summary>Onde o corpo desta cópia aparece na foto. Null: está atrás da câmera.</summary>
+        internal PopSpots Spots(CastMember c) {
+            var who = c.copy.Session;
+            var animator = who.Rig.animator;
+            if (_reach <= 0f) return null;
+            var eye = who.Body.EyeHeight;
+            _camera.aspect = Aspect;
+            if (!animator.isHuman) return PopSpots.Guess(_camera, c.Body, eye);
+            return PopSpots.Of(_camera, animator.GetBoneTransform, eye, Above(who, animator.GetBoneTransform(HumanBodyBones.Head), eye));
+        }
+
+        private readonly Dictionary<PlaySession, FaceMap> _maps = new Dictionary<PlaySession, FaceMap>();
+        private float _clingAt;
+        private const float ClingRate = 0.05f;
+
+        /// <summary>O rosto de cada um na foto, pelo número da pessoa. Null: fora dela.</summary>
+        internal FaceSpot[] Faces() {
+            var who = Posing.ToArray();
+            if (_reach <= 0f || who.Length == 0) return Array.Empty<FaceSpot>();
+            foreach (var gone in _maps.Keys.Where(k => k.Avatar == null).ToArray()) _maps.Remove(gone);
+            _camera.aspect = Aspect;
+            var all = new FaceSpot[who.Max(c => c.number)];
+            foreach (var c in who) {
+                var s = c.copy.Session;
+                if (!_maps.TryGetValue(s, out var map)) {
+                    var animator = s.Rig.animator;
+                    var head = animator.isHuman ? animator.GetBoneTransform(HumanBodyBones.Head) : null;
+                    // As medidas são do avatar no tamanho original; ele pode ter crescido no teste.
+                    var by = s.Body.EyeHeight / Mathf.Max(0.001f, s.Body.DefaultEyeHeight);
+                    _maps[s] = map = new FaceMap(s.Avatar.transform, head, s.HeadRest, (head != null ? s.EyesFromHead : s.Avatar.ViewPosition) * by, s.Body.EyeHeight, s.Avatar, s.Avatar.customEyeLookSettings);
+                }
+                all[c.number - 1] = map.See(_camera);
+            }
+            return all;
+        }
+
+        /// <summary>Os adesivos acompanham o rosto. Durante uma foto que está sendo gravada eles esperam.</summary>
+        private void Cling() {
+            Thumb.Person = Math.Max(1, _model.Cast.FirstOrDefault(c => c.Present && c.copy.Session == Who)?.number ?? 1);
+            if (_shoot > 0 || Time.unscaledTime < _clingAt || !Thumb.Clings) return;
+            _clingAt = Time.unscaledTime + ClingRate;
+            Thumb.Cling(Faces());
         }
 
         private readonly List<Vector3> _corners = new List<Vector3>();
@@ -400,6 +452,7 @@ namespace GodArtz.Forge.Play {
                 return;
             }
             AvatarTraits.Look(_session);
+            Cling();
             if (Thumb.On) Thumbs.Tick();
             if (_shown != Subject) {
                 if (_wait < 0f) _wait = 0.02f;
@@ -443,6 +496,7 @@ namespace GodArtz.Forge.Play {
             var finish = live ? Finish.Shown : Finish.Now;
             var minis = to == null ? Minis : null;
             var deep = Finish.Deep(finish) || minis != null && MinisDeep;
+            var masked = finish.Masked || minis != null && MinisMask;
             var view = _walk.View.Camera;
             _camera.cullingMask = view.cullingMask & ~(1 << PhotoCamera.HiddenLayer);
             // Você já tem uma camada só sua: tirá-la da foto não custa nada.
@@ -470,9 +524,19 @@ namespace GodArtz.Forge.Play {
                 if (deep) _glass.Begin(_camera, size.width, size.height, _model.Cast.Where(c => c.Present).Select(c => c.prop?.Object));
                 // A foto gravada usa a sombra inteira do projeto.
                 if (live) ShadowReach.Enter(Reach);
+                var wants = Thumb.On ? ThumbSheet.Wants.ToList() : new List<int>();
+                var covers = wants.Count > 0;
+                var people = covers || masked ? _model.Cast.Where(c => c.Present).Select(c => new BodyOver.Person { body = c.copy.Avatar.gameObject, held = new[] { c.prop?.Object, c.item?.Thing } })
+                    .Append(new BodyOver.Person { body = _session.Avatar.gameObject, held = Array.Empty<GameObject>() }).ToList() : null;
+                if (covers) _over.Begin(_camera, size.width, size.height, wants, people, _walk.StudioFront, _walk.StudioAll);
+                if (masked) _who.Begin(_camera, size.width, size.height, new[] { BodyOver.All }, people, _walk.StudioFront, _walk.StudioAll);
                 _camera.Render();
                 if (finish.line > 0) _edge.Measure(_camera, finish);
+                if (covers) _over.Take(_camera, _edge, finish, Studio.Look.bars);
+                if (masked) _who.Take(_camera, _edge, finish, Studio.Look.bars);
             } catch {
+                _over.Clear(_camera);
+                _who.Clear(_camera);
                 _edge.End(_camera);
                 _glass.End(_camera);
                 throw;
@@ -485,6 +549,7 @@ namespace GodArtz.Forge.Play {
             }
             Graphics.Blit(raw, smooth);
             _finish.Glass = _glass.Seen;
+            _finish.Mask = masked ? _who.Of(BodyOver.All) : null;
             if (minis != null) {
                 // Metade e metade de novo, para a miniatura não serrilhar.
                 var half = RenderTexture.GetTemporary(size.width / 2, size.height / 2, 0, format);
@@ -508,8 +573,10 @@ namespace GodArtz.Forge.Play {
             // O mesmo brilho, vinheta e barras que se veem na tela.
             var split = live && Finish.Compare ? 0.5f : 0f;
             if (to != null) Develop(smooth, to, finish, split, true);
-            if (to != null && Thumb.On && Thumb.Pieces.Count > 0) Thumbs.Lay(to);
+            if (to != null && Thumb.On && Thumb.Pieces.Count > 0) Thumbs.Lay(to, _over);
             if (live) Develop(smooth, _screen, finish, split, false);
+            if (live && Thumb.On) Thumbs.Cover(_over);
+            _finish.Mask = null;
             _edge.End(_camera);
             RenderTexture.active = active;
             RenderTexture.ReleaseTemporary(raw);
@@ -521,7 +588,7 @@ namespace GodArtz.Forge.Play {
         /// <param name="whole">Com o acabamento inteiro da lente. A tela do mapa só leva os cantos e as barras: o resto quem põe é a lente de quem joga.</param>
         private void Develop(RenderTexture from, RenderTexture to, PhotoFinish finish, float split, bool whole) {
             RenderTexture Between() => RenderTexture.GetTemporary(from.width, from.height, 0, RenderTextureFormat.DefaultHDR);
-            var step = finish.Colors || split > 0f ? Between() : to;
+            var step = finish.Colors || split > 0f || finish.Stacked ? Between() : to;
             var lens = LabLens.ForPhoto;
             // A linha entra depois da lente, para a cor escolhida sair exata, e antes do filtro, que vale para a foto inteira.
             var plain = finish.line > 0 ? Between() : step;
@@ -531,7 +598,7 @@ namespace GodArtz.Forge.Play {
                 RenderTexture.ReleaseTemporary(plain);
             }
             if (step == to) return;
-            _finish.Color(step, to, finish, split);
+            _finish.Rest(step, to, finish, split, Studio.Look.bars);
             RenderTexture.ReleaseTemporary(step);
         }
 
@@ -542,6 +609,7 @@ namespace GodArtz.Forge.Play {
             if (!Studio.Inside) { _walk.Tell("Entre no estúdio para tirar a foto"); return; }
             if (_reach <= 0f || _shoot > 0) return;
             if (!Inside(Folder)) { Fail("A pasta precisa ficar dentro de Assets"); return; }
+            if (Thumb.Clings) Thumb.Cling(Faces());
             _shoot = 4;
             _late = 60;
             // A imagem das peças é refeita no tamanho da foto, para o texto sair nítido.
@@ -598,8 +666,12 @@ namespace GodArtz.Forge.Play {
             Minis = null;
             _finish.Dispose();
             _edge.Dispose();
+            _over.Dispose();
+            _who.Dispose();
             _glass.Dispose();
+            if (Thumb.Ask == Faces) Thumb.Ask = null;
             Thumbs.Dispose();
+            ThumbPictures.Forget();
             ThumbView.Forget();
             _screen.Release();
             Object.Destroy(_screen);

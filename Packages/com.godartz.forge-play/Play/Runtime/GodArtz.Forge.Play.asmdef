@@ -1,7 +1,7 @@
 {
     "name": "GodArtz.Forge.Play",
     "rootNamespace": "GodArtz.Forge.Play",
-    "references": [ "VRC.SDKBase", "VRC.SDK3A", "AudioLink" ],
+    "references": [ "VRC.SDKBase", "VRC.SDK3A", "Unity.Mathematics", "AudioLink" ],
     "includePlatforms": [],
     "excludePlatforms": [],
     "autoReferenced": false,

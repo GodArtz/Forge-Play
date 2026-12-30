@@ -46,6 +46,26 @@ namespace GodArtz.Forge.Play {
             }
         }
 
+        private Material _cutter;
+        private IEnumerable<int> _asked;
+
+        /// <summary>O mesmo, e o recorte do que passa por cima de uma peça, para montar o quadro em camadas.</summary>
+        internal PopSpots[] Miniature(StillShot s, RenderTexture to, RenderTexture cut, int want) {
+            if (!Alive) return new PopSpots[0];
+            if (_cutter == null) _cutter = new Material(Shader.Find("Hidden/GodArtz/Forge/ThumbLay")) { hideFlags = HideFlags.HideAndDontSave };
+            var over = new BodyOver();
+            try {
+                (_covers, _asked) = (over, new[] { want });
+                Miniature(s, to);
+                _cutter.SetTexture("_Mask", over.Of(want) is { } m ? m : (Texture)Texture2D.blackTexture);
+                Graphics.Blit(to, cut, _cutter, 4);
+            } finally {
+                (_covers, _asked) = (null, null);
+                over.Dispose();
+            }
+            return Spots(s);
+        }
+
         /// <summary>Todos e a câmera de volta ao que a foto grande mostra.</summary>
         public void Settle(StillShot s) {
             if (!Alive) return;

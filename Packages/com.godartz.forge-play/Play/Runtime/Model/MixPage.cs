@@ -26,7 +26,7 @@ namespace GodArtz.Forge.Play {
             var x = Side;
             for (var i = 0; i < _tabs.Length; i++) {
                 var k = i;
-                page.Button(_root, ref x, PhotoMix.Groups[i].name, PhotoMix.Groups[i].note, () => Open(k), 8f, 216f, 66f, 28f, () => _tab == k);
+                page.Button(_root, ref x, PhotoMix.Groups[i].name, PhotoMix.Groups[i].note, () => Open(k), 8f, (900f - 12f * (_tabs.Length - 1)) / _tabs.Length, 66f, 24f, () => _tab == k);
                 x -= 8f;
                 _tabs[i] = WallPage.Area(_root, 0f, 0f, 980f, Top + Rows * (Tall + Gap), Color.clear);
             }
@@ -48,10 +48,13 @@ namespace GodArtz.Forge.Play {
             }
             const float under = Top + Rows * (Tall + Gap) + 2f;
             x = Side;
-            page.Button(_root, ref x, "Gerar outro", "Outra versão do preset em uso: pose, ângulo, luz, cores e moldura mudam, e o tema fica. Desfazer volta à anterior", model.Reroll, under, 330f, 70f, 30f);
+            page.Button(_root, ref x, "Gerar outro", "Outra versão do preset em uso: pose, ângulo, luz, cores e moldura mudam, e o tema fica. Desfazer volta à anterior", model.Reroll, under, 200f, 70f, 28f);
             page.Last.why = () => model.Mix != null ? null : "Escolha um preset primeiro";
             x -= 8f;
-            page.Button(_root, ref x, "Voltar como estava", "Desfaz o preset: pose, rosto, câmera, fundo e moldura de antes dele", model.BackFromMix, under, 360f, 70f, 28f);
+            page.Button(_root, ref x, "Me surpreenda", "Sorteia uma foto inteira. As peças que você travou ou arrastou ficam, e o que está desligado em O preset muda também. Desfazer volta à anterior", model.Lucky, under, 248f, 70f, 28f);
+            page.Last.why = () => model.Human ? null : "As poses são para avatar humanoide";
+            x -= 8f;
+            page.Button(_root, ref x, "Voltar como estava", "Desfaz o preset: pose, rosto, câmera, fundo e moldura de antes dele", model.BackFromMix, under, 278f, 70f, 26f);
             page.Last.why = () => model.HasBefore ? null : "Nenhum preset em uso";
             x = 796f;
             page.Button(_root, ref x, "▲", "Presets de cima. A roda também rola", () => Slide(-1), under, 66f, 70f, 28f);
@@ -96,7 +99,7 @@ namespace GodArtz.Forge.Play {
             var next = _model.Human ? System.Array.IndexOf(_drawn, false, From, PhotoMix.Groups[_tab].mixes.Length) : -1;
             if (next >= 0) {
                 PoseSketch.Fill(_shots[next], PhotoMix.All[next], _model.Sculptor);
-                var frame = ThumbModels.All.First(t => t.name == PhotoMix.All[next].thumb).build();
+                var frame = ThumbPops.Build(PhotoMix.All[next].thumb);
                 foreach (var p in frame) if (p.id == "nome") p.text = AvatarTraits.Name;
                 ThumbView.Mini(_shots[next], frame.FindAll(p => p.kind != ThumbKind.Badge), Card - 20f);
                 _drawn[next] = true;

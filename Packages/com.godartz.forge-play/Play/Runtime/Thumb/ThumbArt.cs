@@ -22,20 +22,30 @@ namespace GodArtz.Forge.Play {
     /// <summary>
     /// Os desenhos do editor de thumbnail, todos feitos por conta: nenhuma imagem de fora, e nítidos em qualquer tamanho.
     /// </summary>
-    internal static class ThumbArt {
+    internal static partial class ThumbArt {
         public const float Wide = 1600f, High = 1200f;
 
-        public static readonly string[] Frames = { "Linha", "Dupla", "Cantos", "Arredondada", "Instantânea", "Cyber", "Neon", "Filme", "Fofa", "Diagonal", "Pixel", "Arco" };
+        public static readonly string[] Frames = { "Linha", "Dupla", "Cantos", "Arredondada", "Instantânea", "Cyber", "Neon", "Filme", "Fofa", "Diagonal", "Pixel", "Arco", "Janela", "Barras pretas", "Porta-retrato", "Quadrinho" };
+        /// <summary>Nas molduras de Janela em diante, quanto da largura e da altura fica fora do vão; e o pé do Porta-retrato.</summary>
+        internal const float Sill = 0.125f, HeldFoot = 150f;
+
+        /// <summary>O vão da moldura, onde se clica na foto e não nela. Null: as que são só uma linha na beirada.</summary>
+        internal static Rect? Hole(int style, float w, float h, float s) =>
+            style == 14 ? new Rect(46f * s, 46f * s, w - 92f * s, h - (46f + HeldFoot) * s) : style == 13 ? new Rect(-w, h * Sill, w * 3f, h * (1f - Sill * 2f)) : style == 12 || style == 15 ? new Rect(w * Sill, h * Sill, w * (1f - Sill * 2f), h * (1f - Sill * 2f)) : (Rect?)null;
         public static readonly string[] Bands = { "Faixa", "Inclinada", "Fita", "Fumê baixo", "Fumê alto", "Fumê esq.", "Fumê dir.", "Caixa", "Rasgada", "Setas", "Pincel", "Etiqueta" };
         public static readonly string[] Shapes = { "Círculo", "Anel", "Quadrado", "Triângulo", "Losango", "Hexágono", "Estrela", "Coração", "Raio", "Lua", "Cruz", "Linha" };
         public static readonly string[] Stickers = { "Brilho", "Brilhos", "Corações", "Pata", "Coroa", "Nuvem", "Fogo", "Nota", "Flor", "Balão", "Lacre", "Caveira" };
         public static readonly string[] Marks = { "Seta", "Seta curva", "Círculo à mão", "Sublinhado", "Errado", "Certo", "Mira", "Marca-texto", "Colchetes", "Ação" };
 
-        public static string[] Names(ThumbKind kind) => kind == ThumbKind.Frame ? Frames : kind == ThumbKind.Band ? Bands : kind == ThumbKind.Shape ? Shapes : kind == ThumbKind.Sticker ? Stickers : Marks;
+        public static string[] Names(ThumbKind kind) => kind == ThumbKind.Frame ? Frames : kind == ThumbKind.Band ? Bands : kind == ThumbKind.Shape ? Shapes : kind == ThumbKind.Sticker ? Stickers : kind == ThumbKind.Face ? ThumbFaces.Names : kind == ThumbKind.Picture ? Pictures : Marks;
+        private static readonly string[] Pictures = { "Imagem" };
 
         /// <summary>O tamanho de uma peça nova, em unidades da foto de 1600 × 1200.</summary>
+        public static Vector2 SizeOf(ThumbPiece p) => p.kind == ThumbKind.Picture ? ThumbPictures.SizeOf(p.id) : SizeOf(p.kind, p.style);
+
         public static Vector2 SizeOf(ThumbKind kind, int style) {
             switch (kind) {
+                case ThumbKind.Face: return new Vector2(ThumbFaces.Of(style).wide, ThumbFaces.Of(style).tall);
                 case ThumbKind.Frame: return new Vector2(Wide, High);
                 case ThumbKind.Band: return style == 3 || style == 4 ? new Vector2(Wide, 520f) : style == 5 || style == 6 ? new Vector2(640f, High) : style == 7 ? new Vector2(720f, 260f) : style == 9 ? new Vector2(520f, 120f) : style == 11 ? new Vector2(760f, 200f) : new Vector2(1000f, 170f);
                 case ThumbKind.Shape: return style == 11 ? new Vector2(700f, 24f) : new Vector2(300f, 300f);
@@ -97,6 +107,8 @@ namespace GodArtz.Forge.Play {
                 case ThumbKind.Band: return Band(style, w, h);
                 case ThumbKind.Shape: return Shape(style, w, h);
                 case ThumbKind.Sticker: return Sticker(style, w, h);
+                case ThumbKind.Face: return Face(style, w, h);
+                case ThumbKind.Picture: return new List<ThumbInk>();
                 default: return Mark(style, w, h);
             }
         }
@@ -179,6 +191,28 @@ namespace GodArtz.Forge.Play {
                     var arch = new[] { new Vector2(t, h - t) }.Concat(Curve(48, u => new Vector2(w * 0.5f - Mathf.Cos(u * Mathf.PI) * (w * 0.5f - t), h * 0.42f - Mathf.Sin(u * Mathf.PI) * (h * 0.42f - t)), false)).Concat(new[] { new Vector2(w - t, h - t) }).ToArray();
                     all.Add(Fill(0, outer, arch));
                     all.Add(Line(1, 7f * s, arch));
+                    break;
+                }
+                case 12:
+                case 13: {
+                    // O preto vai além da folha: o vão pode mudar de lugar e de tamanho sem aparecer a beirada.
+                    var o = Hole(style, w, h, s).Value;
+                    all.Add(Fill(0, Box(-w * 2f, -h * 2f, w * 5f, h * 5f), Box(o.x, o.y, o.width, o.height)));
+                    all.Add(Line(1, 7f * s, Box(o.x, o.y, o.width, o.height)));
+                    break;
+                }
+                case 14: {
+                    var o = Hole(style, w, h, s).Value;
+                    all.Add(Fill(0, Soft(0f, 0f, w, h, 18f * s), Box(o.x, o.y, o.width, o.height)));
+                    all.Add(Line(1, 5f * s, Box(o.x, o.y, o.width, o.height)));
+                    break;
+                }
+                case 15: {
+                    var o = Hole(style, w, h, s).Value;
+                    float x = o.width * 0.035f, y = o.height * 0.03f;
+                    var cut = new[] { new Vector2(o.xMin + x, o.yMin), new Vector2(o.xMax, o.yMin + y), new Vector2(o.xMax - x, o.yMax), new Vector2(o.xMin, o.yMax - y) };
+                    all.Add(Fill(0, Box(-w * 2f, -h * 2f, w * 5f, h * 5f), cut));
+                    all.Add(Line(1, 16f * s, cut));
                     break;
                 }
                 default: {
@@ -435,8 +469,32 @@ namespace GodArtz.Forge.Play {
 
         private static Rect Bounds(Vector2[] line) => Rect.MinMaxRect(line.Min(v => v.x), line.Min(v => v.y), line.Max(v => v.x), line.Max(v => v.y));
 
+        /// <summary>Do meio para a beirada, no formato do contorno: cheio até um terço, e some sem linha.</summary>
+        private static void Glow(MeshGenerationContext to, Vector2[] line, Vector2 middle, Color color) {
+            const int rings = 14;
+            var n = line.Length;
+            var mesh = to.Allocate(n * rings + 1, n * 3 + n * (rings - 1) * 6);
+            mesh.SetNextVertex(new Vertex { position = new Vector3(middle.x, middle.y, Vertex.nearZ), tint = color });
+            for (var k = 1; k <= rings; k++) {
+                var t = k / (float)rings;
+                var c = color;
+                c.a *= 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.15f, 1f, t));
+                foreach (var v in line) { var p = Vector2.Lerp(middle, v, t); mesh.SetNextVertex(new Vertex { position = new Vector3(p.x, p.y, Vertex.nearZ), tint = c }); }
+            }
+            // O Unity só mostra o lado em que os pontos giram com o relógio.
+            var area = 0f;
+            for (var i = 0; i < n; i++) { Vector2 a = line[i], b = line[(i + 1) % n]; area += a.x * b.y - b.x * a.y; }
+            void Tri(int a, int b, int c) { mesh.SetNextIndex((ushort)a); mesh.SetNextIndex((ushort)(area > 0f ? b : c)); mesh.SetNextIndex((ushort)(area > 0f ? c : b)); }
+            for (var i = 0; i < n; i++) {
+                var j = (i + 1) % n;
+                Tri(0, 1 + i, 1 + j);
+                for (var k = 0; k < rings - 1; k++) { int a = 1 + k * n; Tri(a + i, a + n + i, a + j); Tri(a + j, a + n + i, a + n + j); }
+            }
+        }
+
         private static void Fade(MeshGenerationContext to, ThumbInk ink, Color color) {
             var r = Bounds(ink.lines[0]);
+            if (ink.fade == 5) { Glow(to, ink.lines[0], r.center, color); return; }
             const int steps = 48;
             var mesh = to.Allocate((steps + 1) * 2, steps * 6);
             for (var i = 0; i <= steps; i++) {

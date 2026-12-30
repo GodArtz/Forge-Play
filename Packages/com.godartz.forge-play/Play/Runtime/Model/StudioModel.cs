@@ -71,7 +71,15 @@ namespace GodArtz.Forge.Play {
 
         public bool Paused { get => _now.paused; set => _now.paused = value; }
         public float Speed { get => _now.speed; set => _now.speed = value; }
-        public bool Blinks { get => _now.blinks; set => _now.blinks = value; }
+        private const string BlinkKey = "GodArtz.Forge.Play.StudioBlink";
+        /// <summary>Vale para todas as cópias, também as que vierem, e fica guardado: desligado numa, a do lado não continua piscando.</summary>
+        public bool Blinks {
+            get => PlayerPrefs.GetInt(BlinkKey, 1) != 0;
+            set {
+                PlayerPrefs.SetInt(BlinkKey, value ? 1 : 0);
+                foreach (var c in _cast) c.Stir();
+            }
+        }
         public ModelGaze Gaze { get => _now.gaze; set => _now.gaze = value; }
         public Vector2 Look { get => _now.look; set => _now.look = value; }
         /// <summary>Quanto a cabeça vai junto com o olhar.</summary>
@@ -145,8 +153,8 @@ namespace GodArtz.Forge.Play {
         private Transform Body => Copy.Avatar.transform;
 
         public Vector3 At {
-            get => Quaternion.Inverse(Front) * (Body.position - _middle());
-            private set { Body.position = _middle() + Front * value; Camera.Regroup(); }
+            get => Local(Body.position);
+            private set { Body.position = World(value); Camera.Regroup(); }
         }
 
         public float Turn {
@@ -178,7 +186,7 @@ namespace GodArtz.Forge.Play {
             var first = _cast.Count == 0;
             var hadMenu = HasMenu;
             _now.Stir();
-            if (!first) _now = new CastMember(this) { gaze = _now.gaze, blinks = _now.blinks, follow = _now.follow, look = _now.look };
+            if (!first) _now = new CastMember(this) { gaze = _now.gaze, follow = _now.follow, look = _now.look };
             _now.number = number;
             _now.Arrive(made, _session);
             _cast.Add(_now);
@@ -391,7 +399,13 @@ namespace GodArtz.Forge.Play {
             if (Move != null) Apply();
         }
 
-        private Vector3 World(Vector3 at) => _middle() + Front * at;
+        /// <summary>Em cima da plataforma os pés ficam no alto dela, e não dentro.</summary>
+        private static float Rise(Vector3 at) => new Vector2(at.x, at.z).magnitude < StudioSet.DiscRadius ? StudioSet.DiscTall : 0f;
+        private Vector3 World(Vector3 at) => _middle() + Front * at + Vector3.up * Rise(at);
+        private Vector3 Local(Vector3 to) {
+            var at = Quaternion.Inverse(Front) * (to - _middle());
+            return at - Vector3.up * Rise(at);
+        }
         private static float Flat(Vector3 v) => new Vector2(v.x, v.z).magnitude;
 
         /// <summary>Quem anda sai de dentro das cópias.</summary>
@@ -610,7 +624,7 @@ namespace GodArtz.Forge.Play {
         /// <summary>Para o lugar em que o usuário está, virada como ele; ele fica ao lado.</summary>
         public void Bring() {
             if (!Present) return;
-            var goal = Quaternion.Inverse(Front) * (_walk.Body.Position - _middle());
+            var goal = Local(_walk.Body.Position);
             At = new Vector3(Mathf.Clamp(goal.x, Place[0].min, Place[0].max), Mathf.Clamp(goal.y, 0f, Place[2].max), Mathf.Clamp(goal.z, Place[1].min, Place[1].max));
             Body.rotation = Quaternion.Euler(0f, _walk.View.Yaw, 0f);
             _walk.MakeWay(Body.position);
@@ -653,6 +667,7 @@ namespace GodArtz.Forge.Play {
             Resize();
             _painter?.Tick();
             Develop(dt);
+            Flow(dt);
             Shelters();
             Camera.Tick(dt);
         }

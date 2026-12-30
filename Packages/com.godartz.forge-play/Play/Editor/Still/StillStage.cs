@@ -33,6 +33,11 @@ namespace GodArtz.Forge.Play {
         private readonly Material _sky, _lens;
         private readonly FinishLens _finish = new FinishLens();
         private readonly EdgeLine _edge = new EdgeLine();
+        /// <summary>Onde o corpo passa por cima das peças: na foto da tela e na que está sendo gravada.</summary>
+        private readonly BodyOver _over = new BodyOver(), _overFile = new BodyOver();
+        private BodyOver _covers;
+        /// <summary>Quem posa, para os filtros que valem só no fundo ou só no personagem.</summary>
+        private readonly BodyOver _who = new BodyOver();
         private readonly DepthTap _tap;
         private readonly GlassMark _glass = new GlassMark();
         private readonly Light _sun;
@@ -511,6 +516,33 @@ namespace GodArtz.Forge.Play {
             _focus = new Vector2(away + deep + _eye * 0.4f, _eye * 1.4f);
         }
 
+        /// <summary>Onde cada pessoa aparece nesta foto, para as peças 2D encostarem nela.</summary>
+        internal PopSpots[] Spots(StillShot s) {
+            if (!Alive) return new PopSpots[0];
+            Seat(s);
+            Aim(s);
+            Look(s);
+            Aim(s);
+            _camera.aspect = Aspect;
+            return _sitters.Take(People).Where(c => !c.Hidden).Select(c => c.Human ? PopSpots.Of(_camera, c.BoneOf, _eye, c.Above) : PopSpots.Guess(_camera, c.Body, _eye)).Where(p => p != null).ToArray();
+        }
+
+        /// <summary>O rosto de cada um nesta foto, na ordem das pessoas. Null: escondida ou atrás da câmera.</summary>
+        internal FaceSpot[] Faces(StillShot s) {
+            if (!Alive) return new FaceSpot[0];
+            Seat(s);
+            if (!Still) Aim(s);
+            Look(s);
+            if (!Still) Aim(s);
+            return Seen();
+        }
+
+        private FaceSpot[] _faces;
+        private FaceSpot[] Seen() {
+            _camera.aspect = Aspect;
+            return _sitters.Take(People).Select(c => c.Hidden ? null : c.Map.See(_camera)).ToArray();
+        }
+
         /// <summary>A câmera não se mexe enquanto um osso é arrastado.</summary>
         public bool Still { get; set; }
 
@@ -692,7 +724,9 @@ namespace GodArtz.Forge.Play {
         /// <param name="file">É a foto que vai ser gravada: sem linhas nem seleção.</param>
         public void Draw(StillShot s, RenderTexture to, bool file = false) {
             if (!Alive) return;
-            Picture(s, to);
+            _covers = s.thumbOn && Thumb.Lent && ThumbSheet.Wants.Any() ? file ? _overFile : _over : null;
+            try { Picture(s, to); } finally { _covers = null; }
+            _faces = Thumb.Lent && Thumb.Clings ? Seen() : null;
             if (!file) {
                 if (_bare == null || _bare.width != to.width || _bare.height != to.height) {
                     if (_bare != null) Object.DestroyImmediate(_bare);
@@ -706,6 +740,8 @@ namespace GodArtz.Forge.Play {
         /// <summary>Só as peças da moldura mudaram: a foto de baixo é a mesma. Falso quando ela ainda não existe.</summary>
         public bool Again(StillShot s, RenderTexture to) {
             if (!Alive || _bare == null || _bare.width != to.width || _bare.height != to.height) return false;
+            // Uma peça passou para trás do corpo: falta saber onde ele está.
+            if (s.thumbOn && Thumb.Lent && !_over.Fits(ThumbSheet.Wants, to.width, to.height)) return false;
             Graphics.CopyTexture(_bare, to);
             Lay(s, to, false);
             return true;
@@ -713,10 +749,12 @@ namespace GodArtz.Forge.Play {
 
         private void Lay(StillShot s, RenderTexture to, bool file) {
             if (!s.thumbOn || !Thumb.Lent) return;
+            // Os adesivos vão para onde o rosto está nesta foto.
+            if (Thumb.Clings) Thumb.Cling(_faces ??= Faces(s));
             var active = RenderTexture.active;
             try {
                 Laid = file ? Sheet.Now(to.width, to.height) : Sheet.Now();
-                if (Laid) Sheet.Lay(to);
+                if (Laid) Sheet.Lay(to, file ? _overFile : _over);
             } finally {
                 if (file) Sheet.Release();
                 RenderTexture.active = active;
@@ -739,6 +777,7 @@ namespace GodArtz.Forge.Play {
             // As luzes e o céu são os desta cena; os da sua voltam logo depois.
             if (!Unsupported.SetOverrideLightingSettings(_scene)) return;
             var deep = Finish.Deep(s.finish);
+            var masked = s.finish.Masked;
             var format = deep ? RenderTextureFormat.ARGBHalf : RenderTextureFormat.DefaultHDR;
             var raw = RenderTexture.GetTemporary(new RenderTextureDescriptor(to.width, to.height, format, 24) { msaaSamples = to.width * to.height > 3840 * 2160 ? 2 : 4 });
             var smooth = RenderTexture.GetTemporary(to.width, to.height, 0, format);
@@ -759,9 +798,16 @@ namespace GodArtz.Forge.Play {
                 StudioArt.Straight(true);
                 if (s.finish.line > 0) _edge.Begin(_camera, to.width, to.height, _sitters.Take(People).Where(c => !c.Hidden).SelectMany(c => new[] { c.Body.gameObject, c.Seal?.Object, c.Item?.Thing }), new[] { Set.Front });
                 if (deep) _glass.Begin(_camera, to.width, to.height, _sitters.Take(People).Where(c => !c.Hidden).Select(c => c.Seal?.Object));
+                var people = _covers != null || masked ? _sitters.Take(People).Where(c => !c.Hidden).Select(c => new BodyOver.Person { body = c.Body.gameObject, held = new[] { c.Seal?.Object, c.Item?.Thing } }).ToList() : null;
+                _covers?.Begin(_camera, to.width, to.height, _asked ?? ThumbSheet.Wants, people, Set.Front, Set.All);
+                if (masked) _who.Begin(_camera, to.width, to.height, new[] { BodyOver.All }, people, Set.Front, Set.All);
                 _camera.Render();
                 if (s.finish.line > 0) _edge.Measure(_camera, s.finish);
+                _covers?.Take(_camera, _edge, s.finish, s.look.bars);
+                if (masked) _who.Take(_camera, _edge, s.finish, s.look.bars);
             } catch {
+                _covers?.Clear(_camera);
+                _who.Clear(_camera);
                 _edge.End(_camera);
                 _glass.End(_camera);
                 throw;
@@ -793,7 +839,7 @@ namespace GodArtz.Forge.Play {
             _lens.SetFloat("_Saturation", 1f);
             _lens.SetFloat("_Heat", 0f);
             _lens.SetFloat("_Bloom", s.look.bloom / 5f * 2f);
-            var step = s.finish.Colors ? RenderTexture.GetTemporary(to.width, to.height, 0, RenderTextureFormat.DefaultHDR) : to;
+            var step = s.finish.Colors || s.finish.Stacked ? RenderTexture.GetTemporary(to.width, to.height, 0, RenderTextureFormat.DefaultHDR) : to;
             // A linha entra depois da lente, para a cor escolhida sair exata, e antes do filtro, que vale para a foto inteira.
             var plain = s.finish.line > 0 ? RenderTexture.GetTemporary(to.width, to.height, 0, RenderTextureFormat.DefaultHDR) : step;
             LabLens.Grade(_lens, smooth, plain, steps);
@@ -803,7 +849,9 @@ namespace GodArtz.Forge.Play {
             }
             _edge.End(_camera);
             if (step != to) {
-                _finish.Color(step, to, s.finish, 0f);
+                _finish.Mask = masked ? _who.Of(BodyOver.All) : null;
+                _finish.Rest(step, to, s.finish, 0f, s.look.bars);
+                _finish.Mask = null;
                 RenderTexture.ReleaseTemporary(step);
             }
             RenderTexture.ReleaseTemporary(smooth);
@@ -843,8 +891,12 @@ namespace GodArtz.Forge.Play {
             _from.Clear();
             _set?.Dispose();
             _spare?.Dispose();
+            if (_cutter != null) Object.DestroyImmediate(_cutter);
             _finish.Dispose();
+            _who.Dispose();
             _edge.Dispose();
+            _over.Dispose();
+            _overFile.Dispose();
             _glass.Dispose();
             if (_bare != null) Object.DestroyImmediate(_bare);
             if (_skied && !Application.isPlaying) Skies.Release();

@@ -23,9 +23,12 @@ namespace GodArtz.Forge.Play {
             public Action<VisualElement> sketch;
             public StillStage of;
             public Hash128 key;
+            /// <summary>A moldura do 3D interativo, montada em camadas com o corpo no meio. Vazio: só a foto.</summary>
+            public string pop = "";
+            public VisualElement layers;
         }
 
-        private sealed class Kept { public RenderTexture image; public int used; }
+        private sealed class Kept { public RenderTexture image, cut; public int used; public PopSpots[] who; }
 
         private readonly List<Mini> _live = new List<Mini>();
         private readonly Dictionary<Hash128, Kept> _minis = new Dictionary<Hash128, Kept>();
@@ -110,12 +113,12 @@ namespace GodArtz.Forge.Play {
             return s;
         }
 
-        private void Watch(Button b, Func<(StillShot, int)> make) {
+        private void Watch(Button b, Func<(StillShot, int)> make, string pop = "") {
             var art = b.Q(null, "forge-pick-art");
             var image = new Image { scaleMode = ScaleMode.ScaleAndCrop, pickingMode = PickingMode.Ignore };
             image.style.flexGrow = 1f;
             art.Add(image);
-            _live.Add(new Mini { page = _building, art = art, image = image, make = make });
+            _live.Add(new Mini { page = _building, art = art, image = image, make = make, pop = ThumbPops.Named(pop) != null ? pop : "" });
         }
 
         /// <summary>Um desenho com o corpo do avatar, feito quando aparece.</summary>
@@ -213,15 +216,17 @@ namespace GodArtz.Forge.Play {
                         drew = any = true;
                     } else {
                         var (shot, only) = l.make();
-                        var key = Hash128.Compute(only + JsonUtility.ToJson(shot));
+                        var key = Hash128.Compute(l.pop + only + JsonUtility.ToJson(shot));
                         if (!_minis.TryGetValue(key, out var kept) || kept.image == null) {
                             _minis[key] = kept = new Kept { image = Room() };
-                            _stage.Miniature(shot, kept.image, only);
+                            if (l.pop == "") _stage.Miniature(shot, kept.image, only);
+                            else kept.who = _stage.Miniature(shot, kept.image, kept.cut = Blank(), ThumbPops.Build(l.pop).First(p => p.over != 0).over);
                             drew = true;
                         }
                         kept.used = ++_used;
                         (l.key, l.image.image) = (key, kept.image);
                         l.image.MarkDirtyRepaint();
+                        if (l.pop != "") Layers(l, kept, shot.look);
                         any = true;
                     }
                     if (EditorApplication.timeSinceStartup - start > 0.025) break;
@@ -240,15 +245,50 @@ namespace GodArtz.Forge.Play {
             if (_minis.Count >= MostMinis) {
                 var old = _minis.OrderBy(m => m.Value.used).First();
                 _minis.Remove(old.Key);
-                foreach (var l in _live) if (l.image != null && l.key == old.Key) (l.image.image, l.age, l.key) = (null, -1, default);
+                if (old.Value.cut != null) DestroyImmediate(old.Value.cut);
+                foreach (var l in _live) if (l.image != null && l.key == old.Key) {
+                    (l.image.image, l.age, l.key) = (null, -1, default);
+                    l.layers?.RemoveFromHierarchy();
+                }
                 if (old.Value.image != null) return old.Value.image;
             }
+            return Blank();
+        }
+
+        /// <summary>O que fica atrás do corpo, o corpo recortado e o que fica na frente dele, por cima da foto pequena.</summary>
+        private static void Layers(Mini l, Kept kept, StudioLook look) {
+            l.layers?.RemoveFromHierarchy();
+            l.layers = new VisualElement { pickingMode = PickingMode.Ignore };
+            l.layers.StretchToParentSize();
+            l.layers.style.overflow = Overflow.Hidden;
+            l.art.Add(l.layers);
+            var parts = StudioModel.Frame(l.pop, look).ToArray();
+            foreach (var p in parts) if (p.id == "nome") p.text = AvatarTraits.Name;
+            ThumbPops.Named(l.pop).Fit(parts, kept.who);
+            // A foto enche o quadro e sobra em cima e embaixo, ou dos lados: as camadas sobram igual.
+            var r = l.art.contentRect;
+            var wide = Mathf.Max(r.width, r.height * 4f / 3f);
+            var box = new VisualElement { pickingMode = PickingMode.Ignore };
+            box.style.position = Position.Absolute;
+            (box.style.width, box.style.height, box.style.left, box.style.top) = (wide, wide * 0.75f, (r.width - wide) * 0.5f, (r.height - wide * 0.75f) * 0.5f);
+            l.layers.Add(box);
+            ThumbView.Mini(box, parts.Where(p => p.over != 0), wide);
+            var body = new Image { image = kept.cut, scaleMode = ScaleMode.StretchToFill, pickingMode = PickingMode.Ignore };
+            body.StretchToParentSize();
+            box.Add(body);
+            ThumbView.Mini(box, parts.Where(p => p.over == 0), wide);
+        }
+
+        private static RenderTexture Blank() {
             return new RenderTexture(StillStage.SmallWide, StillStage.SmallHigh, 0, RenderTextureFormat.ARGB32) { hideFlags = HideFlags.HideAndDontSave, name = "Forge miniatura" };
         }
 
         private void Unmini() {
             _peek = default;
-            foreach (var m in _minis.Values) if (m.image != null) DestroyImmediate(m.image);
+            foreach (var m in _minis.Values) {
+                if (m.image != null) DestroyImmediate(m.image);
+                if (m.cut != null) DestroyImmediate(m.cut);
+            }
             _minis.Clear();
             foreach (var l in _live) {
                 (l.age, l.of, l.key) = (-1, null, default);
@@ -262,6 +302,10 @@ namespace GodArtz.Forge.Play {
         private void People(VisualElement e, PhotoMix m) {
             var first = _stage.Sitters[0];
             if (first.Human) PoseSketch.Fill(e, m, first.Sculptor); else Sign(Glyph.Person)(e);
+            if (ThumbPops.Named(m.thumb) == null) return;
+            var frame = ThumbPops.Build(m.thumb);
+            foreach (var p in frame) if (p.id == "nome") p.text = AvatarTraits.Name;
+            ThumbView.Mini(e, frame, e.contentRect.width);
         }
 
         private static Action<VisualElement> Sign(Glyph glyph) => e => {

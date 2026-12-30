@@ -42,7 +42,7 @@ namespace GodArtz.Forge.Play {
         public readonly List<StudioModel.Shape> shapes = new List<StudioModel.Shape>();
         /// <summary>A pose do Forge vista no espelho.</summary>
         public bool flip;
-        public bool paused, blinks = true;
+        public bool paused;
         public float speed = 1f, follow = 0.35f, cardAmount = 1f;
         public ModelGaze gaze = ModelGaze.Camera;
         public Vector2 look;
@@ -188,7 +188,7 @@ namespace GodArtz.Forge.Play {
         internal void Drive(float dt) {
             if (rig == null) return;
             var eyes = copy.Session.Eyes;
-            eyes.NoBlink = !blinks || !_cast.Editing(this) || _cast.Camera.Shooting || card != null && card.face[FaceKeys.Find("EyeClosedLeft")[0]] > 0.3f;
+            eyes.NoBlink = !_cast.Blinks || !_cast.Editing(this) || _cast.Camera.Shooting || card != null && card.face[FaceKeys.Find("EyeClosedLeft")[0]] > 0.3f;
             // O Face Tracking só é ligado quando há o que mostrar: sem ele o avatar pisca e olha pelo Eye Look dele.
             if (card != null && !rig.Active && rig.Any) {
                 rig.Begin();

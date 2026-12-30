@@ -80,7 +80,8 @@ namespace GodArtz.Forge.Play {
                 p.x = Mathf.Min(p.x + 60f, 1560f);
                 p.y = Mathf.Min(p.y + 60f, 1160f);
                 if (p.kind == ThumbKind.Text) p.id = "";
-                (p.mine, p.locked) = (true, false);
+                (p.mine, p.locked, p.auto, p.put) = (true, false, false, true);
+                Moved(p);
                 p.stamp = ++_count;
                 _pieces.Add(p);
                 made.Add(p);
@@ -97,7 +98,7 @@ namespace GodArtz.Forge.Play {
             if (all.Count == 0) return;
             if (way > 0) all.Reverse();
             // A que já está na ponta fica, e as outras do grupo se juntam a ela.
-            bool Free(ThumbPiece p) { var to = _pieces.IndexOf(p) + way; return to >= 0 && to < _pieces.Count && !IsChosen(_pieces[to]); }
+            bool Free(ThumbPiece p) { var to = _pieces.IndexOf(p) + way; return to >= 0 && to < _pieces.Count && !IsChosen(_pieces[to]) && Behind(_pieces[to]) == Behind(p); }
             if (!all.Any(Free)) return;
             Before(null);
             foreach (var p in all) {
@@ -122,7 +123,7 @@ namespace GodArtz.Forge.Play {
 
         /// <summary>A escolhida vai para este tamanho, e o grupo cresce na mesma proporção, cada uma no seu lugar.</summary>
         private static void Resize(float to) {
-            var by = Limit(to / Mathf.Max(0.01f, _selected.size), Chosen.Select(p => p.size));
+            var by = Limit(to / Mathf.Max(0.01f, Scaled(_selected)), Chosen.Select(Scaled));
             if (!Mathf.Approximately(by, 1f)) Edit("Tamanho", p => p.size = Mathf.Clamp(p.size * by, MinSize, MaxSize));
         }
 
@@ -140,7 +141,9 @@ namespace GodArtz.Forge.Play {
             if (high < 1f || to.Count == 0 || to.Values.Any(h => h < 1f)) return;
             Before(null);
             foreach (var t in to) {
-                t.Key.size = Mathf.Clamp(t.Key.size * high / t.Value, MinSize, MaxSize);
+                if (t.Key.face > 0) t.Key.stick.size = Mathf.Clamp(t.Key.stick.size * high / t.Value, MinSize, MaxSize);
+                else t.Key.size = Mathf.Clamp(t.Key.size * high / t.Value, MinSize, MaxSize);
+                Mine_(t.Key);
                 t.Key.stamp = ++_count;
             }
             Changed();
@@ -181,6 +184,8 @@ namespace GodArtz.Forge.Play {
                 else if (side == 3) p.y += to.yMin - r.yMin;
                 else if (side == 4) p.y += to.center.y - r.center.y;
                 else p.y += to.yMax - r.yMax;
+                Moved(p);
+                Mine_(p);
             }
             Changed();
             Store();
@@ -198,6 +203,8 @@ namespace GodArtz.Forge.Play {
             var at = Low(all[0].r);
             foreach (var (p, r) in all) {
                 if (down) p.y += at - Low(r); else p.x += at - Low(r);
+                Moved(p);
+                Mine_(p);
                 at += Long(r) + gap;
             }
             Changed();
@@ -208,7 +215,11 @@ namespace GodArtz.Forge.Play {
         public static void Shift(Vector2 by) => Edit("setas", p => { p.x = Mathf.Clamp(p.x + by.x, 0f, 1600f); p.y = Mathf.Clamp(p.y + by.y, 0f, 1200f); }, false);
 
         public static void Middle() {
-            if (!Grouped || Measure == null) { Edit(null, p => { p.x = 800f; p.turn = 0f; }, false); return; }
+            if (!Grouped || Measure == null) {
+                // Presa num rosto, o meio é o dele.
+                Edit(null, p => { if (p.face > 0) p.stick.u = 0f; else p.x = 800f; p.turn = 0f; }, false);
+                return;
+            }
             var by = 800f - Around(Chosen).center.x;
             Edit(null, p => p.x += by, false);
         }

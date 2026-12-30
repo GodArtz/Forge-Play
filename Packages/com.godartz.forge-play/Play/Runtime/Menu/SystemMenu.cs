@@ -134,7 +134,7 @@ namespace GodArtz.Forge.Play {
         };
 
         private IReadOnlyList<Control> Tools() => new Control[] {
-            PersonalMirror(), FaceMirror(), Absent("Chatbox", Glyph.Chat), Mirror("Camera", Glyph.Camera, w => w.CameraOn, w => w.ToggleCamera()), LabPage(), RostoPage(), BonesPage()
+            PersonalMirror(), FaceMirror(), Absent("Chatbox", Glyph.Chat), Mirror("Camera", Glyph.Camera, w => w.CameraOn, w => w.ToggleCamera()), LabPage(), RostoPage(), BonesPage(), SwayPage()
         };
 
         private SystemItem CopyPage() {
@@ -228,6 +228,55 @@ namespace GodArtz.Forge.Play {
             page.local = true;
             page.tag = "TESTE";
             return page;
+        }
+
+        private SystemItem SwayPage() {
+            var desk = _session.Sway;
+            SystemItem If(SystemItem i, Func<bool> can, string not) {
+                i.why = () => can() ? null : not;
+                return i;
+            }
+            bool Live() => desk.Selected != null && desk.Selected.Live;
+            const string none = "Escolha uma parte primeiro";
+            var page = Page("Física", Glyph.Sway, () => new Control[] {
+                Switch("Ver e puxar\na física", Glyph.Sway, () => desk.On, () => {
+                    desk.On = !desk.On;
+                    if (desk.On) _menu.Close();
+                }),
+                Page("Escolher", Glyph.Stack, () => SwayParts(0)),
+                If(Do("Puxar\ne soltar", Glyph.Hand, Shown(desk.Tug)), Live, none),
+                If(Do("Empurrar", Glyph.Turn, Shown(desk.Shake)), Live, none),
+                Do("Testar\ntodas", Glyph.Check, Shown(desk.Review)),
+                Switch("Vento", Glyph.Wave, () => desk.Wind == SwayWind.All, () => {
+                    var on = desk.Wind != SwayWind.All;
+                    if (on) desk.On = true;
+                    desk.Wind = on ? SwayWind.All : SwayWind.Off;
+                }),
+                Of(SwayDesk.Strength, Glyph.Options),
+                If(Do("Soltar\nfixadas", Glyph.Release, desk.ReleasePins), () => desk.Pins > 0, "Nada está fixado")
+            });
+            page.local = true;
+            page.tag = "TESTE";
+            page.why = () => desk.Possible ? null : "Este avatar não tem PhysBones";
+            return page;
+        }
+
+        /// <summary>Um teste sem a marcação não mostraria nada: ela liga junto.</summary>
+        private Action Shown(Action test) => () => {
+            _session.Sway.On = true;
+            test();
+        };
+
+        /// <summary>As partes ligadas, seis por página.</summary>
+        private IReadOnlyList<Control> SwayParts(int from) {
+            var desk = _session.Sway;
+            var live = desk.Chains.Where(c => c.Live).ToList();
+            var all = live.Skip(from).Take(6).Select(c => (Control)Switch(c.Name, Glyph.Sway, () => desk.Selected == c, () => {
+                desk.On = true;
+                desk.Select(c);
+            })).ToList();
+            if (from + 6 < live.Count) all.Add(Page("Mais", Glyph.Right, () => SwayParts(from + 6)));
+            return all;
         }
 
         private SystemItem BonesPage() {
@@ -325,12 +374,13 @@ namespace GodArtz.Forge.Play {
         private IReadOnlyList<Control> EditPage() {
             var edit = Model?.Edit;
             if (edit == null) return new Control[] { InStudio(Do("Editar\na foto", Glyph.Magic, () => { })) };
-            var all = edit.Topics.Where(t => t.name != "Ícones" && t.name != "Contorno" && t.name != "Simples" && t.name != "Do avatar").Select(t => (Control)Page(t.name, t.glyph, () => EditList(t, 0))).ToList();
+            // Dois assuntos numa fatia: com mais fatias os nomes não cabem.
+            Control Both(string name, Glyph glyph, params string[] two) => Page(name, glyph, () => two.Select(n => edit.Topics.First(t => t.name == n)).Select(t => (Control)Page(t.name, t.glyph, () => EditList(t, 0))).ToList());
+            var all = edit.Topics.Where(t => t.name != "Ícones" && t.name != "No rosto" && t.name != "Contorno" && t.name != "Somar" && t.name != "Simples" && t.name != "Do avatar").Select(t => (Control)Page(t.name, t.glyph, () => EditList(t, 0))).ToList();
             all.Add(Page("Mais", Glyph.Right, () => {
                 var more = new List<Control> {
                     InStudio(Switch("Antes e\ndepois", Glyph.Flip, () => Finish.Compare, edit.ToggleCompare)), InStudio(Do("Desfazer", Glyph.Undo, edit.Undo)), InStudio(Do("Tirar\nefeitos", Glyph.Trash, edit.Clean)),
-                    InStudio(Do("Câmera\noriginal", Glyph.Camera, edit.OriginalCamera)), InStudio(Do("Pose\noriginal", Glyph.Person, edit.OriginalPose)), Page("Ícones", Glyph.Sticker, () => EditList(edit.Topics.First(t => t.name == "Ícones"), 0)),
-                    Page("Contorno", Glyph.Person, () => EditList(edit.Topics.First(t => t.name == "Contorno"), 0))
+                    InStudio(Do("Câmera\noriginal", Glyph.Camera, edit.OriginalCamera)), InStudio(Do("Pose\noriginal", Glyph.Person, edit.OriginalPose)), Both("Ícones\ne rosto", Glyph.Sticker, "Ícones", "No rosto"), Both("Contorno\ne somar", Glyph.Stack, "Contorno", "Somar")
                 };
                 var back = InStudio(Do("Recuperar\nmontagem", Glyph.Loop, () => Model.Recover()));
                 if (!StudioModel.HasMontage) back.why = () => "Nada guardado ainda";

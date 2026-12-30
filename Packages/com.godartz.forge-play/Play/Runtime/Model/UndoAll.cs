@@ -16,7 +16,8 @@ namespace GodArtz.Forge.Play {
             private readonly Montage _text;
             private readonly PhotoMix _mix, _rolled;
             private readonly Before _back;
-            private readonly string _signs;
+            private readonly string _rest;
+            private string _sheet;
             public string finish;
             public Action camera;
 
@@ -30,17 +31,28 @@ namespace GodArtz.Forge.Play {
                 _text = m.Take();
                 _text.finish = finish;
                 (_mix, _rolled, _back) = (m.Mix, m._rolled, m._before);
-                _signs = Signs(m);
+                (_rest, _sheet) = (Rest(m), Sheet);
             }
 
-            private static string Signs(StudioModel m) {
+            private static string Sheet => Thumb.Snapshot() + Thumb.On;
+            /// <summary>Ninguém mexeu nas peças desde então.</summary>
+            public bool SameSheet => _sheet == Sheet;
+            /// <summary>O Forge ajeitou as peças sozinho: isso não é uma edição sua por confirmar.</summary>
+            public void Settle() {
+                _sheet = Sheet;
+                _all.thumb = _text.thumb = Thumb.Snapshot();
+            }
+
+            private static string Rest(StudioModel m) {
                 var t = string.Join("|", m._cast.Where(c => c.Present).Select(c => $"{c.number}:{c.move?.name}:{(c.twist == null ? 0 : c.twist.GetHashCode())}:{c.card?.title}:{c.cardAmount:0.00}:{c.gaze}:{c.look}:{c.follow:0.00}:{c.flip}:{c.amount[0]:0.00}:{c.amount[1]:0.00}:{Array.IndexOf(HandShape.All, c.hands[0])}:{Array.IndexOf(HandShape.All, c.hands[1])}:{m.PlaceOf(c)}:" +
                     string.Join(",", c.shapes.Where(s => s.on).Select(s => s.name + s.value.ToString("0"))) + ":" + string.Join(",", c.copy.Pose.Held.Select(b => b + c.copy.Pose.TurnOf(b).ToString("0")))));
-                return t + "|" + JsonUtility.ToJson(Studio.Look) + Skies.Now.own + "|" + Thumb.Snapshot() + Thumb.On;
+                // A frente do cenário a própria câmera acha, um instante depois.
+                var look = System.Text.RegularExpressions.Regex.Replace(JsonUtility.ToJson(Studio.Look), "\"face\":[^,}]*", "");
+                return t + "|" + look + Skies.Now.own;
             }
 
             /// <summary>Nada mudou desde então.</summary>
-            public bool Same(StudioModel m) => finish == JsonUtility.ToJson(Finish.Now) && m.Camera.Marks == cameraMarks && Signs(m) == _signs;
+            public bool Same(StudioModel m) => finish == JsonUtility.ToJson(Finish.Now) && m.Camera.Marks == cameraMarks && SameSheet && Rest(m) == _rest;
             public string cameraMarks;
 
             /// <returns>As cópias tiveram de ser feitas de novo.</returns>
@@ -94,7 +106,7 @@ namespace GodArtz.Forge.Play {
                 return _pending = Differs;
             }
         }
-        private bool Differs => Studio.Inside && !Edit.Peeking && (_base == null ? Used || Camera.Marks != Camera.FreshMarks : !_base.Same(this));
+        private bool Differs => Studio.Inside && !Edit.Peeking && (_base == null ? Used || Camera.Marks != Camera.FreshMarks : !Drifting && !_base.Same(this));
 
         /// <summary>O que se vê agora vira o ponto de volta. Filtro e ícones confirmados continuam ao trocar de preset.</summary>
         public void Confirm() {

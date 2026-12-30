@@ -1,5 +1,21 @@
 # Mudanças
 
+## 0.36.0
+
+O personagem sai da moldura, os textos seguem a pose e a física do avatar aparece no teste.
+
+- Física no teste: Shift + B marca no corpo tudo o que tem PhysBone. Clique para escolher, arraste para puxar e use o botão direito para fixar. Também na aba Scene.
+- Testes da física: puxar e soltar, com graus e tempo; empurrar; vento; e "Testar todas", que lista o que não se mexe e o motivo mais provável.
+- Corpo na frente dos textos e molduras: escolha o corpo inteiro ou só mãos, cabeça, pernas ou cauda.
+- 12 fotos prontas "3D interativo": o personagem sai da borda, segura a moldura, passa a mão sobre o nome.
+- Textos e selos desviam do rosto e das mãos quando a pose muda. O que você arrastou ou travou não anda.
+- "Me surpreenda" sorteia uma foto pronta e mantém o que você travou.
+- Filtros que somam: 15 texturas, 8 desfoques e 5 cores, na foto toda, só no fundo ou só no personagem.
+- 37 adesivos que se prendem ao rosto, como blush, lágrimas e orelhas. As suas imagens também entram na foto e podem ser presas.
+- Piscar: clicar de novo desliga. No Estúdio, vale para todas as cópias.
+- A cópia do Estúdio pisa em cima da plataforma, sem afundar os pés.
+- Fotos guardadas na 0.35.0 abrem iguais.
+
 ## 0.35.0
 
 O Modo foto tem janela nova e o Forge fala inglês e português.

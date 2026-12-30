@@ -14,7 +14,7 @@ namespace GodArtz.Forge.Play {
         private const CameraEvent When = CameraEvent.AfterEverything;
         private const int MarkPass = 0, SeedPass = 1, JumpPass = 2, LayPass = 3;
         private static readonly int Map = Shader.PropertyToID("_FoMap"), MapPlace = Shader.PropertyToID("_FoMap_ST"), Cut = Shader.PropertyToID("_FoCut"), Mark = Shader.PropertyToID("_FoMark"),
-            MainTex = Shader.PropertyToID("_MainTex"), Cutoff = Shader.PropertyToID("_Cutoff"), Tone = Shader.PropertyToID("_Color");
+            MainTex = Shader.PropertyToID("_MainTex"), Cutoff = Shader.PropertyToID("_Cutoff"), Tone = Shader.PropertyToID("_Color"), Clear = Shader.PropertyToID("_FoClear");
 
         private readonly CommandBuffer _order = new CommandBuffer { name = "Forge contorno da foto" };
         private readonly Material _paint = new Material(Shader.Find("Hidden/GodArtz/Forge/Edge")) { hideFlags = HideFlags.HideAndDontSave };
@@ -23,13 +23,10 @@ namespace GodArtz.Forge.Play {
         private RenderTexture _body, _near;
 
         /// <summary>O que a silhueta leva: o corpo, a roupa e o que a pessoa segura. Partículas e rastros ficam de fora.</summary>
-        private static bool Counts(Renderer r, int mask) =>
+        internal static bool Counts(Renderer r, int mask) =>
             r != null && r.enabled && !r.forceRenderingOff && r.shadowCastingMode != ShadowCastingMode.ShadowsOnly && (r is SkinnedMeshRenderer || r is MeshRenderer) && r.gameObject.activeInHierarchy && (mask & 1 << r.gameObject.layer) != 0;
 
-        private static int Parts(Renderer r) {
-            var mesh = r is SkinnedMeshRenderer s ? s.sharedMesh : r.TryGetComponent<MeshFilter>(out var f) ? f.sharedMesh : null;
-            return mesh == null ? 0 : mesh.subMeshCount;
-        }
+        internal static Mesh MeshOf(Renderer r) => r is SkinnedMeshRenderer s ? s.sharedMesh : r.TryGetComponent<MeshFilter>(out var f) ? f.sharedMesh : null;
 
         /// <summary>Antes de a câmera desenhar, já no lugar e com o tamanho da foto.</summary>
         /// <param name="covers">O que fica na frente das pessoas e esconde a linha junto com elas.</param>
@@ -50,24 +47,34 @@ namespace GodArtz.Forge.Play {
             if (g == null) return;
             _order.SetGlobalFloat(Mark, mark);
             foreach (var r in g.GetComponentsInChildren<Renderer>()) {
-                if (!Counts(r, mask) || !_done.Add(r)) continue;
-                r.GetSharedMaterials(_slots);
-                var parts = Mathf.Min(Parts(r), _slots.Count);
-                for (var i = 0; i < parts; i++) {
-                    var m = _slots[i];
-                    if (m == null) continue;
-                    var clear = m.renderQueue >= (int)RenderQueue.Transparent;
-                    if (clear && m.HasProperty(Tone) && m.GetColor(Tone).a < 0.1f) continue;
-                    var image = m.renderQueue >= (int)RenderQueue.AlphaTest && m.HasProperty(MainTex) ? m.GetTexture(MainTex) : null;
-                    var holes = image != null && image.dimension == TextureDimension.Tex2D;
-                    if (holes) {
-                        Vector2 size = m.GetTextureScale(MainTex), at = m.GetTextureOffset(MainTex);
-                        _order.SetGlobalTexture(Map, image);
-                        _order.SetGlobalVector(MapPlace, new Vector4(size.x, size.y, at.x, at.y));
-                    }
-                    _order.SetGlobalFloat(Cut, !holes ? 0f : !clear && m.HasProperty(Cutoff) ? Mathf.Clamp(m.GetFloat(Cutoff), 0.02f, 0.98f) : 0.35f);
-                    _order.DrawRenderer(r, _paint, i, MarkPass);
+                if (Counts(r, mask) && _done.Add(r)) Fill(_order, _paint, r, _slots, MarkPass);
+            }
+        }
+
+        /// <summary>Um objeto na silhueta, com os furos da textura dele.</summary>
+        /// <param name="solid">Pula o que é transparente e o céu.</param>
+        internal static void Fill(CommandBuffer order, Material paint, Renderer r, List<Material> slots, int pass, Action<int> before = null, bool solid = false) {
+            var mesh = MeshOf(r);
+            if (mesh == null) return;
+            r.GetSharedMaterials(slots);
+            var parts = Mathf.Min(mesh.subMeshCount, slots.Count);
+            for (var i = 0; i < parts; i++) {
+                var m = slots[i];
+                if (m == null) continue;
+                var clear = m.renderQueue >= (int)RenderQueue.Transparent;
+                if (solid && (clear || m.renderQueue < (int)RenderQueue.Geometry)) continue;
+                if (clear && m.HasProperty(Tone) && m.GetColor(Tone).a < 0.1f) continue;
+                var image = m.renderQueue >= (int)RenderQueue.AlphaTest && m.HasProperty(MainTex) ? m.GetTexture(MainTex) : null;
+                var holes = image != null && image.dimension == TextureDimension.Tex2D;
+                if (holes) {
+                    Vector2 size = m.GetTextureScale(MainTex), at = m.GetTextureOffset(MainTex);
+                    order.SetGlobalTexture(Map, image);
+                    order.SetGlobalVector(MapPlace, new Vector4(size.x, size.y, at.x, at.y));
                 }
+                order.SetGlobalFloat(Cut, !holes ? 0f : !clear && m.HasProperty(Cutoff) ? Mathf.Clamp(m.GetFloat(Cutoff), 0.02f, 0.98f) : 0.35f);
+                order.SetGlobalFloat(Clear, holes && clear ? 1f : 0f);
+                before?.Invoke(i);
+                order.DrawRenderer(r, paint, i, pass);
             }
         }
 
@@ -97,16 +104,29 @@ namespace GodArtz.Forge.Play {
         /// <param name="cinema">A altura das barras de cinema: a linha não passa por cima delas.</param>
         public void Lay(RenderTexture from, RenderTexture to, PhotoFinish f, float split, float cinema) {
             if (_near == null) { Graphics.Blit(from, to); return; }
-            var two = f.line == (int)LineKind.Two || f.line == (int)LineKind.Glow;
-            _paint.SetTexture("_Body", _body);
-            _paint.SetTexture("_Near", _near);
-            _paint.SetVector("_Size", new Vector4(_body.width, _body.height, 0f, 0f));
-            _paint.SetVector("_LineA", f.lineA.Rgb.linear);
-            _paint.SetVector("_LineB", two ? f.lineB.Rgb.linear : f.lineA.Rgb.linear);
-            _paint.SetVector("_Wide", new Vector4(f.lineWide * _body.height, two ? f.lineMore * _body.height : 0f, f.line == (int)LineKind.Glow ? 1f : 0f, 0f));
+            Set(_paint, f, cinema);
             _paint.SetFloat("_Split", split);
-            _paint.SetFloat("_Cinema", cinema);
             Graphics.Blit(from, to, _paint, LayPass);
+        }
+
+        private void Set(Material paint, PhotoFinish f, float cinema) {
+            var two = f.line == (int)LineKind.Two || f.line == (int)LineKind.Glow;
+            paint.SetTexture("_Body", _body);
+            paint.SetTexture("_Near", _near);
+            paint.SetVector("_Size", new Vector4(_body.width, _body.height, 0f, 0f));
+            paint.SetVector("_LineA", f.lineA.Rgb.linear);
+            paint.SetVector("_LineB", two ? f.lineB.Rgb.linear : f.lineA.Rgb.linear);
+            paint.SetVector("_Wide", new Vector4(f.lineWide * _body.height, two ? f.lineMore * _body.height : 0f, f.line == (int)LineKind.Glow ? 1f : 0f, 0f));
+            paint.SetFloat("_Cinema", cinema);
+        }
+
+        /// <summary>A linha já foi medida nesta foto.</summary>
+        internal bool Ready => _near != null;
+
+        /// <summary>Junta à parte do corpo a linha que está em volta dela.</summary>
+        internal void Grow(RenderTexture part, RenderTexture to, Material paint, int pass, PhotoFinish f, float cinema) {
+            Set(paint, f, cinema);
+            Graphics.Blit(part, to, paint, pass);
         }
 
         /// <summary>Solta o que só valia para esta foto. Pode ser chamado mais de uma vez.</summary>

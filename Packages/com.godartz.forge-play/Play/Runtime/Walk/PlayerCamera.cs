@@ -47,7 +47,7 @@ namespace GodArtz.Forge.Play {
         /// <summary>Rosto que a câmera acompanha de perto, ou null para voltar ao jogador.</summary>
         internal FaceRig Close { get; set; }
         /// <summary>Corpo em volta do qual a câmera gira enquanto se mexe nos ossos, ou null.</summary>
-        internal PoseDesk Study { get; set; }
+        internal IStudy Study { get; set; }
         /// <summary>De 0, com o jogador, a 1, no rosto.</summary>
         public float Closeness => Mathf.SmoothStep(0f, 1f, Mathf.Max(_close, _study));
 
@@ -193,7 +193,7 @@ namespace GodArtz.Forge.Play {
                     _studyNear = 1f;
                 }
                 var at = t.position + Vector3.up * eye * 0.62f;
-                if (desk.Editor.Bones.TryGetValue(desk.Editor.Selected, out var bone) && bone != null) at = Vector3.Lerp(at, bone.position, Mathf.InverseLerp(0.85f, 0.4f, _studyNear));
+                if (desk.Focus is Vector3 near) at = Vector3.Lerp(at, near, Mathf.InverseLerp(0.85f, 0.4f, _studyNear));
                 var soft = _study <= 0f ? 1f : 1f - Mathf.Exp(-dt * 6f);
                 _studyAt = Vector3.Lerp(_studyAt, at, soft);
                 _studySize = Mathf.Lerp(_studySize, eye, soft);

@@ -26,6 +26,9 @@ namespace GodArtz.Forge.Play {
         private readonly FaceMirror _face;
         private readonly FaceView _faceView;
         private readonly PoseView _poseView;
+        private readonly SwayView _swayView;
+        /// <summary>A física está marcada, mas o jogador anda e o mouse é da câmera.</summary>
+        private bool _swayRoam, _swaying;
         private bool _poseLook, _poseHold, _posePress;
         private readonly MediaStage _stage;
         private readonly LabSky _sky;
@@ -95,7 +98,9 @@ namespace GodArtz.Forge.Play {
         /// <summary>Cursor solto de propósito: modo mão ou Tab segurado.</summary>
         public bool FreeCursor => HandMode || _tabFree || PhotoCursor || PoseCursor || _menu.Moving;
         /// <summary>O cursor está livre para os ossos; com o botão direito ele vira a câmera.</summary>
-        private bool PoseCursor => _session.Bones.On && !_menu.Open && !_poseLook;
+        private bool PoseCursor => Handling && !_menu.Open && !_poseLook;
+        /// <summary>Parado, com o mouse nos ossos ou na física do avatar.</summary>
+        private bool Handling => _session.Bones.On || _session.Sway.On && !_swayRoam;
         /// <summary>O cursor está livre para os controles da câmera de fotos.</summary>
         private bool PhotoCursor => CameraOn && !_menu.Open && !_walkHeld && !_flying;
         public bool CameraOn => _photo.Open;
@@ -135,6 +140,7 @@ namespace GodArtz.Forge.Play {
             _hud = new ScreenHud(session, _ui);
             _faceView = new FaceView(session, this, _ui);
             _poseView = new PoseView(session, this, _ui);
+            _swayView = new SwayView(session, this, _ui);
             _menu = new ScreenMenu(session.Menu, _ui);
             _photo = new PhotoCamera(session, View, Body, _ui, _root.transform);
             _grabber = new BoneGrabber(View.Camera);
@@ -412,7 +418,7 @@ namespace GodArtz.Forge.Play {
 
         private void ToggleQuick() {
             if (Handy.On) { Handy.Close(); return; }
-            if (CameraOn || _session.Bones.On || _menu.Moving) { Tell(CameraOn ? "Feche a câmera de fotos para abrir o painel" : _session.Bones.On ? "Feche os ossos (B) para abrir o painel" : "Termine de mover o menu primeiro"); return; }
+            if (CameraOn || Handling || _menu.Moving) { Tell(CameraOn ? "Feche a câmera de fotos para abrir o painel" : _session.Sway.On && !_session.Bones.On ? "Feche a física (Esc) para abrir o painel" : _session.Bones.On ? "Feche os ossos (B) para abrir o painel" : "Termine de mover o menu primeiro"); return; }
             if (_passage.Busy) return;
             if (_menu.Open) ToggleMenu();
             Handy.Open();
@@ -476,6 +482,7 @@ namespace GodArtz.Forge.Play {
         internal int SelfMask => _groups.Self;
         /// <summary>O móvel do estúdio que fica na frente de quem posa, ou null.</summary>
         internal GameObject StudioFront => _studio?.Front;
+        internal GameObject StudioAll => _studio?.All;
         internal GameObject MirrorRoot => _mirror?.Root.gameObject;
 
         /// <summary>Quem está dentro de um lugar que vai ser ocupado passa para o lado, de olho no painel.</summary>
@@ -624,7 +631,7 @@ namespace GodArtz.Forge.Play {
         }
 
         public void ToggleCamera() {
-            _session.Bones.On = false;
+            _session.Bones.On = _session.Sway.On = false;
             _photo.Toggle();
             if (_photo.Open) NeedVisor(); else _visor?.Hide();
             _walkHeld = _flying = false;
@@ -644,7 +651,7 @@ namespace GodArtz.Forge.Play {
 
         public void ToggleHand() {
             if (_menu.Open) return;
-            _session.Bones.On = false;
+            _session.Bones.On = _session.Sway.On = false;
             _grabber.Release(false);
             HandMode = !HandMode;
             Relock();
@@ -658,6 +665,7 @@ namespace GodArtz.Forge.Play {
             else if (CameraOn && _visor?.ClosePanel() == true) return;
             else if (HandMode) { ToggleHand(); return; }
             else if (_session.Bones.On) _session.Bones.On = false;
+            else if (_session.Sway.On) _session.Sway.On = false;
             else Paused = true;
             Relock();
         }
@@ -739,9 +747,10 @@ namespace GodArtz.Forge.Play {
                 input = new PlayInput { pointer = input.pointer };
             }
             UseBones(ref input);
+            UseSway(ref input);
             UsePhoto(ref input, dt);
             // Um toque no Tab é do painel; segurado, é do cursor.
-            if (Paused || _menu.Moving || CameraOn || _session.Bones.On) _tabHeld = 0f;
+            if (Paused || _menu.Moving || CameraOn || Handling) _tabHeld = 0f;
             else if (input.tab) _tabHeld += Time.unscaledDeltaTime;
             else {
                 if (_tabHeld > 0f && _tabHeld < Quick.Tap) input.panel = true;
@@ -758,7 +767,7 @@ namespace GodArtz.Forge.Play {
             if (input.menu) ToggleMenu();
             if (_twice.Tick(input.stick, Quick.Look.down, dt)) input.panel = true;
             if (input.panel) ToggleQuick();
-            if (Handy.On && (CameraOn || _session.Bones.On || _passage.Covered)) Handy.Close(false);
+            if (Handy.On && (CameraOn || Handling || _passage.Covered)) Handy.Close(false);
             if (input.mirror) TogglePersonalMirror();
             if (input.face) ToggleFaceMirror();
             if (input.faceNext) NextFaceMirror();
@@ -795,7 +804,8 @@ namespace GodArtz.Forge.Play {
             _menu.Tick(dt);
             _menu.Steer(input);
             _hud.Tick(this);
-            _poseView.Tick(_poseInput, _posePress, _poseHold, PoseCursor && !Paused, Time.deltaTime);
+            _poseView.Tick(_poseInput, _posePress, _poseHold, _session.Bones.On && PoseCursor && !Paused, Time.deltaTime);
+            _swayView.Tick(_poseInput, _posePress, _poseHold, _swayPin, _session.Sway.On && PoseCursor && !Paused, _swayRoam);
             _faceView.Tick(input.move != Vector2.zero || input.jump, Time.deltaTime);
             _stage.Tick(dt);
             var lit = Studio.Inside && Model?.Stand is Vector3 stand ? stand : Body.Position;
@@ -841,7 +851,10 @@ namespace GodArtz.Forge.Play {
             View.Study = desk.On ? desk : null;
             _poseInput = input;
             _poseHold = input.hold;
-            if (!desk.On) { _posePress = false; return; }
+            if (!desk.On) {
+                if (!_session.Sway.On) _posePress = false;
+                return;
+            }
             var look = input.walk && !_menu.Open && !Paused && !_poseView.Tool.Dragging;
             if (look != _poseLook) {
                 _poseLook = look;
@@ -855,6 +868,58 @@ namespace GodArtz.Forge.Play {
             if (!look) input.look = Vector2.zero;
             input.crouch = input.prone = input.use = input.hold = input.pin = input.fly = input.tab = input.view = false;
         }
+
+        private bool _swayPin;
+
+        /// <summary>Parado, o mouse puxa a física e o direito gira a câmera em volta do corpo. Andando, a marcação fica e a mira puxa como sempre.</summary>
+        private void UseSway(ref PlayInput input) {
+            var desk = _session.Sway;
+            _swayPin = false;
+            if (input.sway && !_menu.Open && !Paused) {
+                if (desk.On && _swayRoam) _swayRoam = false;
+                else if (desk.On) desk.On = false;
+                else if (desk.Possible) desk.On = true;
+                else Tell("Este avatar não tem PhysBones");
+            }
+            var moves = input.move != Vector2.zero || input.jump;
+            if (desk.On != _swaying) {
+                _swaying = desk.On;
+                _swayRoam = _poseLook = false;
+                if (_swaying) {
+                    if (CameraOn) { _photo.Toggle(); _visor?.Hide(); }
+                    HandMode = false;
+                    _grabber.Release(false);
+                    _personal.Release();
+                    _session.Face.Released = true;
+                }
+                Relock();
+            } else if (desk.On && !_swayRoam && moves && !_menu.Open) {
+                _swayRoam = true;
+                _poseLook = false;
+                desk.LetGo(false);
+                Tell("A física continua marcada. Shift + B volta ao cursor, e Esc tira a marcação");
+                Relock();
+            } else if (_swayRoam != _wasRoaming) Relock();
+            _wasRoaming = _swayRoam;
+            if (!desk.On) return;
+            if (_swayRoam) { _posePress = false; return; }
+            View.Study = desk;
+            var tool = _swayView.Tool;
+            // Puxando, o direito fixa; solto, ele gira a câmera.
+            _swayPin = tool.Dragging && input.pin;
+            var look = input.walk && !_menu.Open && !Paused && !tool.Dragging && !_swayPin && !_pinHeld;
+            _pinHeld = input.walk && (_pinHeld || _swayPin);
+            if (look != _poseLook) {
+                _poseLook = look;
+                Relock();
+            }
+            if (_menu.Open) return;
+            if (tool.Dragging) input.zoom = 0f; else _poseInput.zoom = 0f;
+            if (!look) input.look = Vector2.zero;
+            input.crouch = input.prone = input.use = input.hold = input.pin = input.fly = input.tab = input.view = false;
+        }
+
+        private bool _wasRoaming, _pinHeld;
 
         /// <summary>O espelho da sala atende no lugar mais perto do avatar.</summary>
         private void NearMirror() {
@@ -940,7 +1005,7 @@ namespace GodArtz.Forge.Play {
             _aimed = null;
             var contacts = _session.Contacts;
             if (contacts.ByMouse && (!input.hold || _menu.Open)) contacts.Release();
-            if (_menu.Open || _session.Bones.On) return;
+            if (_menu.Open || Handling) return;
             var ray = FreeCursor ? View.Camera.ScreenPointToRay(input.pointer) : new Ray(View.Camera.transform.position, View.Camera.transform.forward);
             if (_grabber.Holding) {
                 if (input.pin || !input.hold) _grabber.Release(input.pin);
@@ -1065,6 +1130,7 @@ namespace GodArtz.Forge.Play {
                 View.Pitch = chair.Lies ? -3f : 0f;
             }
             else if (_grabber.TryGrab(ray)) {
+                if (_session.Sway.On && _grabber.Chain is VRC.Dynamics.VRCPhysBoneBase pulled) _session.Sway.Select(pulled);
                 input.look = Vector2.zero;
                 Hint = Pulling;
             }
@@ -1105,6 +1171,7 @@ namespace GodArtz.Forge.Play {
             var ray = FreeCursor ? View.Camera.ScreenPointToRay(_pointerNow) : new Ray(View.Camera.transform.position, View.Camera.transform.forward);
             _things.LateTick(ray, dt);
             _poseView.Tool.Draw(dt);
+            _swayView.Tool.Draw(dt);
             _posePress = false;
             _photo.LateTick(dt);
             _personal.LateTick(ray);
@@ -1120,6 +1187,7 @@ namespace GodArtz.Forge.Play {
             _mark.Dispose();
             Mirrors.Streaming = false;
             _poseView.Dispose();
+            _swayView.Dispose();
             _grabber.Dispose();
             _mirror?.Dispose();
             _personal.Dispose();

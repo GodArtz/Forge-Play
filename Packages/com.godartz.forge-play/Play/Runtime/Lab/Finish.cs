@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
@@ -17,6 +18,8 @@ namespace GodArtz.Forge.Play {
         public int line;
         public float lineWide = 0.01f, lineMore = 0.006f;
         public Tint lineA = new Tint(0xFFFFFF), lineB = new Tint(0x000000);
+        /// <summary>A pilha: filtros que somam um no outro, por cima do resto do acabamento.</summary>
+        public List<FilterLayer> layers = new List<FilterLayer>();
 
         private static float[] NewPower() {
             var all = new float[Finish.Effects.Length];
@@ -27,7 +30,10 @@ namespace GodArtz.Forge.Play {
         public bool Has(int effect) => (fx & 1 << effect) != 0;
         /// <summary>A cor, o brilho ou os efeitos mudam a imagem.</summary>
         internal bool Colors => filter > 0 || glow > 0 || fx != 0 || color != 0f || contrast != 0f || warm != 0f;
-        public bool Any => Colors || blur > 0 || line > 0;
+        public bool Any => Colors || blur > 0 || line > 0 || layers.Count > 0;
+        internal bool Stacked => layers.Exists(l => l.Shows);
+        /// <summary>Algum filtro da pilha separa quem posa do fundo.</summary>
+        internal bool Masked => layers.Exists(l => l.Shows && l.area != (int)FilterArea.Whole);
         internal PhotoFinish With(Action<PhotoFinish> change) {
             var next = JsonUtility.FromJson<PhotoFinish>(JsonUtility.ToJson(this));
             change(next);
@@ -124,6 +130,7 @@ namespace GodArtz.Forge.Play {
             if (f.glow > 0) Say("", Glows[f.glow].name, f.glowPower);
             for (var i = 0; i < Effects.Length; i++) if (f.Has(i)) Say("", Effects[i].name, f.power[i]);
             if (f.line > 0) all.Append("Contorno\n");
+            foreach (var l in f.layers) if (l.Shows) Say("", l.Kind.name, l.power);
             return all.ToString().TrimEnd();
         }
     }
@@ -136,6 +143,24 @@ namespace GodArtz.Forge.Play {
         internal Material Paint => _paint;
         /// <summary>Onde está o letreiro de vidro nesta foto, de <see cref="GlassMark"/>. Null: não há.</summary>
         internal RenderTexture Glass;
+        private readonly StackLens _stack = new StackLens();
+        /// <summary>Onde há alguém nesta foto, de <see cref="BodyOver"/>. Null: não foi medido.</summary>
+        internal RenderTexture Mask;
+
+        /// <param name="bars">A altura das barras de cinema do visual.</param>
+        public void Stack(RenderTexture from, RenderTexture to, PhotoFinish f, float split, float bars) =>
+            _stack.Lay(from, to, f, Mask, split, f.Has(4) ? Mathf.Max(bars, 0.04f + 0.13f * Mathf.Max(0.01f, f.power[4])) : bars);
+
+        /// <summary>O que vem depois da lente e do contorno: filtro, brilho, efeitos e a pilha. Sem nada ligado, só copia.</summary>
+        public void Rest(RenderTexture from, RenderTexture to, PhotoFinish f, float split, float bars) {
+            var stacked = f.Stacked;
+            if (!f.Colors && split <= 0f) { if (stacked) Stack(from, to, f, split, bars); else Graphics.Blit(from, to); return; }
+            var mid = stacked ? RenderTexture.GetTemporary(from.width, from.height, 0, RenderTextureFormat.DefaultHDR) : to;
+            Color(from, mid, f, split);
+            if (!stacked) return;
+            Stack(mid, to, f, split, bars);
+            RenderTexture.ReleaseTemporary(mid);
+        }
 
         /// <param name="focus">Até que distância é nítido, e quanto leva para desfocar tudo.</param>
         public void Blur(RenderTexture from, RenderTexture to, PhotoFinish f, Vector2 focus) {
@@ -210,7 +235,10 @@ namespace GodArtz.Forge.Play {
             return end;
         }
 
-        public void Dispose() => Gone.Drop(_paint);
+        public void Dispose() {
+            _stack.Dispose();
+            Gone.Drop(_paint);
+        }
     }
 
     /// <summary>Guarda a distância de cada ponto junto com a imagem, só enquanto algum desfoque de fundo pede.</summary>

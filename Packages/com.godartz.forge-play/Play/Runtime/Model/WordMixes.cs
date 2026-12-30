@@ -139,7 +139,7 @@ namespace GodArtz.Forge.Play {
 
         /// <summary>A moldura do modelo com as cores do visual. Branco, preto e cinza ficam: são o que se lê.</summary>
         internal static List<ThumbPiece> Frame(string name, StudioLook look = null) {
-            var all = ThumbModels.All.First(t => t.name == name).build();
+            var all = ThumbPops.Build(name);
             look ??= Studio.Look;
             var hues = new List<float>();
             Color Dye(Color c) {

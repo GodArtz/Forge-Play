@@ -19,6 +19,8 @@ namespace GodArtz.Forge.Play {
         private Vector3 _hand, _start;
 
         public bool Holding => _grab != null;
+        /// <summary>O PhysBone na mão, ou null.</summary>
+        public VRCPhysBoneBase Chain => Holding && PhysBoneManager.Inst != null ? PhysBoneManager.Inst.FindPhysBone(_grab.chainId) : null;
 
         public BoneGrabber(Camera camera) {
             _camera = camera;
