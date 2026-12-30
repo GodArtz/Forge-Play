@@ -38,10 +38,12 @@ nav{display:flex;align-items:center;gap:clamp(14px,2vw,28px);padding:16px var(--
 .pop img{position:absolute;height:100%;width:auto;max-width:none;left:4%;top:0;animation:kick .9s var(--ease) both}
 @keyframes kick{from{transform:translate(12%,6%) scale(.86);opacity:0}}
 
-.screen{position:relative;border-radius:14px;overflow:hidden;background:#000}
-.screen img{width:100%}
-.screen img:not([hidden]){animation:show .35s ease-out}
-@keyframes show{from{opacity:.25}}
+/* As imagens ficam empilhadas: a nova aparece por cima da anterior, que só some depois. */
+.screen{position:relative;border-radius:14px;overflow:hidden;background:var(--card);display:grid}
+.screen img{width:100%;grid-area:1/1}
+.screen.swap img{visibility:hidden}.screen.swap img.was{visibility:visible}
+.screen.swap img.on{visibility:visible;z-index:1}.screen.moved img.on{animation:show .6s ease}
+@keyframes show{from{opacity:0}}
 .demo{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:clamp(20px,2.5vw,40px);align-items:stretch}
 #teste .screen img{height:100%;object-fit:cover;aspect-ratio:8/5}
 .tabs{display:grid;align-content:space-between;gap:6px}
@@ -66,8 +68,17 @@ nav{display:flex;align-items:center;gap:clamp(14px,2vw,28px);padding:16px var(--
 .sky .screen img{height:min(82vh,56.25vw);min-height:420px;object-fit:cover;object-position:50% 40%}
 .sky .over{position:absolute;inset:auto 0 0;padding:120px var(--gut) clamp(24px,3vw,44px);display:flex;flex-wrap:wrap;gap:20px 40px;align-items:end;justify-content:space-between;background:linear-gradient(transparent,rgba(10,10,12,.86))}
 
-.wall{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
-.wall img{width:100%;border-radius:12px}
+/* Duas faixas de fotos, uma para cada lado. Sem animação, cada uma rola com o dedo. */
+.belts{--w:clamp(230px,27vw,420px);margin-inline:calc(50% - 50vw);display:grid;gap:16px;position:relative}
+.belt{overflow-x:auto;scrollbar-width:none}
+.belt>div{display:flex;width:max-content}
+.belt img{width:var(--w);margin-right:16px;border-radius:12px;background:var(--card)}
+.belts.run .belt{overflow:hidden}
+.belts.run .belt>div{animation:slide 100s linear infinite}.belts.run .back>div{animation-direction:reverse}
+.belts.run:not(.seen) .belt>div,.belts.held .belt>div{animation-play-state:paused}
+@media(hover:hover){.belts.run .belt:hover>div{animation-play-state:paused}}
+@keyframes slide{to{transform:translateX(-50%)}}
+.hold{justify-self:end;margin-right:var(--gut);border:0;border-radius:10px;background:var(--card);padding:10px 18px;min-height:44px;font-weight:600}.hold:hover{background:#3A3A41}
 .pair{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(24px,5vw,80px);align-items:center;margin-top:clamp(48px,6vw,90px)}
 .pair.flip>img{order:2;border-radius:12px;width:100%}.pair.flip{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr)}
 .pair>div:not(.screen){display:grid;gap:16px}.pair p,.pair li{color:var(--dim);font-size:18px}.pair h3{font-size:clamp(25px,2.6vw,36px)}
@@ -105,7 +116,6 @@ footer p:last-child{display:flex;flex-wrap:wrap;gap:8px 24px}
 @media(max-width:760px){
   .links{display:none}
   .hero{grid-template-columns:minmax(0,1fr);gap:20px}.pop{order:-1;width:min(74vw,330px)}
-  .wall{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
   #teste .screen{position:sticky;top:8px;z-index:2}
   .demo{gap:12px}
   .sky .screen img{height:64vw;min-height:0;object-position:72% 40%}.sky .over{position:static;padding:22px var(--gut) 0;background:none}.sky .chips button{background:var(--card)}.sky .chips button[aria-pressed=true]{background:var(--red)}

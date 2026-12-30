@@ -21,6 +21,10 @@ jobs:
       REPO: ${{ github.repository }}
     steps:
       - uses: actions/checkout@v4
+      - name: Conferir as Novidades da página
+        run: node tools/novidades.js
+      - name: Dar endereço novo ao estilo e ao script da página
+        run: sed -i -E "s/(site\.(css|js)\?v=)[0-9a-z]+/\1${GITHUB_SHA::8}/" Website/index.html
       - name: Montar o pacote
         run: node tools/pacote.js "$REPO" saida
       - name: Criar a release, se a versão for nova

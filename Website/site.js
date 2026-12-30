@@ -18,12 +18,41 @@ all('.pick input').forEach(e => e.onchange = pick);
 pick();
 
 // Botões que trocam a imagem -------------------------------------------------------
+// A imagem anterior fica na tela até a nova estar pronta, para a troca nunca passar pelo preto.
+const near = (what, run) => new IntersectionObserver((got, eye) => { if (got.some(g => g.isIntersecting)) { eye.disconnect(); run(); } }, { rootMargin: '1200px' }).observe(what);
+const fetchAll = box => all('img', box).forEach(i => i.loading = 'eager');
 all('.tabs').forEach(tabs => {
-  const pics = all('.screen img', tabs.closest('.demo,.pair,.sky')), keys = all('button', tabs);
-  const go = n => { pics.forEach((p, i) => p.hidden = i !== n); keys.forEach((k, i) => k.setAttribute('aria-pressed', i === n)); };
-  keys.forEach((k, i) => k.onclick = () => go(i));
-  go(0);
+  const screen = tabs.closest('.demo,.pair,.sky').querySelector('.screen'), pics = all('img', screen), keys = all('button', tabs);
+  let want = 0;
+  pics.forEach((p, i) => { p.hidden = false; p.classList.toggle('on', !i); });
+  screen.classList.add('swap');
+  near(screen, () => fetchAll(screen));
+  const go = async n => {
+    want = n;
+    keys.forEach((k, i) => k.setAttribute('aria-pressed', i === n));
+    pics[n].loading = 'eager';
+    try { await pics[n].decode(); } catch { }
+    if (want !== n || pics[n].classList.contains('on')) return;
+    screen.classList.add('moved');
+    pics.forEach((p, i) => { p.classList.toggle('was', p.classList.contains('on')); p.classList.toggle('on', i === n); });
+  };
+  keys.forEach((k, i) => { k.onclick = () => go(i); k.setAttribute('aria-pressed', !i); });
 });
+
+// Faixas de fotos: cada fila é repetida uma vez, para dar a volta sem emenda ----------
+const belts = document.querySelector('.belts'), hold = belts.querySelector('.hold'), calm = matchMedia('(prefers-reduced-motion: reduce)');
+all('.belt>div', belts).forEach(row => row.append(...[...row.children].map(i => { const c = i.cloneNode(); c.alt = ''; c.removeAttribute('data-pt'); c.setAttribute('aria-hidden', 'true'); return c; })));
+const roll = () => { belts.classList.toggle('run', !calm.matches); hold.hidden = calm.matches; };
+calm.onchange = roll;
+roll();
+hold.onclick = () => {
+  const held = belts.classList.toggle('held');
+  hold.setAttribute('aria-pressed', held);
+  hold.querySelector('[data-go]').hidden = held;
+  hold.querySelector('[data-stop]').hidden = !held;
+};
+near(belts, () => fetchAll(belts));
+new IntersectionObserver(got => belts.classList.toggle('seen', got.at(-1).isIntersecting)).observe(belts);
 
 // Downloads: o número de agora vem do GitHub; se ele não responder, vale o da última publicação da página.
 let by = null;
