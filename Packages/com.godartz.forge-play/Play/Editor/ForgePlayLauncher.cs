@@ -66,7 +66,7 @@ namespace GodArtz.Forge.Play {
             ForgeHub.Register(new ForgeModule {
                 name = "Forge Play",
                 description = "Testa o avatar no Play: menu radial, gestos, parâmetros e primeira pessoa.",
-                version = "0.36.0",
+                version = "0.36.1",
                 open = ForgePlayWindow.Open
             });
         }

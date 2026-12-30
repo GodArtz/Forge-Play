@@ -56,9 +56,11 @@ namespace GodArtz.Forge.Play {
 
         /// <summary>Resumo do mouse no último teste, para achar defeitos que só aparecem com o aparelho do usuário.</summary>
         private static void Report() {
+#if UNITY_EDITOR_WIN
             try {
                 System.IO.File.WriteAllText("Library/GodArtzForgeMouse.txt", $"{DateTime.Now:s} quadros {_frames}, media {_seconds * 1000f / _frames:0.0} ms, pior {_worst * 1000f:0} ms, voltas ao meio {_warps}, ignoradas {_ignored}, trava refeita {_freed}, cursor reapareceu {_shown}, foco retomado {_refocused}, avisos {_events}, cursor empurrado {_pushed}, {MouseGrip.Summary()}\n");
             } catch (System.IO.IOException) { }
+#endif
             _frames = _warps = _ignored = _freed = _shown = _refocused = _events = _pushed = 0;
             _seconds = _worst = 0f;
         }

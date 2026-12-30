@@ -5195,3 +5195,41 @@ Peças desligadas	Pieces that are off
 Roupa escondida não calcula física. Ligue a peça no menu do avatar, e a parte dela acende na lista	Hidden clothes do not simulate physics. Turn the piece on in the avatar menu, and its part lights up in the list
 1 desligada	1 off
 Tronco	Torso
+o braço E	the L arm
+o braço E entrava no tronco	the L arm went into the torso
+o braço E entrava na cabeça	the L arm went into the head
+o braço E entrava em outro personagem	the L arm went into another character
+o braço E ainda encosta: arraste um pouco para fora	the L arm still touches: drag it out a little
+o braço E atravessava o braço D	the L arm clipped through the R arm
+o braço E atravessava a perna E	the L arm clipped through the L leg
+o braço E atravessava a perna D	the L arm clipped through the R leg
+o braço D	the R arm
+o braço D entrava no tronco	the R arm went into the torso
+o braço D entrava na cabeça	the R arm went into the head
+o braço D entrava em outro personagem	the R arm went into another character
+o braço D ainda encosta: arraste um pouco para fora	the R arm still touches: drag it out a little
+o braço D atravessava o braço E	the R arm clipped through the L arm
+o braço D atravessava a perna E	the R arm clipped through the L leg
+o braço D atravessava a perna D	the R arm clipped through the R leg
+a perna E	the L leg
+a perna E entrava no tronco	the L leg went into the torso
+a perna E entrava na cabeça	the L leg went into the head
+a perna E entrava em outro personagem	the L leg went into another character
+a perna E ainda encosta: arraste um pouco para fora	the L leg still touches: drag it out a little
+a perna E atravessava o braço E	the L leg clipped through the L arm
+a perna E atravessava o braço D	the L leg clipped through the R arm
+a perna E atravessava a perna D	the L leg clipped through the R leg
+a perna D	the R leg
+a perna D entrava no tronco	the R leg went into the torso
+a perna D entrava na cabeça	the R leg went into the head
+a perna D entrava em outro personagem	the R leg went into another character
+a perna D ainda encosta: arraste um pouco para fora	the R leg still touches: drag it out a little
+a perna D atravessava o braço E	the R leg clipped through the L arm
+a perna D atravessava o braço D	the R leg clipped through the R arm
+a perna D atravessava a perna E	the R leg clipped through the L leg
+o braço E deixa de estar duro	the L arm is no longer stiff
+o ombro E acompanha o braço	the L shoulder follows the arm
+o braço D deixa de estar duro	the R arm is no longer stiff
+o ombro D acompanha o braço	the R shoulder follows the arm
+Luz: Luzes prontas e cada luz por si	Light: Ready-made lights and each light on its own
+Filtros: Cor, desfoque, brilho e efeitos	Filters: Color, blur, glow and effects

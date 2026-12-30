@@ -1,5 +1,11 @@
 # Mudanças
 
+## 0.36.1
+
+- Corrige o erro CS0103 (`MouseGrip`) que impedia o Forge Play de compilar no Linux e no macOS. Lá ele ainda não foi testado num computador de verdade, e o player de sites continua só no Windows.
+- Em inglês, o Analisar e corrigir mostrava "E arm" e "D arm": agora é "L arm" e "R arm".
+- As dicas de Luz e Filtros do Modo foto não misturam mais os dois idiomas.
+
 ## 0.36.0
 
 O personagem sai da moldura, os textos seguem a pose e a física do avatar aparece no teste.

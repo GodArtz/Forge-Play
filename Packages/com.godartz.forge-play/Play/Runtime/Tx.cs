@@ -166,6 +166,8 @@ namespace GodArtz.Forge.Play {
                     var told = hole == "" || p.raw.Contains(p.holes[i]) ? hole : Find(hole, deep + 1);
                     // Um nome próprio pode ficar como está. Uma frase inteira presa na parte vaga é sinal de modelo errado.
                     if (told == null && hole.Any(char.IsLetter) && !(char.IsDigit(hole[0]) || hole[0] == '-' || hole.Length < 3) && p.weight < 6 && p.parts[0].Count(char.IsLetter) < 3) sure = false;
+                    // Uma lista de frases ("a; b; c") não cabe num modelo curto como "{0} de {1}".
+                    if (p.weight < 6 && hole.Contains("; ") && !p.raw.Contains(p.holes[i])) sure = false;
                     if (new[] { " · ", ". ", "\n" }.Any(x => hole.Contains(x) && !p.raw.Contains(p.holes[i])) && !_words.ContainsKey(hole)) sure = false;
                     b.Append(told ?? hole).Append(p.said[i + 1]);
                 }
