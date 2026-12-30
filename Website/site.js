@@ -30,6 +30,8 @@ all('.tabs').forEach(tabs => {
   // Vídeos: só toca o que está na tela, e quem desliga animações vê a capa até apertar o botão.
   const halt = pics.some(p => p.play) && screen.appendChild(document.createElement('button'));
   let held = calm.matches;
+  // Com as animações desligadas a capa mostra o momento principal, e não o avatar ainda parado.
+  if (held) pics.forEach(p => { if (p.dataset.still) p.poster = p.dataset.still; });
   const run = () => {
     pics.forEach(p => { if (p.play) p.classList.contains('on') && seen && !held ? p.play().catch(() => { }) : p.pause(); });
     if (!halt) return;
