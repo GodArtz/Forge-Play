@@ -50,7 +50,7 @@ Use um jeito só. Para trocar, apague antes `Assets/GodArtz/Forge`.
 
 ## Usar
 
-1. No Unity, abra **GodArtz > Forge Play > Abrir janela**.
+1. No Unity, abra **GodArtz > Forge Play > Open window**.
 2. Escolha o avatar e clique em **Testar**.
 3. Ao parar, tudo volta como estava. Nada é gravado no avatar.
 

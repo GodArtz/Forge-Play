@@ -1,220 +1,146 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>GodArtz Forge Play</title>
-<meta name="description" content="Teste o seu avatar do VRChat dentro do Unity: menu radial, gestos, primeira pessoa, espelhos e estúdio de fotos.">
+<meta name="description" content="Walk, dress and photograph your VRChat avatar inside Unity, before you upload it. Teste o seu avatar do VRChat dentro do Unity, antes de enviar.">
 <meta property="og:title" content="GodArtz Forge Play">
-<meta property="og:description" content="Teste o seu avatar do VRChat dentro do Unity.">
+<meta property="og:description" content="Test your VRChat avatar inside Unity, before you upload it.">
 <meta property="og:image" content="https://godartz.github.io/Forge-Play/img/capa.jpg">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#0E0E10">
+<meta name="theme-color" content="#C62828">
 <link rel="icon" href="img/logo.png">
-<script>document.documentElement.classList.add('js')</script>
+<script>
+// Português para quem usa o navegador em português, inglês para os outros. O botão EN/PT manda mais.
+{ let l = null; try { l = localStorage.getItem('forge-lang'); } catch { } document.documentElement.lang = l || (/^pt/i.test(navigator.language) ? 'pt-BR' : 'en'); }
+</script>
 <link rel="stylesheet" href="site.css">
 </head>
 <body>
-<nav>
-  <a class="brand" href="#topo"><img src="img/logo.png" alt="" width="30" height="30">Forge Play</a>
-  <div class="links"><a href="#teste">Teste</a><a href="#achar">O que ele acha</a><a href="#clima">Clima</a><a href="#estudio">Estúdio</a><a href="#novidades">Novidades</a></div>
-  <a class="b red small" href="#instalar">Instalar</a>
-</nav>
-
-<main>
 <header id="topo">
-  <div class="words">
-    <h1>Teste o seu avatar antes de enviar</h1>
-    <p>O Forge Play abre o seu avatar do VRChat dentro do Unity. Você anda com ele, mexe na roupa, puxa a orelha e vê o que quebra, sem enviar nada.</p>
-    <div class="row">
-      <a class="b red" href="#instalar">Instalar grátis</a>
-      <a class="b" href="#teste">Ver funcionando</a>
+  <nav>
+    <a class="brand" href="#topo"><img src="img/logo.png" alt="" width="32" height="32">Forge Play</a>
+    <div class="links"><a href="#teste"><span lang="en">Test</span><span lang="pt">Teste</span></a><a href="#fotos"><span lang="en">Photos</span><span lang="pt">Fotos</span></a><a href="#novidades"><span lang="en">What's new</span><span lang="pt">Novidades</span></a></div>
+    <div class="lang" role="group" aria-label="Language / Idioma"><button type="button" data-lang="en">EN</button><button type="button" data-lang="pt-BR">PT</button></div>
+    <a class="b small" href="#instalar"><span lang="en">Install</span><span lang="pt">Instalar</span></a>
+  </nav>
+  <div class="hero">
+    <div class="words">
+      <h1><span lang="en">Test your avatar before you upload it</span><span lang="pt">Teste o seu avatar antes de enviar</span></h1>
+      <p><span lang="en">Forge Play brings your VRChat avatar to life inside Unity. Walk around in it, change its clothes, pull its ears and see what breaks.</span><span lang="pt">O Forge Play dá vida ao seu avatar do VRChat dentro do Unity. Ande com ele, troque a roupa, puxe a orelha e veja o que quebra.</span></p>
+      <div class="row">
+        <a class="b white" href="#instalar"><span lang="en">Install for free</span><span lang="pt">Instalar grátis</span></a>
+        <a class="b" href="#teste"><span lang="en">See it working</span><span lang="pt">Ver funcionando</span></a>
+      </div>
+      <p class="hint"><span lang="en">Unity 2022 or Unity 6, on Windows.</span><span lang="pt">Unity 2022 ou Unity 6, no Windows.</span> <span id="count"></span></p>
     </div>
-    <p class="hint">Unity 2022 ou Unity 6, no Windows. Ao parar o teste, tudo volta como estava.</p>
-    <p class="hint" id="count" hidden></p>
-  </div>
-  <div class="fan" aria-hidden="true">
-    <img src="img/t-aurora.webp" alt="" width="800" height="600">
-    <img src="img/t-gatinho.webp" alt="" width="800" height="600">
-    <img src="img/a3.webp" alt="" width="1280" height="800">
+    <div class="pop" aria-hidden="true"><div class="frame"></div><img src="img/azu.webp" alt="" width="500" height="710"></div>
   </div>
 </header>
 
-<section class="scene" id="teste" data-steps="7" aria-label="Teste do avatar, passo a passo">
-  <div class="pin">
-    <div class="tell">
-      <h2>Aperte Testar e role</h2>
-      <div class="steps">
-        <div><h3>Seu avatar entra em cena</h3><p>Escolha o avatar e aperte Testar. Ele acorda no centro da sala, com física, olhos e boca funcionando.</p></div>
-        <div><h3>Os gestos mudam o rosto</h3><p>Cada mão tem os sete gestos nas teclas de sempre. A expressão aparece na hora.</p></div>
-        <div><h3>O menu é o do avatar</h3><p>R abre o menu radial com os seus botões, submenus e controles giratórios.</p></div>
-        <div><h3>Troque a roupa</h3><p>Ligue e desligue peças e veja o conjunto inteiro, no corpo e em movimento.</p></div>
-        <div><h3>Mexa o corpo</h3><p>Ande, corra, pule, agache e deite. A roupa e a física acompanham.</p></div>
-        <div><h3>Puxe a orelha</h3><p>Agarre com o mouse os PhysBones que permitem, estique e solte. O contato também responde ao toque.</p></div>
-        <div><h3>Compare lado a lado</h3><p>Deixe uma cópia parada com a roupa antiga e vista a nova ao lado dela.</p></div>
-      </div>
-      <div class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+<main>
+<section id="teste">
+  <div class="head"><h2><span lang="en">Be the avatar</span><span lang="pt">Seja o avatar</span></h2><p><span lang="en">Press Test and take control. Everything here ran inside Unity, with nothing uploaded.</span><span lang="pt">Aperte Testar e assuma o controle. Tudo aqui rodou dentro do Unity, sem enviar nada.</span></p></div>
+  <div class="demo">
+    <div class="screen">
+      <img src="img/a5.webp" alt="The avatar moving in the test room" data-pt="O avatar em movimento na sala de teste" width="1280" height="800">
+      <img src="img/a2.webp" alt="The avatar with a new expression" data-pt="O avatar com outra expressão" width="1280" height="800" hidden>
+      <img src="img/a3.webp" alt="The avatar's radial menu open" data-pt="O menu radial do avatar aberto" width="1280" height="800" hidden>
+      <img src="img/p2.webp" alt="Physics marked on the body, moving in the wind" data-pt="A física marcada no corpo, mexendo com o vento" width="1200" height="750" hidden>
+      <img src="img/a6.webp" alt="The avatar's ear being pulled" data-pt="A orelha do avatar sendo puxada" width="1280" height="800" hidden>
+      <img src="img/a7.webp" alt="Two copies side by side in different outfits" data-pt="Duas cópias lado a lado, com roupas diferentes" width="1280" height="800" hidden>
     </div>
-    <div class="stage">
-      <img src="img/a1.webp" alt="Avatar parado na sala de teste" width="1280" height="800">
-      <img src="img/a2.webp" alt="" width="1280" height="800" data-in="circle">
-      <img src="img/a3.webp" alt="" width="1280" height="800" data-in="right">
-      <img src="img/a4.webp" alt="" width="1280" height="800" data-in="up">
-      <img src="img/a5.webp" alt="" width="1280" height="800" data-in="left">
-      <img src="img/a6.webp" alt="" width="1280" height="800" data-in="circle">
-      <img src="img/a7.webp" alt="Duas versões do avatar lado a lado, com roupas diferentes" width="1280" height="800" data-in="left">
+    <div class="tabs">
+      <button type="button"><b><span lang="en">Move</span><span lang="pt">Mexa o corpo</span></b><span><span lang="en">Walk, run, jump, crouch and lie down. Clothes and physics follow.</span><span lang="pt">Ande, corra, pule, agache e deite. A roupa e a física acompanham.</span></span></button>
+      <button type="button"><b><span lang="en">Change the face</span><span lang="pt">Mude o rosto</span></b><span><span lang="en">All seven gestures on each hand, on the keys you know.</span><span lang="pt">Os sete gestos em cada mão, nas teclas que você conhece.</span></span></button>
+      <button type="button"><b><span lang="en">Use its own menu</span><span lang="pt">Use o menu dele</span></b><span><span lang="en">R opens the radial menu with your buttons, submenus and dials.</span><span lang="pt">R abre o menu radial com os seus botões, submenus e controles giratórios.</span></span></button>
+      <button type="button"><b><span lang="en">See the physics</span><span lang="pt">Veja a física</span> <em><span lang="en">New</span><span lang="pt">Novo</span></em></b><span><span lang="en">Every PhysBone is marked on the body. Add wind and spot what doesn't move.</span><span lang="pt">Cada PhysBone aparece marcado no corpo. Ligue o vento e ache o que não se mexe.</span></span></button>
+      <button type="button"><b><span lang="en">Pull an ear</span><span lang="pt">Puxe a orelha</span></b><span><span lang="en">Grab it with the mouse, stretch it, pin it or let go.</span><span lang="pt">Agarre com o mouse, estique, fixe ou solte.</span></span></button>
+      <button type="button"><b><span lang="en">Compare outfits</span><span lang="pt">Compare roupas</span></b><span><span lang="en">Keep a copy in the old outfit and wear the new one beside it.</span><span lang="pt">Deixe uma cópia com a roupa antiga e vista a nova ao lado.</span></span></button>
     </div>
   </div>
 </section>
 
-<section class="finds" id="achar">
-  <div class="lead2"><h2>O que só aparece quando ele se mexe</h2><p>Avatar parado engana. Estes são os problemas que costumam ser descobertos depois do envio, e onde o Forge Play mostra cada um.</p></div>
+<section id="achar" class="finds">
+  <h2><span lang="en">Find it before your friends do</span><span lang="pt">Ache antes dos seus amigos</span></h2>
   <dl>
-    <div class="show"><dt>A roupa entra no corpo quando ele agacha</dt><dd>O Provador põe o avatar em oito poses extremas e aponta qual peça entrou, com a medida estimada em milímetros.</dd></div>
-    <div class="show"><dt>O cabelo tampa a visão</dt><dd>Em primeira pessoa, você vê o que quem usa o avatar vai ver.</dd></div>
-    <div class="show"><dt>O toggle só funciona para você</dt><dd>A cópia "como os outros veem" recebe só o que é sincronizado, com atraso, e avisa o que ficou de fora.</dd></div>
-    <div class="show"><dt>O branco estoura no sol</dt><dd>Doze combinações de céu, clima e luz, sem mexer na sua cena.</dd></div>
-    <div class="show"><dt>Um parâmetro muda sozinho</dt><dd>A lista mostra quem mudou cada valor, o histórico e quantos bits ele custa.</dd></div>
-    <div class="show"><dt>A animação quebra no meio</dt><dd>Pause, volte quadro a quadro e gire um osso por cima, sem alterar o arquivo.</dd></div>
+    <div><dt><span lang="en">Clothes sink into the body</span><span lang="pt">A roupa entra no corpo</span></dt><dd><span lang="en">Eight extreme poses, and the piece that went in, in estimated millimetres.</span><span lang="pt">Oito poses extremas, e qual peça entrou, em milímetros estimados.</span></dd></div>
+    <div><dt><span lang="en">A toggle works only for you</span><span lang="pt">O toggle só funciona para você</span></dt><dd><span lang="en">A copy shows what others see: only what is synced, with delay.</span><span lang="pt">Uma cópia mostra o que os outros veem: só o sincronizado, com atraso.</span></dd></div>
+    <div><dt><span lang="en">Hair blocks your view</span><span lang="pt">O cabelo tampa a visão</span></dt><dd><span lang="en">Look through its eyes, in first person, mirrors included.</span><span lang="pt">Olhe pelos olhos dele, em primeira pessoa e com espelho.</span></dd></div>
+    <div><dt><span lang="en">A parameter changes by itself</span><span lang="pt">Um parâmetro muda sozinho</span></dt><dd><span lang="en">See who changed each value, when, and how many bits it costs.</span><span lang="pt">Veja quem mudou cada valor, quando, e quantos bits ele custa.</span></dd></div>
   </dl>
 </section>
 
-<section class="feats" id="tudo">
-  <h2>Ferramentas do teste</h2>
-  <article class="show"><img loading="lazy" src="img/f-provador.webp" alt="Provador com o resultado do teste de roupa" width="1600" height="900"><div><h3>Provador</h3><p>Seis testes do avatar: roupa em poses extremas, física, luz difícil, altura, visto de longe e primeira pessoa.</p></div></article>
-  <article class="show"><img loading="lazy" src="img/f-menu.webp" alt="Primeira pessoa em frente ao espelho, com o menu radial aberto" width="1600" height="900"><div><h3>Olhe pelos olhos dele</h3><p>Em primeira pessoa a sua cabeça some da vista, mas continua no espelho. Dá para usar o menu, olhar o corpo e conferir o que passa na frente da câmera.</p></div></article>
-  <article class="show"><img loading="lazy" src="img/f-espelho.webp" alt="Espelho pessoal aberto em frente ao avatar" width="1600" height="900"><div><h3>Espelho onde você quiser</h3><p>Um espelho pessoal que anda junto e um facial no canto da tela, para conferir as expressões enquanto se mexe.</p></div></article>
-  <article class="show"><img loading="lazy" src="img/f-camera.webp" alt="Câmera de fotos com o avatar no visor" width="1600" height="900"><div><h3>Câmera na mão</h3><p>Foco, zoom, filtros, grade e temporizador. A câmera também voa e fica parada no ar.</p></div></article>
-  <article class="show"><img loading="lazy" src="img/f-cupula.webp" alt="Avatar na Cúpula das Estrelas" width="1600" height="900"><div><h3>Cúpula das Estrelas</h3><p>Um quarto completo, com chuva nos vidros, telescópio e passarela, para ver o avatar num mundo de verdade.</p></div></article>
-</section>
-
-<section class="scene wide" id="clima" data-steps="5" aria-label="O mesmo avatar em cinco climas">
-  <div class="pin">
-    <div class="stage">
-      <img loading="lazy" src="img/c1.webp" alt="Avatar num dia de sol" width="1600" height="900">
-      <img loading="lazy" src="img/c2.webp" alt="" width="1600" height="900" data-in="slant">
-      <img loading="lazy" src="img/c3.webp" alt="" width="1600" height="900" data-in="slant">
-      <img loading="lazy" src="img/c4.webp" alt="" width="1600" height="900" data-in="slant">
-      <img loading="lazy" src="img/c5.webp" alt="" width="1600" height="900" data-in="slant">
-    </div>
-    <div class="tell">
-      <h2>O mesmo avatar em qualquer céu</h2>
-      <div class="steps">
-        <div><h3>Dia de sol</h3><p>Veja se as cores aguentam luz forte.</p></div>
-        <div><h3>Fim de tarde</h3><p>Sol baixo e contorno dourado.</p></div>
-        <div><h3>Chuva neon</h3><p>Noite molhada, magenta e ciano.</p></div>
-        <div><h3>Neve</h3><p>Luz clara, para achar o branco estourado.</p></div>
-        <div><h3>Noite de lua</h3><p>Quase sem luz. É aqui que o material some.</p></div>
-      </div>
-      <div class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
-    </div>
+<section id="clima" class="sky">
+  <div class="screen">
+    <img loading="lazy" src="img/c1.webp" alt="The avatar on a sunny day" data-pt="O avatar num dia de sol" width="1600" height="900">
+    <img loading="lazy" src="img/c2.webp" alt="The avatar at sunset" data-pt="O avatar no fim de tarde" width="1600" height="900" hidden>
+    <img loading="lazy" src="img/c3.webp" alt="The avatar in neon rain" data-pt="O avatar na chuva neon" width="1600" height="900" hidden>
+    <img loading="lazy" src="img/c4.webp" alt="The avatar in the snow" data-pt="O avatar na neve" width="1600" height="900" hidden>
+    <img loading="lazy" src="img/c5.webp" alt="The avatar on a moonlit night" data-pt="O avatar numa noite de lua" width="1600" height="900" hidden>
   </div>
+  <div class="over"><h2><span lang="en">Any sky, any light</span><span lang="pt">Qualquer céu, qualquer luz</span></h2>
+    <div class="tabs chips"><button type="button"><span lang="en">Sun</span><span lang="pt">Sol</span></button><button type="button"><span lang="en">Sunset</span><span lang="pt">Fim de tarde</span></button><button type="button"><span lang="en">Neon rain</span><span lang="pt">Chuva neon</span></button><button type="button"><span lang="en">Snow</span><span lang="pt">Neve</span></button><button type="button"><span lang="en">Moonlight</span><span lang="pt">Lua</span></button></div></div>
 </section>
 
-<section class="scene" id="estudio" data-steps="6" aria-label="Estúdio, passo a passo">
-  <div class="pin">
-    <div class="tell">
-      <h2>Aprovado no teste? Monte a foto</h2>
-      <div class="steps">
-        <div><h3>Estúdio vazio</h3><p>Um palco dentro do Unity, com câmera, painel e luz de verdade.</p></div>
-        <div><h3>O avatar entra</h3><p>Uma cópia do seu avatar vai para o centro. O original não é tocado.</p></div>
-        <div><h3>Pose e rosto</h3><p>Escolha uma pose pronta e uma expressão do próprio avatar. Dá para ajustar osso por osso.</p></div>
-        <div><h3>Luz</h3><p>Três luzes com cor, força e posição. Aqui, magenta de um lado e ciano do outro.</p></div>
-        <div><h3>Cenário</h3><p>Cidade, floresta, neve, aurora, galáxia, neon. Um clique troca o mundo atrás.</p></div>
-        <div><h3>Thumbnail pronta</h3><p>Moldura, nome e os ícones do que o avatar tem. Salve em até 3200&nbsp;×&nbsp;2400.</p></div>
-      </div>
-      <div class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
-    </div>
-    <div class="stage">
-      <img src="img/e1.webp" alt="Estúdio cinza vazio" width="1200" height="900">
-      <img src="img/e2.webp" alt="" width="1200" height="900" data-in="circle">
-      <img src="img/e3.webp" alt="" width="1200" height="900" data-in="right">
-      <img src="img/e4.webp" alt="" width="1200" height="900" data-in="left">
-      <img src="img/e5.webp" alt="" width="1200" height="900" data-in="circle">
-      <img src="img/e6.webp" alt="Thumbnail pronta, com moldura ciano, nome e ícones do avatar" width="1200" height="900" data-in="up" class="base">
-      <img src="img/molde.webp" alt="" width="1200" height="900" data-in="drop" class="mold">
-    </div>
+<section id="fotos">
+  <div class="head"><h2><span lang="en">Then take the photo</span><span lang="pt">Depois, tire a foto</span></h2><p><span lang="en">Photo mode works without pressing Play. Pick a ready-made photo and your avatar steps out of the frame.</span><span lang="pt">O Modo foto funciona sem dar Play. Escolha uma foto pronta e o seu avatar sai da moldura.</span></p></div>
+  <div class="wall">
+    <img loading="lazy" src="img/s00.webp" alt="Avatar stepping out of a neon frame" data-pt="Avatar saindo de uma moldura neon" width="800" height="600">
+    <img loading="lazy" src="img/s03.webp" alt="Avatar leaning over a retro horizon" data-pt="Avatar sobre um horizonte retrô" width="800" height="600">
+    <img loading="lazy" src="img/s07.webp" alt="Avatar in front of its name in a neon city" data-pt="Avatar na frente do nome, numa cidade neon" width="800" height="600">
+    <img loading="lazy" src="img/s01.webp" alt="Avatar holding an instant photo frame" data-pt="Avatar segurando uma moldura de foto instantânea" width="800" height="600">
+    <img loading="lazy" src="img/s08.webp" alt="Avatar in a purple frame among crystals" data-pt="Avatar numa moldura roxa entre cristais" width="800" height="600">
+    <img loading="lazy" src="img/s11.webp" alt="Three avatars in front of the name" data-pt="Três avatares na frente do nome" width="800" height="600">
+  </div>
+  <div class="pair fix">
+    <div class="screen"><img loading="lazy" src="img/pose-a.webp" alt="Stiff, tilted pose" data-pt="Pose dura e torta" width="900" height="675"><img loading="lazy" src="img/pose-b.webp" alt="The same pose, corrected" data-pt="A mesma pose, corrigida" width="900" height="675" hidden></div>
+    <div><h3><span lang="en">One click fixes the pose</span><span lang="pt">Um clique arruma a pose</span></h3><p><span lang="en">Drag hands and feet into place. Analyze and fix straightens the back, levels the head and relaxes stiff arms. You can undo it.</span><span lang="pt">Arraste mãos e pés para posar. O Analisar e corrigir endireita a coluna, nivela a cabeça e solta o braço duro. Dá para desfazer.</span></p>
+      <div class="tabs chips"><button type="button"><span lang="en">Before</span><span lang="pt">Antes</span></button><button type="button"><span lang="en">After</span><span lang="pt">Depois</span></button></div></div>
+  </div>
+  <div class="pair flip">
+    <img loading="lazy" src="img/janela.webp" alt="The photo mode window, with stacked filters" data-pt="A janela do Modo foto, com filtros somados" width="1500" height="982">
+    <div><h3><span lang="en">Finish it right there</span><span lang="pt">Termine ali mesmo</span></h3>
+      <ul><li><span lang="en">40 text styles, and names that move away from the face</span><span lang="pt">40 modelos de texto, e nomes que desviam do rosto</span></li><li><span lang="en">37 stickers that stay on the face</span><span lang="pt">37 adesivos que ficam presos no rosto</span></li><li><span lang="en">28 filters that stack</span><span lang="pt">28 filtros que somam</span></li><li><span lang="en">Photos up to 3200 × 2400</span><span lang="pt">Fotos de até 3200 × 2400</span></li></ul></div>
   </div>
 </section>
 
-<section class="belts" aria-label="Fotos prontas">
-  <div class="lead"><h2>Um clique, uma foto pronta</h2><p>Dezenas de combinações de pose, câmera, luz, cenário e moldura. Funciona sozinho, em dupla e em trio.</p></div>
-  <div class="belt" data-way="-1">
-    <img loading="lazy" src="img/t-heroi.webp" alt="Pouso de herói em vermelho" width="800" height="600">
-    <img loading="lazy" src="img/t-amigas.webp" alt="Dupla com patinhas em rosa" width="800" height="600">
-    <img loading="lazy" src="img/t-gatinho.webp" alt="Patinhas de gato em rosa" width="800" height="600">
-    <img loading="lazy" src="img/t-duelo.webp" alt="Duelo na chuva" width="800" height="600">
-    <img loading="lazy" src="img/t-neon.webp" alt="Pose entre tubos de neon" width="800" height="600">
-    <img loading="lazy" src="img/t-neve.webp" alt="Dupla formando um coração na neve" width="800" height="600">
-  </div>
-  <div class="belt" data-way="1">
-    <img loading="lazy" src="img/t-flor.webp" alt="Avatar com uma flor na mão" width="800" height="600">
-    <img loading="lazy" src="img/t-esquadrao.webp" alt="Trio em vermelho" width="800" height="600">
-    <img loading="lazy" src="img/t-aurora.webp" alt="Voo na aurora" width="800" height="600">
-    <img loading="lazy" src="img/t-chuva.webp" alt="Contraluz na chuva" width="800" height="600">
-    <img loading="lazy" src="img/t-clareira.webp" alt="Avatar sentado na floresta" width="800" height="600">
-  </div>
+<section id="instalar">
+  <div class="head"><h2><span lang="en">Install</span><span lang="pt">Instalar</span> <span id="ver"></span></h2><p><span lang="en">Free. When you stop the test, everything goes back to how it was.</span><span lang="pt">Grátis. Ao parar o teste, tudo volta como estava.</span></p></div>
+  <ol class="steps">
+    <li><h3><span lang="en">Which Unity do you use?</span><span lang="pt">Qual é o seu Unity?</span></h3>
+      <fieldset class="pick"><legend class="off">Unity</legend>
+        <label><input type="radio" name="unity" value="2022" checked><span><b>Unity 2022</b><span lang="en">the regular VCC</span><span lang="pt">o do VCC normal</span></span></label>
+        <label><input type="radio" name="unity" value="6"><span><b>Unity 6</b><span lang="en">the beta VCC</span><span lang="pt">o do VCC beta</span></span></label>
+      </fieldset>
+      <p class="needs" aria-live="polite"><span data-for="2022"><span lang="en">In the VCC, use VRChat SDK - Avatars 3.10.6 or newer.</span><span lang="pt">No VCC, use o VRChat SDK - Avatars 3.10.6 ou mais novo.</span></span><span data-for="6" hidden><span lang="en">In the beta VCC, use VRChat SDK - Avatars 3.11.0-beta.3 or newer.</span><span lang="pt">No VCC beta, use o VRChat SDK - Avatars 3.11.0-beta.3 ou mais novo.</span></span></p></li>
+    <li><h3><span lang="en">Add it</span><span lang="pt">Adicione</span></h3>
+      <div class="row"><a class="b white" id="add" href="#"><span lang="en">Add to VCC</span><span lang="pt">Adicionar ao VCC</span></a><a class="b" id="unity" href="https://github.com/GodArtz/Forge-Play/releases/latest"><span lang="en">Download .unitypackage</span><span lang="pt">Baixar .unitypackage</span></a></div>
+      <p><span lang="en">Pick one of the two. The VCC also brings the updates.</span><span lang="pt">Escolha um dos dois. O VCC também traz as atualizações.</span></p>
+      <details><summary><span lang="en">The VCC didn't open?</span><span lang="pt">O VCC não abriu?</span></summary><p><span lang="en">Settings, Packages, Add Repository, then paste this:</span><span lang="pt">Settings, Packages, Add Repository, e cole isto:</span></p><div class="row"><input id="url" readonly aria-label="URL"><button class="b" id="copy" type="button"><span data-was><span lang="en">Copy</span><span lang="pt">Copiar</span></span><span data-ok hidden><span lang="en">Copied</span><span lang="pt">Copiado</span></span><span data-no hidden>Ctrl+C</span></button></div></details></li>
+    <li><h3><span lang="en">Press Test</span><span lang="pt">Aperte Testar</span></h3><p><span lang="en">In Unity, open <b>GodArtz &gt; Forge Play &gt; Open window</b>, choose your avatar and click <b>Test</b>.</span><span lang="pt">No Unity, abra <b>GodArtz &gt; Forge Play &gt; Open window</b>, escolha o avatar e clique em <b>Testar</b>.</span></p></li>
+  </ol>
+  <details class="more"><summary><span lang="en">Good to know before installing</span><span lang="pt">Bom saber antes de instalar</span></summary><ul>
+    <li><span lang="en">Your Unity version appears next to the project name in the VCC.</span><span lang="pt">A versão do seu Unity aparece ao lado do nome do projeto, no VCC.</span></li>
+    <li><span lang="en">With an older SDK, Forge Play stays off and tells you what to update.</span><span lang="pt">Com um SDK antigo, o Forge Play fica desligado e avisa o que atualizar.</span></li>
+    <li><span lang="en">Mouse and keyboard. VR hasn't been tested yet.</span><span lang="pt">Mouse e teclado. VR ainda não foi testado.</span></li>
+    <li><span lang="en">It opens in English. The PT button at the top of the window switches to Portuguese.</span><span lang="pt">Abre em inglês. O botão PT, no alto da janela, troca para português.</span></li>
+    <li><span lang="en">To switch between VCC and .unitypackage, delete <code>Assets/GodArtz/Forge</code> first. Your photos are kept in another folder.</span><span lang="pt">Para trocar entre VCC e .unitypackage, apague antes <code>Assets/GodArtz/Forge</code>. As suas fotos ficam em outra pasta.</span></li>
+  </ul></details>
 </section>
 
-<section class="feats solo"><article class="show"><img loading="lazy" src="img/f-editor.webp" alt="Editor de thumbnail com modelos prontos" width="1600" height="900"><div><h3>Editor de thumbnail</h3><p>Troque moldura, texto, faixas e selos direto na foto. Guarde o seu modelo e use no próximo avatar.</p></div></article></section>
-
-<section id="novidades" class="news">
-  <h2>Novidades</h2>
-  <ol>
-    <li class="show"><b>0.36.0</b><div><h3>Física à vista e personagem fora da moldura</h3><p>Shift + B marca os PhysBones no corpo: puxe, fixe, ligue o vento e veja o que não se mexe. Na foto, o personagem passa na frente dos textos, que desviam da pose. E há filtros que somam e 37 adesivos presos no rosto.</p></div></li>
-    <li class="show"><b>0.35.0</b><div><h3>Janela nova do Modo foto, em inglês e português</h3><p>Ferramentas, camadas e um quadro com o seu avatar em cada opção. "Analisar e corrigir" deixa a pose natural, e há 40 modelos de texto e 25 letras novas. O Forge abre em inglês; o botão PT troca na hora.</p></div></li>
-    <li class="show"><b>0.34.0</b><div><h3>Modo foto dinâmico</h3><p>Sem dar Play: arraste mãos e pés para posar, ponha clones do avatar, troque a roupa com um clique e pinte só uma palavra do texto. A mão para na pele em vez de atravessar.</p></div></li>
-    <li class="show"><b>0.33.0</b><div><h3>Mais claro de usar</h3><p>Visual novo na janela, no mapa e no Estúdio, planta do mapa com caminhos no chão, sinal de submenu no menu radial e um andar com os números do simulador de mundos do VRChat.</p></div></li>
-    <li class="show"><b>0.32.0</b><div><h3>Unity 2022 e Unity 6</h3><p>O Forge Play agora funciona nos dois. Escolha o seu em <a href="#instalar">Instalar</a>.</p></div></li>
-    <li class="show"><b>0.31.1</b><div><h3>Agora pelo VCC</h3><p>Instala e atualiza pelo VCC, ou por .unitypackage.</p></div></li>
-      </ol>
-  <div class="card scroll"><table><thead><tr><th>Versão</th><th>Unity</th><th>Baixar</th><th>Downloads</th><th>Mudanças</th></tr></thead><tbody id="all"><tr><td colspan="5">Carregando…</td></tr></tbody></table></div>
-</section>
-
-<section id="instalar" class="get">
-  <div class="show">
-    <h2>Instalar</h2>
-    <p class="big">GodArtz Forge Play <span id="ver"></span></p>
-    <fieldset class="pick">
-      <legend>Qual Unity o seu projeto usa?</legend>
-      <label><input type="radio" name="unity" value="2022" checked><span><b>Unity 2022</b>2022.3.22f1, o do VCC normal</span></label>
-      <label><input type="radio" name="unity" value="6"><span><b>Unity 6</b>6000.0, o do VCC beta</span></label>
-    </fieldset>
-    <ul class="needs" aria-live="polite">
-      <li data-for="2022"><b>Unity 2022:</b> no VCC, em Manage Project, deixe o VRChat SDK - Avatars na versão 3.10.6 ou mais nova. Depois instale o Forge Play.</li>
-      <li data-for="6"><b>Unity 6:</b> no VCC beta, deixe o VRChat SDK - Avatars na versão 3.11.0-beta.3 ou mais nova. Depois instale o Forge Play.</li>
-      <li>O arquivo é o mesmo para os dois: ele se adapta ao seu Unity.</li>
-    </ul>
-    <div class="row add">
-      <input id="url" readonly aria-label="Endereço da lista para o VCC">
-      <a class="b red" id="add" href="#">Adicionar ao VCC</a>
-      <button class="b" id="copy" type="button">Copiar</button>
-    </div>
-    <p class="hint">Se o botão não abrir o VCC: Settings, Packages, Add Repository, e cole o endereço.</p>
-    <div class="row">
-      <a class="b" id="unity" href="#">Baixar .unitypackage</a>
-      <a class="b" id="issue" href="#">Avisar um problema</a>
-      <a class="b" id="repo" href="#">GitHub</a>
-    </div>
-  </div>
-  <div class="two">
-    <div class="card show"><h3>Como começar</h3><ol>
-      <li>Instale o Forge Play no projeto do seu avatar.</li>
-      <li>No Unity, abra <b>GodArtz &gt; Forge Play &gt; Abrir janela</b>.</li>
-      <li>Escolha o avatar e clique em <b>Testar</b>.</li>
-    </ol></div>
-    <div class="card show"><h3>Antes de instalar</h3><ul>
-      <li>Não sabe qual é o seu Unity? No VCC, a versão aparece ao lado do nome do projeto.</li>
-      <li>Com um SDK antigo o Forge Play fica desligado e avisa o que atualizar.</li>
-      <li>Windows, com mouse e teclado. VR ainda não foi testado.</li>
-      <li>Abre em inglês. O botão <b>PT</b>, no alto da janela, troca para português.</li>
-      <li>AudioLink é opcional.</li>
-      <li>Escolha um jeito só: VCC ou .unitypackage. Para trocar, apague antes <code>Assets/GodArtz/Forge</code>. As suas fotos ficam em outra pasta.</li>
-    </ul></div>
-  </div>
+<section id="novidades">
+  <h2><span lang="en">What's new</span><span lang="pt">Novidades</span></h2>
+  <ol class="news">
+    <li><b>0.36.0</b><div><h3><span lang="en">Out of the frame</span><span lang="pt">Fora da moldura</span></h3><p><span lang="en">Physics marked on the body, avatar in front of the text, filters that stack and face stickers.</span><span lang="pt">Física marcada no corpo, avatar na frente dos textos, filtros que somam e adesivos no rosto.</span></p></div></li>
+    <li><b>0.35.0</b><div><h3><span lang="en">A new photo window</span><span lang="pt">Janela nova do Modo foto</span></h3><p><span lang="en">English and Portuguese, pose correction and 40 text styles.</span><span lang="pt">Inglês e português, correção de pose e 40 modelos de texto.</span></p></div></li>
+    <li><b>0.34.0</b><div><h3><span lang="en">Photos without Play</span><span lang="pt">Fotos sem dar Play</span></h3><p><span lang="en">Pose by dragging, clone the avatar and change outfits in one click.</span><span lang="pt">Pose arrastando, clones do avatar e troca de roupa num clique.</span></p></div></li>
+  </ol>
+  <details class="more"><summary><span lang="en">All versions</span><span lang="pt">Todas as versões</span></summary><div class="scroll"><table><thead><tr><th><span lang="en">Version</span><span lang="pt">Versão</span></th><th>Unity</th><th><span lang="en">Download</span><span lang="pt">Baixar</span></th><th>Downloads</th><th><span lang="en">Changes</span><span lang="pt">Mudanças</span></th></tr></thead><tbody id="all"></tbody></table></div><p id="fail" hidden><span lang="en">Couldn't read the list. See the versions on GitHub.</span><span lang="pt">Não deu para ler a lista. Veja as versões no GitHub.</span></p></details>
 </section>
 </main>
-<footer>Feito por GodArtz. Grátis para usar, proibido revender. <a id="lic" href="#">Licença</a><br>Não é feito nem apoiado pela VRChat Inc.</footer>
+<footer><p><span lang="en">Made by GodArtz. Free to use, not for resale.</span><span lang="pt">Feito por GodArtz. Grátis para usar, proibido revender.</span><br><span lang="en">Not made or endorsed by VRChat Inc.</span><span lang="pt">Não é feito nem apoiado pela VRChat Inc.</span></p><p><a id="repo" href="https://github.com/GodArtz/Forge-Play">GitHub</a><a id="issue" href="https://github.com/GodArtz/Forge-Play/issues/new/choose"><span lang="en">Report a problem</span><span lang="pt">Avisar um problema</span></a><a id="lic" href="https://github.com/GodArtz/Forge-Play/blob/main/LICENSE.md"><span lang="en">License</span><span lang="pt">Licença</span></a></p></footer>
 <script src="site.js"></script>
 </body>
 </html>
