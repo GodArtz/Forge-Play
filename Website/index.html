@@ -45,11 +45,11 @@
   <div class="demo">
     <div class="screen">
       <video src="video/corpo.mp4" poster="video/corpo.webp" data-still="img/a5.webp" aria-label="The avatar walks, runs, jumps and crouches in the test room" data-pt="O avatar anda, corre, pula e agacha na sala de teste" width="1280" height="800" muted loop playsinline preload="none"></video>
-      <video src="video/rosto.mp4" poster="video/rosto.webp" data-still="img/a2.webp" aria-label="The avatar laughs, gets surprised and gets angry" data-pt="O avatar ri, se assusta e fica bravo" width="1280" height="800" muted loop playsinline preload="none" hidden></video>
-      <video src="video/menu.mp4" poster="video/menu.webp" data-still="img/a3.webp" aria-label="The radial menu opens, enters two submenus and changes the outfit" data-pt="O menu radial abre, entra em dois submenus e troca a roupa" width="1280" height="800" muted loop playsinline preload="none" hidden></video>
-      <video src="video/fisica.mp4" poster="video/fisica.webp" data-still="img/p2.webp" aria-label="Physics marked on the body, moving in the wind" data-pt="A física marcada no corpo, mexendo com o vento" width="1280" height="800" muted loop playsinline preload="none" hidden></video>
-      <video src="video/orelha.mp4" poster="video/orelha.webp" data-still="img/a6.webp" aria-label="The mouse grabs an ear, stretches it and lets go" data-pt="O mouse agarra uma orelha, estica e solta" width="1280" height="800" muted loop playsinline preload="none" hidden></video>
-      <video src="video/roupa.mp4" poster="video/roupa.webp" data-still="img/a7.webp" aria-label="A copy keeps the old outfit while the avatar wears a new one" data-pt="Uma cópia guarda a roupa antiga enquanto o avatar veste a nova" width="1280" height="800" muted loop playsinline preload="none" hidden></video>
+      <video src="video/rosto.mp4" data-poster="video/rosto.webp" data-still="img/a2.webp" aria-label="The avatar laughs, gets surprised and gets angry" data-pt="O avatar ri, se assusta e fica bravo" width="1280" height="800" muted loop playsinline preload="none" hidden></video>
+      <video src="video/menu.mp4" data-poster="video/menu.webp" data-still="img/a3.webp" aria-label="The radial menu opens, enters two submenus and changes the outfit" data-pt="O menu radial abre, entra em dois submenus e troca a roupa" width="1280" height="800" muted loop playsinline preload="none" hidden></video>
+      <video src="video/fisica.mp4" data-poster="video/fisica.webp" data-still="img/p2.webp" aria-label="Physics marked on the body, moving in the wind" data-pt="A física marcada no corpo, mexendo com o vento" width="1280" height="800" muted loop playsinline preload="none" hidden></video>
+      <video src="video/orelha.mp4" data-poster="video/orelha.webp" data-still="img/a6.webp" aria-label="The mouse grabs an ear, stretches it and lets go" data-pt="O mouse agarra uma orelha, estica e solta" width="1280" height="800" muted loop playsinline preload="none" hidden></video>
+      <video src="video/roupa.mp4" data-poster="video/roupa.webp" data-still="img/a7.webp" aria-label="A copy keeps the old outfit while the avatar wears a new one" data-pt="Uma cópia guarda a roupa antiga enquanto o avatar veste a nova" width="1280" height="800" muted loop playsinline preload="none" hidden></video>
     </div>
     <div class="tabs">
       <button type="button"><b><span lang="en">Move</span><span lang="pt">Mexa o corpo</span></b><span><span lang="en">Walk, run, jump, crouch and lie down. Clothes and physics follow.</span><span lang="pt">Ande, corra, pule, agache e deite. A roupa e a física acompanham.</span></span></button>
@@ -73,12 +73,12 @@
 </section>
 
 <section id="clima" class="sky">
-  <div class="screen">
-    <img loading="lazy" src="img/c1.webp" alt="The avatar on a sunny day" data-pt="O avatar num dia de sol" width="1600" height="900">
-    <img loading="lazy" src="img/c2.webp" alt="The avatar at sunset" data-pt="O avatar no fim de tarde" width="1600" height="900" hidden>
-    <img loading="lazy" src="img/c3.webp" alt="The avatar in neon rain" data-pt="O avatar na chuva neon" width="1600" height="900" hidden>
-    <img loading="lazy" src="img/c4.webp" alt="The avatar in the snow" data-pt="O avatar na neve" width="1600" height="900" hidden>
-    <img loading="lazy" src="img/c5.webp" alt="The avatar on a moonlit night" data-pt="O avatar numa noite de lua" width="1600" height="900" hidden>
+  <div class="screen" data-sync>
+    <video src="video/sol.mp4" poster="video/sol.webp" aria-label="The avatar in the test map on a sunny day" data-pt="O avatar no mapa de teste num dia de sol" width="1600" height="900" muted loop playsinline preload="none"></video>
+    <video src="video/tarde.mp4" data-poster="video/tarde.webp" aria-label="The avatar in the test map at sunset" data-pt="O avatar no mapa de teste no fim de tarde" width="1600" height="900" muted loop playsinline preload="none" hidden></video>
+    <video src="video/neon.mp4" data-poster="video/neon.webp" aria-label="The avatar in the test map in neon rain" data-pt="O avatar no mapa de teste na chuva neon" width="1600" height="900" muted loop playsinline preload="none" hidden></video>
+    <video src="video/neve.mp4" data-poster="video/neve.webp" aria-label="The avatar in the test map in falling snow" data-pt="O avatar no mapa de teste com a neve caindo" width="1600" height="900" muted loop playsinline preload="none" hidden></video>
+    <video src="video/lua.mp4" data-poster="video/lua.webp" aria-label="The avatar in the test map on a moonlit night" data-pt="O avatar no mapa de teste numa noite de lua" width="1600" height="900" muted loop playsinline preload="none" hidden></video>
   </div>
   <div class="over"><h2><span lang="en">Any sky, any light</span><span lang="pt">Qualquer céu, qualquer luz</span></h2>
     <div class="tabs chips"><button type="button"><span lang="en">Sun</span><span lang="pt">Sol</span></button><button type="button"><span lang="en">Sunset</span><span lang="pt">Fim de tarde</span></button><button type="button"><span lang="en">Neon rain</span><span lang="pt">Chuva neon</span></button><button type="button"><span lang="en">Snow</span><span lang="pt">Neve</span></button><button type="button"><span lang="en">Moonlight</span><span lang="pt">Lua</span></button></div></div>

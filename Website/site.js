@@ -31,7 +31,7 @@ all('.tabs').forEach(tabs => {
   const halt = pics.some(p => p.play) && screen.appendChild(document.createElement('button'));
   let held = calm.matches;
   // Com as animações desligadas a capa mostra o momento principal, e não o avatar ainda parado.
-  if (held) pics.forEach(p => { if (p.dataset.still) p.poster = p.dataset.still; });
+  if (held) pics.forEach(p => { if (!p.dataset.still) return; if (p.poster) p.poster = p.dataset.still; else p.dataset.poster = p.dataset.still; });
   const run = () => {
     pics.forEach(p => { if (p.play) p.classList.contains('on') && seen && !held ? p.play().catch(() => { }) : p.pause(); });
     if (!halt) return;
@@ -45,16 +45,20 @@ all('.tabs').forEach(tabs => {
     new IntersectionObserver(got => { seen = got.at(-1).isIntersecting; run(); }, { threshold: .2 }).observe(screen);
   }
   // A capa de um vídeo é o primeiro quadro dele: basta ela para trocar, e o filme começa por cima sem salto.
-  const ready = p => { if (!p.play) { p.loading = 'eager'; return p.decode(); } const i = new Image(); i.src = p.poster; return i.decode(); };
+  const ready = p => { if (!p.play) { p.loading = 'eager'; return p.decode(); } p.poster ||= p.dataset.poster; const i = new Image(); i.src = p.poster; return i.decode(); };
+  // Climas: a câmera é a mesma em todos, então o novo continua do ponto em que o anterior estava.
+  const sync = 'sync' in screen.dataset, follow = p => new Promise(done => { p.addEventListener('seeked', done, { once: true }); setTimeout(done, 400); p.currentTime = pics.find(o => o.classList.contains('on')).currentTime; });
+  if (sync && !navigator.connection?.saveData) pics[0].addEventListener('playing', () => pics.forEach(p => p.preload = 'auto'), { once: true });
   near(screen, () => { fetchAll(screen); pics.forEach(p => { if (p.play) ready(p).catch(() => { }); }); });
   const go = async n => {
     want = n;
     keys.forEach((k, i) => k.setAttribute('aria-pressed', i === n));
-    try { await ready(pics[n]); } catch { }
+    const along = sync && pics[n].readyState > 1 && !pics[n].classList.contains('on');
+    try { await (along ? follow(pics[n]) : ready(pics[n])); } catch { }
     if (want !== n || pics[n].classList.contains('on')) return;
     screen.classList.add('moved');
     pics.forEach((p, i) => { p.classList.toggle('was', p.classList.contains('on')); p.classList.toggle('on', i === n); });
-    if (pics[n].play && pics[n].readyState) pics[n].currentTime = 0;
+    if (pics[n].play && pics[n].readyState && !along) pics[n].currentTime = 0;
     run();
   };
   keys.forEach((k, i) => { k.onclick = () => go(i); k.setAttribute('aria-pressed', !i); });

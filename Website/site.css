@@ -39,7 +39,7 @@ nav{display:flex;align-items:center;gap:clamp(14px,2vw,28px);padding:16px var(--
 @keyframes kick{from{transform:translate(12%,6%) scale(.86);opacity:0}}
 
 /* As imagens ficam empilhadas: a nova aparece por cima da anterior, que só some depois. */
-.screen{position:relative;border-radius:14px;overflow:hidden;background:var(--card);display:grid}
+.screen{position:relative;isolation:isolate;border-radius:14px;overflow:hidden;background:var(--card);display:grid}
 .screen>:is(img,video){width:100%;height:auto;grid-area:1/1;display:block}
 .screen.swap>:is(img,video){visibility:hidden}.screen.swap>.was{visibility:visible}
 .screen.swap>.on{visibility:visible;z-index:1}.screen.moved>.on{animation:show .6s ease}
@@ -68,7 +68,7 @@ nav{display:flex;align-items:center;gap:clamp(14px,2vw,28px);padding:16px var(--
 
 .sky{position:relative;max-width:none;padding:0}
 .sky .screen{border-radius:0}
-.sky .screen img{height:min(82vh,56.25vw);min-height:420px;object-fit:cover;object-position:50% 40%}
+.sky .screen>:is(img,video){height:min(82vh,56.25vw);min-height:420px;object-fit:cover;object-position:50% 40%}
 .sky .over{position:absolute;inset:auto 0 0;padding:120px var(--gut) clamp(24px,3vw,44px);display:flex;flex-wrap:wrap;gap:20px 40px;align-items:end;justify-content:space-between;background:linear-gradient(transparent,rgba(10,10,12,.86))}
 
 /* Duas faixas de fotos, uma para cada lado. Sem animação, cada uma rola com o dedo. */
@@ -121,7 +121,7 @@ footer p:last-child{display:flex;flex-wrap:wrap;gap:8px 24px}
   .hero{grid-template-columns:minmax(0,1fr);gap:20px}.pop{order:-1;width:min(74vw,330px)}
   #teste .screen{position:sticky;top:8px;z-index:2}
   .demo{gap:12px}
-  .sky .screen img{height:64vw;min-height:0;object-position:72% 40%}.sky .over{position:static;padding:22px var(--gut) 0;background:none}.sky .chips button{background:var(--card)}.sky .chips button[aria-pressed=true]{background:var(--red)}
+  .sky .screen>:is(img,video){height:64vw;min-height:0;object-position:72% 40%}.sky .over{position:static;padding:22px var(--gut) 0;background:none}.sky .chips button{background:var(--card)}.sky .chips button[aria-pressed=true]{background:var(--red)}
   table{font-size:14px}
 }
 @media(max-width:420px){.brand{font-size:0;gap:0}.finds dl{grid-template-columns:minmax(0,1fr)}}
