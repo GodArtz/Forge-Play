@@ -40,12 +40,15 @@ nav{display:flex;align-items:center;gap:clamp(14px,2vw,28px);padding:16px var(--
 
 /* As imagens ficam empilhadas: a nova aparece por cima da anterior, que só some depois. */
 .screen{position:relative;border-radius:14px;overflow:hidden;background:var(--card);display:grid}
-.screen img{width:100%;grid-area:1/1}
-.screen.swap img{visibility:hidden}.screen.swap img.was{visibility:visible}
-.screen.swap img.on{visibility:visible;z-index:1}.screen.moved img.on{animation:show .6s ease}
+.screen>:is(img,video){width:100%;height:auto;grid-area:1/1;display:block}
+.screen.swap>:is(img,video){visibility:hidden}.screen.swap>.was{visibility:visible}
+.screen.swap>.on{visibility:visible;z-index:1}.screen.moved>.on{animation:show .6s ease}
+.halt{position:absolute;right:12px;bottom:12px;z-index:2;width:44px;height:44px;border:0;border-radius:10px;background:rgba(16,16,18,.72);display:grid;place-items:center}
+.halt:hover{background:#3A3A41}.halt::before{content:"";width:14px;height:16px;border:solid #fff;border-width:0 5px}
+.halt[aria-pressed=true]::before{width:0;height:0;border-width:9px 0 9px 15px;border-color:transparent transparent transparent #fff}
 @keyframes show{from{opacity:0}}
 .demo{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:clamp(20px,2.5vw,40px);align-items:stretch}
-#teste .screen img{height:100%;object-fit:cover;aspect-ratio:8/5}
+#teste .screen>:is(img,video){height:100%;object-fit:cover;aspect-ratio:8/5}
 .tabs{display:grid;align-content:space-between;gap:6px}
 .tabs button{text-align:left;border:0;background:none;border-radius:12px;padding:13px 18px;transition:background .2s}
 .tabs button:hover{background:var(--card)}

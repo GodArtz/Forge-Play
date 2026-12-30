@@ -20,27 +20,46 @@ pick();
 // Botões que trocam a imagem -------------------------------------------------------
 // A imagem anterior fica na tela até a nova estar pronta, para a troca nunca passar pelo preto.
 const near = (what, run) => new IntersectionObserver((got, eye) => { if (got.some(g => g.isIntersecting)) { eye.disconnect(); run(); } }, { rootMargin: '1200px' }).observe(what);
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const fetchAll = box => all('img', box).forEach(i => i.loading = 'eager');
 all('.tabs').forEach(tabs => {
-  const screen = tabs.closest('.demo,.pair,.sky').querySelector('.screen'), pics = all('img', screen), keys = all('button', tabs);
-  let want = 0;
+  const screen = tabs.closest('.demo,.pair,.sky').querySelector('.screen'), pics = all(':scope>:is(img,video)', screen), keys = all('button', tabs);
+  let want = 0, seen = false;
   pics.forEach((p, i) => { p.hidden = false; p.classList.toggle('on', !i); });
   screen.classList.add('swap');
-  near(screen, () => fetchAll(screen));
+  // Vídeos: só toca o que está na tela, e quem desliga animações vê a capa até apertar o botão.
+  const halt = pics.some(p => p.play) && screen.appendChild(document.createElement('button'));
+  let held = calm.matches;
+  const run = () => {
+    pics.forEach(p => { if (p.play) p.classList.contains('on') && seen && !held ? p.play().catch(() => { }) : p.pause(); });
+    if (!halt) return;
+    halt.hidden = !pics[want].play;
+    halt.setAttribute('aria-pressed', held);
+  };
+  if (halt) {
+    Object.assign(halt, { type: 'button', className: 'halt', onclick: () => { held = !held; run(); } });
+    halt.setAttribute('aria-label', 'Pause');
+    halt.dataset.pt = 'Pausar';
+    new IntersectionObserver(got => { seen = got.at(-1).isIntersecting; run(); }, { threshold: .2 }).observe(screen);
+  }
+  // A capa de um vídeo é o primeiro quadro dele: basta ela para trocar, e o filme começa por cima sem salto.
+  const ready = p => { if (!p.play) { p.loading = 'eager'; return p.decode(); } const i = new Image(); i.src = p.poster; return i.decode(); };
+  near(screen, () => { fetchAll(screen); pics.forEach(p => { if (p.play) ready(p).catch(() => { }); }); });
   const go = async n => {
     want = n;
     keys.forEach((k, i) => k.setAttribute('aria-pressed', i === n));
-    pics[n].loading = 'eager';
-    try { await pics[n].decode(); } catch { }
+    try { await ready(pics[n]); } catch { }
     if (want !== n || pics[n].classList.contains('on')) return;
     screen.classList.add('moved');
     pics.forEach((p, i) => { p.classList.toggle('was', p.classList.contains('on')); p.classList.toggle('on', i === n); });
+    if (pics[n].play && pics[n].readyState) pics[n].currentTime = 0;
+    run();
   };
   keys.forEach((k, i) => { k.onclick = () => go(i); k.setAttribute('aria-pressed', !i); });
 });
 
 // Faixas de fotos: cada fila é repetida uma vez, para dar a volta sem emenda ----------
-const belts = document.querySelector('.belts'), hold = belts.querySelector('.hold'), calm = matchMedia('(prefers-reduced-motion: reduce)');
+const belts = document.querySelector('.belts'), hold = belts.querySelector('.hold');
 all('.belt>div', belts).forEach(row => row.append(...[...row.children].map(i => { const c = i.cloneNode(); c.alt = ''; c.removeAttribute('data-pt'); c.setAttribute('aria-hidden', 'true'); return c; })));
 const roll = () => { belts.classList.toggle('run', !calm.matches); hold.hidden = calm.matches; };
 calm.onchange = roll;
@@ -92,7 +111,7 @@ fetch('index.json').then(r => { if (!r.ok) throw r.status; return r.json(); }).t
 const speak = lang => {
   page.lang = lang;
   all('[data-lang]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang === lang));
-  all('img[data-pt]').forEach(i => { i.dataset.en ??= i.alt; i.alt = isPt() ? i.dataset.pt : i.dataset.en; });
+  all('[data-pt]').forEach(i => { const at = i.matches('img') ? 'alt' : 'aria-label'; i.dataset.en ??= i.getAttribute(at); i.setAttribute(at, isPt() ? i.dataset.pt : i.dataset.en); });
   words();
 };
 all('[data-lang]').forEach(b => b.onclick = () => { speak(b.dataset.lang); try { localStorage.setItem('forge-lang', page.lang); } catch { } });
