@@ -22,8 +22,8 @@ pick();
 const near = (what, run) => new IntersectionObserver((got, eye) => { if (got.some(g => g.isIntersecting)) { eye.disconnect(); run(); } }, { rootMargin: '1200px' }).observe(what);
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const fetchAll = box => all('img', box).forEach(i => i.loading = 'eager');
-all('.tabs').forEach(tabs => {
-  const screen = tabs.closest('.demo,.pair,.sky').querySelector('.screen'), pics = all(':scope>:is(img,video)', screen), keys = all('button', tabs);
+all('.screen:has(video)').forEach(screen => {
+  const pics = all(':scope>:is(img,video)', screen), keys = all('.tabs button', screen.closest('.demo,.pair,.sky'));
   let want = 0, seen = false;
   pics.forEach((p, i) => { p.hidden = false; p.classList.toggle('on', !i); });
   screen.classList.add('swap');
